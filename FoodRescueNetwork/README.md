@@ -1,4 +1,4 @@
-# Food Rescue Network · Shared Base V4
+# Food Rescue Network · Shared Base
 
 Shared NetBeans project for the INFO 5100 team. All four enterprises use the same Boston ecosystem during a session. The first pull request gives each member a working login, an enterprise-specific place to add screens, and shared request and record types.
 
@@ -7,7 +7,7 @@ Shared NetBeans project for the INFO 5100 team. All four enterprises use the sam
 1. Unzip the archive. In NetBeans, choose **File → Open Project** and select the **FoodRescueNetwork** folder containing `build.xml` and `nbproject/`.
 2. Use a JDK supporting Java 17 or later. If NetBeans asks for a platform, select it in **Project Properties → Libraries → Java Platform**.
 3. Right-click the project and select **Clean and Build**, then **Run**. The main class is `foodrescue.ui.MainJFrame`. This Java SE Ant project builds offline. Its five Java Faker JARs are included under `lib/` and referenced by relative paths.
-4. Sign in with a username below and the shared local demo password **`RescueDemo!26`**. Use **Sign out** to try another role. The first launch prepares these demo accounts in the background. Later launches load the saved ecosystem.
+4. On the first run, enter the same username in both the **Username** and **Password** fields. For example, use `bank.coordinator` for both. This applies to all 15 demo accounts, including administrators. Type the password in lowercase and include any dots. Use **Sign out** to try another role. The first launch prepares these demo accounts in the background. Later launches load the saved ecosystem.
 
 With Ant on the command line, run `ant clean jar` and then `java -jar dist/FoodRescueNetwork.jar` from this folder. Keep `dist/lib/` beside the built JAR.
 
@@ -19,7 +19,7 @@ Choose **Run → Test Project** in NetBeans with FoodRescueNetwork selected, or 
 ant clean jar test
 ```
 
-The **Test Packages** source root contains `foodrescue.regression.SharedBaseRegression` and its focused checks. `ant regression` runs the same suite on its own. Each run uses fresh, local fixtures. A successful run prints ten `PASS` lines. The six V2 groups check the hierarchy, login, starter handoffs, donor editing, dispatch and stock. Four V3 groups check the bundled Faker libraries, admin CRUD, profile/password/time validation, and save/load. An assertion failure stops the build with a nonzero exit code. Tests use their own fixtures and temporary storage.
+The **Test Packages** source root contains `foodrescue.regression.SharedBaseRegression` and its focused checks. `ant regression` runs the same suite on its own. Each run uses fresh, local fixtures. A successful run prints ten `PASS` lines. Six regression groups check the hierarchy, login, starter handoffs, donor editing, dispatch and stock. The other four groups check the bundled Faker libraries, admin CRUD, profile/password/time validation, and save/load. An assertion failure stops the build with a nonzero exit code. Tests use their own fixtures and temporary storage.
 
 ## Local session storage
 
@@ -31,18 +31,18 @@ java -Dfoodrescue.store=data/demo-2.frn -jar dist/FoodRescueNetwork.jar
 
 A missing file initializes the Boston fixture. A corrupt or incompatible file produces an error and stays on disk for recovery. A save failure keeps the current session open so you can retry. The file store writes a versioned Java object graph to a temporary file, verifies it can be loaded, and atomically replaces the prior snapshot. This preserves shared references and the unique-ID counter. Use application-generated local snapshots for this single-process desktop project.
 
-**After syncing a teammate’s changes**, keep using your local snapshot during normal development. If a model change makes it unreadable, or if you want the revised seed data, close the app and move the current snapshot to a backup location. When no file exists at `data/ecosystem.frn` (or your configured save path), the next launch builds a fresh Boston fixture. Keep the backup for any test records you want to retain.
+**After syncing a teammate’s changes**, keep using your local snapshot during normal development. If a model change makes it unreadable, or if you want the revised seed data, close the app and move the current snapshot to a backup location. When no file exists at `data/ecosystem.frn` (or your configured save path), the next launch builds a fresh Boston fixture. Keep the backup for any test records you want to retain. An existing snapshot keeps its saved passwords. To try the username-based demo logins alongside that snapshot, start with a different, unused save path as shown above.
 
-## V3 development entry points
+## Development entry points
 
-- **Admin screens.** Use `AdministrationService` for scoped lists, creation, renaming, removal, user profile/status updates and password resets. Neelaveni’s System Admin manages networks, enterprises and enterprise-admin accounts. Eda’s Enterprise Admin manages operational organizations and accounts within its own enterprise. Use the existing typed enterprise/organization constructors. Hard deletion checks business history and dependent records. Deactivate an account with retained history. The existing admin panels show their scoped account directories.
-- **User input.** `UserProfile(name, email, phone)` stores a name and optional contact details. `UserProfile.named(name)` supports the V2 name-only account API. `FieldValidation` validates supplied contacts. The driver profile’s phone is the required dispatch contact. `PasswordPolicy.validate(char[])` applies at registration and reset. It accepts passphrases of 12 or more characters, including spaces, and rejects control characters, whitespace-only strings and single-character repetition. Password changes produce a new salt. Authentication retains PBKDF2-HMAC-SHA512 with 210,000 iterations, a 16-byte random salt and a 256-bit result.
+- **Admin screens.** Use `AdministrationService` for scoped lists, creation, renaming, removal, user profile/status updates and password resets. Neelaveni’s System Admin manages networks, enterprises and enterprise-admin accounts. Eda’s Enterprise Admin manages operational organizations and accounts within its own enterprise. Use the existing typed enterprise/organization constructors. Hard deletion checks business history and dependent records. Deactivate an account with retained history. Admins can open their scoped account directory from the shared navigation.
+- **User input.** `UserProfile(name, email, phone)` stores a name and optional contact details. `UserProfile.named(name)` supports the name-only account API. `FieldValidation` validates supplied contacts. The driver profile’s phone is the required dispatch contact. `PasswordPolicy.validate(char[])` applies when an administrator creates an account or resets a password. It accepts passphrases of 12 or more characters, including spaces, and rejects control characters, whitespace-only strings and single-character repetition. Password changes produce a new salt. Authentication retains PBKDF2-HMAC-SHA512 with 210,000 iterations, a 16-byte random salt and a 256-bit result.
 - **Shared UI and time.** Use `Dialogs.error` or `Dialogs.warning` on Swing’s event thread. Use `BostonTime.toInstant` for form input, `toLocal` for display and `formatQueueTime` in tables. Spring-forward gaps are invalid. A repeated fall time can be supplied with an explicit UTC offset.
 - **Faker.** `FakerChecks` uses a seeded real Faker to generate a name and a regex-based code. Sources, versions, checksums and notices are in `lib/THIRD-PARTY.md`. Shared modules with no assigned individual owner are marked **Shared Component — Ownership TBD**.
 
 ## Demo accounts and team entry points
 
-Each operational role has its own `…WorkArea.java` in the UI package listed below. Each enterprise also has an Admin organization outside the eight operational organizations.
+Each role has a blank NetBeans JPanel Form named `…WorkAreaJPanel` in its UI package. The left side of `MainJPanel` contains the login and session controls. After login, the right side opens the signed-in role’s form using a CardLayout. The shared navigation provides **Work queue** for operational roles and **Account directory** for administrators. Each enterprise also has an Admin organization outside the eight operational organizations.
 
 | Enterprise / member | Organization | Role and username | UI package |
 | --- | --- | --- | --- |
@@ -103,13 +103,9 @@ Pass the **same** `EcoSystem` and signed-in `UserAccount` from the work area to 
 
 ## Add a feature on your branch
 
-For example, Junyao can create a `BrowseListingsPanel` under `foodrescue.ui.bank`, then add the following line after `super(...)` in `FoodBankCoordinatorWorkArea` once the new panel accepts those two constructor arguments.
+In **Source Packages**, open the work area for your role and select **Design**. For example, the Food Bank coordinator form is `foodrescue.ui.bank.FoodBankCoordinatorWorkAreaJPanel`. Its canvas starts empty. You can drag components from the Palette or create additional panels when your feature needs them.
 
-```java
-addPage("Browse listings", new BrowseListingsPanel(system, account));
-```
-
-The shared screens use Java Swing source and CardLayout. New screens can also be created through **New → JPanel Form** in NetBeans and attached with the same method. Put operation checks in the service layer before mutating records. Each member can develop their own enterprise panels without editing the main frame or role router.
+All UI pages are GUI Builder forms. The login page is `MainJPanel`, the shared views are `QueueJPanel` and `DirectoryJPanel`, and the application window is `MainJFrame`. NetBeans keeps each visual form in a `.form` file next to its matching `.java` source. Include both when sharing a form change. At runtime, the work area receives the signed-in account and shared ecosystem. Login, logout, the work queue and the account directory are handled outside the editable form.
 
 ## First pull request
 

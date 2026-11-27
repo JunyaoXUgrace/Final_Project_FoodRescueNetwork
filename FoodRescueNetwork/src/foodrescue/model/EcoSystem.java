@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 // Shared dependency: All four enterprises use this instance for identity, accounts and live records.
 // Collaboration: Coordinate changes to ID generation and account lookup across the four branches.
@@ -60,6 +61,25 @@ public final class EcoSystem implements Serializable {
     /** Shared Component — Ownership TBD. Enterprise and System Admin share profile validation. */
     public synchronized UserAccount createAccount(String username, char[] password, UserProfile profile,
                                                   RoleType role, Organization organization) {
+        return registerAccount(username, profile, role, organization, () -> PasswordCredential.forPassword(password));
+    }
+
+    /** A demo fixture can seed only its own new ecosystem, using each username as its initial password. */
+    public static final class DemoSetup {
+        private final EcoSystem system = new EcoSystem();
+
+        public EcoSystem getSystem() {
+            return system;
+        }
+
+        public UserAccount createAccount(String username, String displayName, RoleType role, Organization organization) {
+            return system.registerAccount(username, UserProfile.named(displayName), role, organization,
+                    () -> PasswordCredential.forDemoUsername(normalizeUsername(username)));
+        }
+    }
+
+    private synchronized UserAccount registerAccount(String username, UserProfile profile, RoleType role,
+                                                     Organization organization, Supplier<PasswordCredential> credential) {
         Objects.requireNonNull(profile, "Profile is required.");
         String key = normalizeUsername(Objects.requireNonNull(username, "Username is required."));
         if (!key.matches("[a-z][a-z0-9._-]{2,39}")) {
@@ -76,7 +96,7 @@ public final class EcoSystem implements Serializable {
         } else if (!contains(organization) || !organization.supports(role)) {
             throw new IllegalArgumentException("Choose an organization in this ecosystem that supports this role.");
         }
-        UserAccount account = new UserAccount(nextId("ACC"), key, password, profile,
+        UserAccount account = new UserAccount(nextId("ACC"), key, credential.get(), profile,
                 role.createRole(), organization);
         accounts.put(key, account);
         return account;

@@ -4,8 +4,7 @@ import foodrescue.config.ConfigureSystem;
 import foodrescue.model.EcoSystem;
 import foodrescue.persistence.EcoSystemStore;
 import foodrescue.persistence.FileEcoSystemStore;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
+import java.awt.CardLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Path;
@@ -13,43 +12,34 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 
 /** Shared Component — Ownership TBD. One local session owns all four enterprise work areas. */
 public final class MainJFrame extends JFrame {
     private EcoSystem system;
-    private MainPanel workspace;
+    private MainJPanel workspace;
     private boolean saving;
 
-    private MainJFrame() {
-        super("Food Rescue Network");
-        setMinimumSize(new Dimension(850, 540));
+    public MainJFrame() {
+        initComponents();
         setSize(1050, 650);
         setLocationRelativeTo(null);
     }
 
-    /** Keep the V2 entry point for callers supplying their own in-memory ecosystem. */
     public MainJFrame(EcoSystem system) {
         this();
-        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         showWorkspace(system);
     }
 
     private void showWorkspace(EcoSystem loaded) {
         system = loaded;
-        workspace = new MainPanel(system);
-        setContentPane(workspace);
-        revalidate();
-        repaint();
+        workspace = new MainJPanel(system);
+        contentHost.add(workspace, "workspace");
+        ((CardLayout) contentHost.getLayout()).show(contentHost, "workspace");
     }
 
     private void status(String message) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new EmptyBorder(32, 32, 32, 32));
-        panel.add(Theme.label(message, 20, true, Theme.INK), BorderLayout.NORTH);
-        setContentPane(panel);
-        revalidate();
-        repaint();
+        statusLabel.setText(message);
+        ((CardLayout) contentHost.getLayout()).show(contentHost, "status");
     }
 
     private <T> void background(Callable<T> task, Consumer<T> success, Consumer<Throwable> failure) {
@@ -90,9 +80,7 @@ public final class MainJFrame extends JFrame {
         status("Saving the local session…");
         background(() -> { store.save(system); return true; }, ignored -> dispose(), error -> {
             saving = false;
-            setContentPane(workspace);
-            revalidate();
-            repaint();
+            ((CardLayout) contentHost.getLayout()).show(contentHost, "workspace");
             Dialogs.error(this, "Could not save", "Your session is still open.\n" + file + "\n" + error.getMessage());
         });
     }
@@ -101,4 +89,28 @@ public final class MainJFrame extends JFrame {
         Path file = Path.of(System.getProperty("foodrescue.store", "data/ecosystem.frn")).toAbsolutePath().normalize();
         SwingUtilities.invokeLater(() -> new MainJFrame().open(new FileEcoSystemStore(file), file));
     }
+
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        contentHost = new javax.swing.JPanel();
+        statusLabel = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("Food Rescue Network");
+        setMinimumSize(new java.awt.Dimension(850, 540));
+
+        contentHost.setLayout(new java.awt.CardLayout());
+        contentHost.add(statusLabel, "status");
+
+        getContentPane().add(contentHost, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel contentHost;
+    private javax.swing.JLabel statusLabel;
+    // End of variables declaration//GEN-END:variables
 }

@@ -8,7 +8,7 @@ import java.util.Arrays;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Shared Component — Ownership TBD. Local credential. Each account has a fresh salt, even when demo accounts share a password. */
+/** Shared Component — Ownership TBD. Local credential. Each account has a fresh salt. */
 final class PasswordCredential implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -18,10 +18,23 @@ final class PasswordCredential implements Serializable {
     private final byte[] salt = new byte[16];
     private final byte[] hash;
 
-    PasswordCredential(char[] password) {
-        PasswordPolicy.validate(password);
+    private PasswordCredential(char[] password) {
         RANDOM.nextBytes(salt);
         hash = derive(password);
+    }
+
+    static PasswordCredential forPassword(char[] password) {
+        PasswordPolicy.validate(password);
+        return new PasswordCredential(password);
+    }
+
+    static PasswordCredential forDemoUsername(String username) {
+        char[] password = username.toCharArray();
+        try {
+            return new PasswordCredential(password);
+        } finally {
+            Arrays.fill(password, (char) 0);
+        }
     }
 
     boolean matches(char[] password) {

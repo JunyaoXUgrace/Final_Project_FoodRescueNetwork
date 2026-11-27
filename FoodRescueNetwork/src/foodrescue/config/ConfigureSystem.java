@@ -12,14 +12,14 @@ import foodrescue.model.UserAccount;
 import foodrescue.model.VolunteerLogisticsEnterprise;
 import foodrescue.model.domain.DonorProfile;
 import foodrescue.model.domain.DriverProfile;
-import java.util.Arrays;
 
 /** Shared Component — Ownership TBD. Creates demo data for first launch and reproducible tests. */
 public final class ConfigureSystem {
     private ConfigureSystem() { }
 
     public static EcoSystem create() {
-        EcoSystem system = new EcoSystem();
+        EcoSystem.DemoSetup demo = new EcoSystem.DemoSetup();
+        EcoSystem system = demo.getSystem();
         Network boston = system.createNetwork("Boston Network");
         DonorProfile donor = new DonorProfile(system.nextId("DONOR"), "Harbor Street Bakery",
                 "18 Harbor Street, Boston, MA");
@@ -32,43 +32,38 @@ public final class ConfigureSystem {
         boston.addEnterprise(logistics);
         boston.addEnterprise(health);
 
-        char[] demoPassword = "RescueDemo!26".toCharArray();
-        try {
-            system.createAccount("system.admin", demoPassword, "Boston System Admin", RoleType.SYSTEM_ADMIN, null);
-            createAdmin(donors, "donor.admin", demoPassword);
-            createAdmin(bank, "bank.admin", demoPassword);
-            createAdmin(logistics, "logistics.admin", demoPassword);
-            createAdmin(health, "health.admin", demoPassword);
+        demo.createAccount("system.admin", "Boston System Admin", RoleType.SYSTEM_ADMIN, null);
+        createAdmin(demo, donors, "donor.admin");
+        createAdmin(demo, bank, "bank.admin");
+        createAdmin(demo, logistics, "logistics.admin");
+        createAdmin(demo, health, "health.admin");
 
-            createStaff(donors, RoleType.DONOR_MANAGER, "donor.manager", "Sam Rivera", demoPassword);
-            createStaff(donors, RoleType.PREPARATION_STAFF, "prep.staff", "Jo Lane", demoPassword);
-            createStaff(bank, RoleType.FOOD_BANK_COORDINATOR, "bank.coordinator", "Morgan Reed", demoPassword);
-            createStaff(bank, RoleType.INVENTORY_STAFF, "inventory.staff", "Taylor Moss", demoPassword);
-            createStaff(bank, RoleType.DISTRIBUTION_STAFF, "distribution.staff", "Alex Finch", demoPassword);
-            createStaff(logistics, RoleType.DISPATCHER, "dispatcher", "Blair Chen", demoPassword);
-            UserAccount driver = createStaff(logistics, RoleType.DRIVER, "driver", "Robin Ellis", demoPassword);
-            logistics.addDriver(new DriverProfile(system.nextId("DRIVER"), driver, "617-555-0146"));
-            createStaff(health, RoleType.APPROVAL_OFFICER, "approval.officer", "Casey Brooks", demoPassword);
-            createStaff(health, RoleType.INSPECTOR, "inspector", "Jordan Lee", demoPassword);
-            createStaff(health, RoleType.COMPLIANCE_OFFICER, "compliance.officer", "Riley Ward", demoPassword);
-        } finally {
-            Arrays.fill(demoPassword, '\0');
-        }
+        createStaff(demo, donors, RoleType.DONOR_MANAGER, "donor.manager", "Sam Rivera");
+        createStaff(demo, donors, RoleType.PREPARATION_STAFF, "prep.staff", "Jo Lane");
+        createStaff(demo, bank, RoleType.FOOD_BANK_COORDINATOR, "bank.coordinator", "Morgan Reed");
+        createStaff(demo, bank, RoleType.INVENTORY_STAFF, "inventory.staff", "Taylor Moss");
+        createStaff(demo, bank, RoleType.DISTRIBUTION_STAFF, "distribution.staff", "Alex Finch");
+        createStaff(demo, logistics, RoleType.DISPATCHER, "dispatcher", "Blair Chen");
+        UserAccount driver = createStaff(demo, logistics, RoleType.DRIVER, "driver", "Robin Ellis");
+        logistics.addDriver(new DriverProfile(system.nextId("DRIVER"), driver, "617-555-0146"));
+        createStaff(demo, health, RoleType.APPROVAL_OFFICER, "approval.officer", "Casey Brooks");
+        createStaff(demo, health, RoleType.INSPECTOR, "inspector", "Jordan Lee");
+        createStaff(demo, health, RoleType.COMPLIANCE_OFFICER, "compliance.officer", "Riley Ward");
 
         StarterScenario.populate(system);
         return system;
     }
 
-    private static void createAdmin(Enterprise enterprise, String username, char[] password) {
-        enterprise.getNetwork().getEcoSystem().createAccount(username, password, enterprise.getName() + " Admin",
+    private static void createAdmin(EcoSystem.DemoSetup demo, Enterprise enterprise, String username) {
+        demo.createAccount(username, enterprise.getName() + " Admin",
                 RoleType.ENTERPRISE_ADMIN, enterprise.getAdminOrganization());
     }
 
-    private static UserAccount createStaff(Enterprise enterprise, RoleType role, String username,
-                                           String displayName, char[] password) {
+    private static UserAccount createStaff(EcoSystem.DemoSetup demo, Enterprise enterprise, RoleType role,
+                                           String username, String displayName) {
         Organization organization = enterprise.getOrganizations().stream()
                 .filter(org -> org.supports(role))
                 .findFirst().orElseThrow();
-        return enterprise.getNetwork().getEcoSystem().createAccount(username, password, displayName, role, organization);
+        return demo.createAccount(username, displayName, role, organization);
     }
 }

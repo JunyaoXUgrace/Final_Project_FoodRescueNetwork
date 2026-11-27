@@ -46,14 +46,23 @@ final class PersistenceChecks {
         try {
             that(store.load().isEmpty(), "Missing file means first run");
             account(system, "driver").setProfile(new UserProfile("Casey Harbor", "casey@example.org", "617-555-0142"));
+            // Usernames are saved as identifiers. Use a distinct credential to detect plaintext leakage.
+            String testPassword = "SnapshotCredential!27";
+            account(system, "prep.staff").changePassword(testPassword.toCharArray());
             addHandoffs(system);
             store.save(system);
             byte[] saved = Files.readAllBytes(path);
-            that(!new String(saved, StandardCharsets.ISO_8859_1).contains("RescueDemo!26"),
-                    "Snapshot contains no plaintext demo password");
+            String raw = new String(saved, StandardCharsets.ISO_8859_1);
+            String asCharArray = new String(testPassword.getBytes(StandardCharsets.UTF_16BE), StandardCharsets.ISO_8859_1);
+            that(!raw.contains(testPassword) && !raw.contains(asCharArray), "Snapshot contains no plaintext password");
             EcoSystem copy = store.load().orElseThrow();
             that(copy != system && copy.getNetworks().get(0).getEcoSystem() == copy, "Restored root and back-reference");
             that(copy.nextId("VERIFY").equals(system.nextId("VERIFY")), "Identifier sequence continues exactly");
+            AuthenticationService auth = new AuthenticationService(copy);
+            UserAccount prep = account(copy, "prep.staff");
+            that(auth.authenticate(prep.getUsername(), testPassword.toCharArray()).orElseThrow() == prep
+                    && auth.authenticate(prep.getUsername(), prep.getUsername().toCharArray()).isEmpty(),
+                    "Saving and reloading preserves a changed password");
             checkRestored(copy);
             UserAccount driver = account(copy, "driver");
             driver.setActive(false);
@@ -161,7 +170,7 @@ final class PersistenceChecks {
         UserProfile profile = driver.getProfile();
         that("Casey Harbor".equals(profile.getName()) && "casey@example.org".equals(profile.getEmail())
                 && profile.getPhone().replaceAll("[^0-9]", "").equals("6175550142"), "Driver contact profile persists");
-        that(auth.authenticate("driver", "RescueDemo!26".toCharArray()).orElseThrow() == driver,
+        that(auth.authenticate("driver", "driver".toCharArray()).orElseThrow() == driver,
                 "Restored verifier authenticates the canonical account");
         that(auth.authenticate("driver", "wrong value".toCharArray()).isEmpty(), "Wrong password stays invalid");
         EnumSet<RequestType> types = EnumSet.noneOf(RequestType.class);

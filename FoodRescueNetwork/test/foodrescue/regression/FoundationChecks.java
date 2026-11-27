@@ -23,8 +23,8 @@ final class FoundationChecks {
         rejects(() -> new UserProfile("A Li", "", "extension abc"), "Malformed phone");
 
         PasswordPolicy.validate("a long memorable passphrase".toCharArray());
-        PasswordPolicy.validate("RescueDemo!26".toCharArray());
-        rejects(() -> PasswordPolicy.validate("too short".toCharArray()), "Short password");
+        PasswordPolicy.validate("abcDEF123!xy".toCharArray());
+        rejects(() -> PasswordPolicy.validate("abcDEF123!x".toCharArray()), "Eleven characters is too short");
         rejects(() -> PasswordPolicy.validate("aaaaaaaaaaaa".toCharArray()), "Repeated character");
         rejects(() -> PasswordPolicy.validate("              ".toCharArray()), "Only spaces");
         rejects(() -> PasswordPolicy.validate("long pass\nphrase".toCharArray()), "Embedded control character");

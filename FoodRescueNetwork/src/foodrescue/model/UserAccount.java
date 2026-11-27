@@ -17,11 +17,11 @@ public final class UserAccount implements Serializable {
     private final WorkQueue workQueue = new WorkQueue();
     private boolean active = true;
 
-    UserAccount(String id, String username, char[] password, UserProfile profile, Role role,
+    UserAccount(String id, String username, PasswordCredential credential, UserProfile profile, Role role,
                 Organization organization) {
         this.id = id;
         this.username = username;
-        this.credential = new PasswordCredential(password);
+        this.credential = credential;
         this.profile = Objects.requireNonNull(profile, "Profile");
         this.role = role;
         this.organization = organization;
@@ -36,7 +36,7 @@ public final class UserAccount implements Serializable {
     public void setProfile(UserProfile profile) { this.profile = Objects.requireNonNull(profile, "Profile"); }
 
     /** A failed validation leaves the old credential intact. Every successful reset uses a new salt. */
-    public void changePassword(char[] password) { credential = new PasswordCredential(password); }
+    public void changePassword(char[] password) { credential = PasswordCredential.forPassword(password); }
     public Role getRole() { return role; }
     public WorkQueue getWorkQueue() { return workQueue; }
     public boolean isActive() { return active; }

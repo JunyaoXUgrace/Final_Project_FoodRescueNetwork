@@ -35,7 +35,7 @@ final class RoutingChecks {
         dispatcher = account(system, "dispatcher");
         VolunteerLogisticsEnterprise fleet = (VolunteerLogisticsEnterprise) dispatcher.getEnterprise();
         driver = fleet.getDrivers().get(0);
-        UserAccount secondAccount = system.createAccount("driver.two", "RescueDemo!26".toCharArray(),
+        UserAccount secondAccount = system.createAccount("driver.two", "SecondDriver!27".toCharArray(),
                 "Other Driver", RoleType.DRIVER, driver.getAccount().getOrganization());
         secondDriver = new DriverProfile(system.nextId("DRIVER"), secondAccount, "617-555-0147");
         fleet.addDriver(secondDriver);

@@ -103,16 +103,19 @@ public final class SharedBaseRegression {
 
     private static void authentication(EcoSystem system) {
         AuthenticationService auth = new AuthenticationService(system);
-        char[] password = "RescueDemo!26".toCharArray();
+        UserAccount staff = account(system, "inventory.staff");
+        char[] password = staff.getUsername().toCharArray();
         try {
             for (var entry : DEMO_ROLES.entrySet()) {
                 UserAccount user = account(system, entry.getKey());
                 that(user.getRole().getType() == entry.getValue(), "Registered demo role for " + entry.getKey());
                 String name = user.getUsername().toUpperCase(Locale.ROOT);
-                that(auth.authenticate(name, password).orElseThrow() == user, "Login opens the registered account " + name);
+                that(auth.authenticate(name, user.getUsername().toCharArray()).orElseThrow() == user,
+                        "Login opens the registered demo account " + name);
             }
-            UserAccount staff = account(system, "inventory.staff");
             that(auth.authenticate(staff.getUsername(), "incorrect".toCharArray()).isEmpty(), "Invalid password");
+            that(auth.authenticate(staff.getUsername(), "dispatcher".toCharArray()).isEmpty(),
+                    "A different demo account's password is rejected");
             that(auth.authenticate("unknown.user", password).isEmpty(), "Unknown user");
             staff.setActive(false);
             that(auth.authenticate(staff.getUsername(), password).isEmpty(), "Disabled user");
@@ -122,6 +125,11 @@ public final class SharedBaseRegression {
             rejects(() -> system.createAccount("new.driver", password, "Driver", RoleType.DRIVER,
                     staff.getOrganization()), "Driver cannot belong to Food Intake");
             AdministrationService admins = new AdministrationService(system);
+            UserAccount driver = account(system, "driver");
+            rejects(() -> system.createAccount("driver.two", "driver.two".toCharArray(), "Test Driver", RoleType.DRIVER,
+                    driver.getOrganization()), "Regular account creation enforces the minimum password length");
+            rejects(() -> admins.resetPassword(account(system, "logistics.admin"), driver, "driver".toCharArray()),
+                    "A short seed password is not valid for a password reset");
             that(admins.visibleAccounts(account(system, "system.admin")).equals(system.getAccounts()), "System Admin scope");
             for (Enterprise enterprise : system.getNetworks().get(0).getEnterprises()) {
                 UserAccount admin = enterprise.getAdminOrganization().getAccounts().get(0);
