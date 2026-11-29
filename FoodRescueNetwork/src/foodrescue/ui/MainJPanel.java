@@ -1,0 +1,274 @@
+package foodrescue.ui;
+
+import foodrescue.model.EcoSystem;
+import foodrescue.model.RoleType;
+import foodrescue.model.UserAccount;
+import foodrescue.service.AuthenticationService;
+import java.awt.CardLayout;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
+/** The application owns one EcoSystem for the lifetime of this panel, across logins. */
+public final class MainJPanel extends JPanel {
+    private final EcoSystem system;
+    private final AuthenticationService authentication;
+    private JPanel activeArea;
+    private JPanel sharedView;
+
+    public MainJPanel() {
+        this(new EcoSystem());
+    }
+
+    public MainJPanel(EcoSystem system) {
+        this.system = system;
+        authentication = new AuthenticationService(system);
+        initComponents();
+        showLogin();
+    }
+
+    private void showLogin() {
+        if (activeArea != null) {
+            workAreaContainer.remove(activeArea);
+            workAreaContainer.remove(sharedView);
+            activeArea = null;
+            sharedView = null;
+        }
+        username.setText("");
+        password.setText("");
+        signedInAs.setText("");
+        ((CardLayout) controlsPanel.getLayout()).show(controlsPanel, "loginPanel");
+        if (getRootPane() != null) getRootPane().setDefaultButton(signIn);
+        workAreaContainer.revalidate();
+        workAreaContainer.repaint();
+        SwingUtilities.invokeLater(username::requestFocusInWindow);
+    }
+
+    private void authenticate() {
+        if (!signIn.isEnabled()) return;
+        String name = username.getText();
+        char[] secret = password.getPassword();
+        password.setText("");
+        signIn.setEnabled(false);
+        username.setEnabled(false);
+        password.setEnabled(false);
+        new SwingWorker<Optional<UserAccount>, Void>() {
+            @Override protected Optional<UserAccount> doInBackground() {
+                try {
+                    return authentication.authenticate(name, secret);
+                } finally {
+                    Arrays.fill(secret, '\0');
+                }
+            }
+
+            @Override protected void done() {
+                signIn.setEnabled(true);
+                username.setEnabled(true);
+                password.setEnabled(true);
+                try {
+                    Optional<UserAccount> result = get();
+                    if (result.isPresent()) {
+                        openArea(result.get());
+                    } else {
+                        Dialogs.warning(MainJPanel.this, "Sign-in failed", "Check your username and password.");
+                        password.requestFocusInWindow();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    Dialogs.error(MainJPanel.this, "Sign-in failed", "Sign-in could not be completed.");
+                }
+            }
+        }.execute();
+    }
+
+    private void openArea(UserAccount account) {
+        activeArea = account.getRole().createWorkArea(system, account);
+        RoleType role = account.getRole().getType();
+        boolean admin = role == RoleType.SYSTEM_ADMIN || role == RoleType.ENTERPRISE_ADMIN;
+        sharedView = admin ? new DirectoryJPanel(system, account) : new QueueJPanel(account);
+        sharedViewButton.setText(admin ? "Account directory" : "Work queue");
+        workAreaContainer.add(activeArea, "workArea");
+        workAreaContainer.add(sharedView, "sharedView");
+        signedInAs.setText(account.getUsername() + " (" + account.getRole().getName() + ")");
+        ((CardLayout) controlsPanel.getLayout()).show(controlsPanel, "sessionPanel");
+        showContent("workArea");
+        if (getRootPane() != null) getRootPane().setDefaultButton(null);
+    }
+
+    private void showContent(String name) {
+        ((CardLayout) workAreaContainer.getLayout()).show(workAreaContainer, name);
+    }
+
+    @Override public void addNotify() {
+        super.addNotify();
+        if (getRootPane() != null && activeArea == null) getRootPane().setDefaultButton(signIn);
+    }
+
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        controlsPanel = new javax.swing.JPanel();
+        loginPanel = new javax.swing.JPanel();
+        usernameLabel = new javax.swing.JLabel();
+        username = new javax.swing.JTextField();
+        passwordLabel = new javax.swing.JLabel();
+        password = new javax.swing.JPasswordField();
+        signIn = new javax.swing.JButton();
+        sessionPanel = new javax.swing.JPanel();
+        signedInAs = new javax.swing.JLabel();
+        workAreaButton = new javax.swing.JButton();
+        sharedViewButton = new javax.swing.JButton();
+        signOut = new javax.swing.JButton();
+        workAreaContainer = new javax.swing.JPanel();
+
+        setLayout(new java.awt.BorderLayout());
+
+        controlsPanel.setLayout(new java.awt.CardLayout());
+
+        loginPanel.setBackground(new java.awt.Color(205, 246, 246));
+
+        usernameLabel.setLabelFor(username);
+        usernameLabel.setText("Username");
+
+        username.setColumns(15);
+
+        passwordLabel.setLabelFor(password);
+        passwordLabel.setText("Password");
+
+        password.setColumns(15);
+
+        signIn.setText("Sign in");
+        signIn.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                signInActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout loginPanelLayout = new javax.swing.GroupLayout(loginPanel);
+        loginPanel.setLayout(loginPanelLayout);
+        loginPanelLayout.setHorizontalGroup(
+            loginPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(loginPanelLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(loginPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(usernameLabel)
+                    .addComponent(username, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(passwordLabel)
+                    .addComponent(password, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(signIn))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        loginPanelLayout.setVerticalGroup(
+            loginPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(loginPanelLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(usernameLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(username, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(passwordLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(password, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(signIn)
+                .addContainerGap(341, Short.MAX_VALUE))
+        );
+
+        controlsPanel.add(loginPanel, "loginPanel");
+
+        signedInAs.setText("Signed in");
+
+        workAreaButton.setText("Work area");
+        workAreaButton.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                workAreaButtonActionPerformed(evt);
+            }
+        });
+
+        sharedViewButton.setText("Work queue");
+        sharedViewButton.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                sharedViewButtonActionPerformed(evt);
+            }
+        });
+
+        signOut.setText("Sign out");
+        signOut.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                signOutActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout sessionPanelLayout = new javax.swing.GroupLayout(sessionPanel);
+        sessionPanel.setLayout(sessionPanelLayout);
+        sessionPanelLayout.setHorizontalGroup(
+            sessionPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(sessionPanelLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(sessionPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(signedInAs)
+                    .addComponent(workAreaButton)
+                    .addComponent(sharedViewButton)
+                    .addComponent(signOut))
+                .addContainerGap(85, Short.MAX_VALUE))
+        );
+        sessionPanelLayout.setVerticalGroup(
+            sessionPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(sessionPanelLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(signedInAs)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(workAreaButton)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(sharedViewButton)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(signOut)
+                .addContainerGap(364, Short.MAX_VALUE))
+        );
+
+        controlsPanel.add(sessionPanel, "sessionPanel");
+
+        add(controlsPanel, java.awt.BorderLayout.WEST);
+
+        workAreaContainer.setLayout(new java.awt.CardLayout());
+        add(workAreaContainer, java.awt.BorderLayout.CENTER);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void signInActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_signInActionPerformed
+        authenticate();
+    }//GEN-LAST:event_signInActionPerformed
+
+    private void workAreaButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_workAreaButtonActionPerformed
+        showContent("workArea");
+    }//GEN-LAST:event_workAreaButtonActionPerformed
+
+    private void sharedViewButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_sharedViewButtonActionPerformed
+        if (sharedView instanceof QueueJPanel queue) queue.refresh();
+        showContent("sharedView");
+    }//GEN-LAST:event_sharedViewButtonActionPerformed
+
+    private void signOutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_signOutActionPerformed
+        showLogin();
+    }//GEN-LAST:event_signOutActionPerformed
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel controlsPanel;
+    private javax.swing.JPanel loginPanel;
+    private javax.swing.JPasswordField password;
+    private javax.swing.JLabel passwordLabel;
+    private javax.swing.JPanel sessionPanel;
+    private javax.swing.JButton sharedViewButton;
+    private javax.swing.JButton signIn;
+    private javax.swing.JButton signOut;
+    private javax.swing.JLabel signedInAs;
+    private javax.swing.JTextField username;
+    private javax.swing.JLabel usernameLabel;
+    private javax.swing.JButton workAreaButton;
+    private javax.swing.JPanel workAreaContainer;
+    // End of variables declaration//GEN-END:variables
+}
