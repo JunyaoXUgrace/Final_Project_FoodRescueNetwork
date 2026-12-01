@@ -26,6 +26,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         this.account = account;
         initComponents();
         if (account != null) {
+            tblApprovals.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+            tblApprovals.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                showSelected();
+            }
+        });    
         btnRefresh.addActionListener(event -> refreshTable());
         refreshTable();
         }
@@ -50,7 +56,31 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             approval.getStatus()
         });
     }
+    showSelected();
 }
+    private DonorApprovalRequest selectedRequest() {
+        int row = tblApprovals.getSelectedRow();
+        if (row < 0 || row >= shownRequests.size()) {
+            return null;
+        }
+        return shownRequests.get(row);
+    }
+
+    private void showSelected() {
+        DonorApprovalRequest selected = selectedRequest();
+        if (selected == null) {
+            lblDonorValue.setText("-");
+            lblAddressValue.setText("-");
+            lblStatusValue.setText("-");
+            txtReason.setText("");
+            return;
+        }
+        lblDonorValue.setText(selected.getDonor().getName());
+        lblAddressValue.setText(selected.getDonor().getAddress());
+        lblStatusValue.setText(selected.getStatus().toString());
+        String reason = selected.getDecisionReason();
+        txtReason.setText(reason == null ? "" : reason);
+    }
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
