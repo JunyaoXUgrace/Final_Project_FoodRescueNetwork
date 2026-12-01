@@ -4,10 +4,9 @@ import foodrescue.model.EcoSystem;
 import foodrescue.model.UserAccount;
 import foodrescue.model.work.DonorApprovalRequest;
 import foodrescue.model.work.WorkRequest;
+import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
@@ -15,7 +14,6 @@ import javax.swing.table.DefaultTableModel;
 public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
     private final UserAccount account;
-    private final List<DonorApprovalRequest> shownRequests = new ArrayList<>();
 
     public ApprovalOfficerWorkAreaJPanel() {
         this(null, null);
@@ -26,62 +24,32 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         this.account = account;
         initComponents();
         if (account != null) {
-            tblApprovals.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-            tblApprovals.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
-                showSelected();
+            populateTable();
+        }
+    }
+    private void populateTable() {
+        DefaultTableModel model = (DefaultTableModel) tblApprovals.getModel();
+        model.setRowCount(0);
+        for (WorkRequest request : account.getOrganization().getWorkQueue().getInboxFor(account)) {
+            if (request instanceof DonorApprovalRequest) {
+                DonorApprovalRequest approval = (DonorApprovalRequest) request;
+                Object row[] = new Object[5];
+                row[0] = approval;
+                row[1] = approval.getDonor().getName();
+                row[2] = approval.getDonor().getAddress();
+                row[3] = BostonTime.formatQueueTime(approval.getCreatedAt());
+                row[4] = approval.getStatus();
+                model.addRow(row);
             }
-        });    
-        btnRefresh.addActionListener(event -> refreshTable());
-        refreshTable();
         }
-    }
-    private void refreshTable() {
-    DefaultTableModel model = (DefaultTableModel) tblApprovals.getModel();
-    model.setRowCount(0);
-    shownRequests.clear();
-    List<WorkRequest> inbox = account.getOrganization().getWorkQueue().getInboxFor(account);
-    for (WorkRequest request : inbox) {
-        if (request instanceof DonorApprovalRequest approval) {
-            shownRequests.add(approval);
-        }
-    }
-    shownRequests.sort(Comparator.comparing(DonorApprovalRequest::getCreatedAt).reversed());
-    for (DonorApprovalRequest approval : shownRequests) {
-        model.addRow(new Object[]{
-            approval.getId(),
-            approval.getDonor().getName(),
-            approval.getDonor().getAddress(),
-            BostonTime.formatQueueTime(approval.getCreatedAt()),
-            approval.getStatus()
-        });
-    }
-    showSelected();
-}
-    private DonorApprovalRequest selectedRequest() {
-        int row = tblApprovals.getSelectedRow();
-        if (row < 0 || row >= shownRequests.size()) {
-            return null;
-        }
-        return shownRequests.get(row);
     }
 
-    private void showSelected() {
-        DonorApprovalRequest selected = selectedRequest();
-        if (selected == null) {
-            lblDonorValue.setText("-");
-            lblAddressValue.setText("-");
-            lblStatusValue.setText("-");
-            txtReason.setText("");
-            return;
-        }
-        lblDonorValue.setText(selected.getDonor().getName());
-        lblAddressValue.setText(selected.getDonor().getAddress());
-        lblStatusValue.setText(selected.getStatus().toString());
-        String reason = selected.getDecisionReason();
-        txtReason.setText(reason == null ? "" : reason);
+    private void clearDetails() {
+        lblDonorValue.setText("-");
+        lblAddressValue.setText("-");
+        lblStatusValue.setText("-");
+        txtReason.setText("");
     }
-
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -170,6 +138,11 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         tblApprovals.setFillsViewportHeight(true);
         tblApprovals.setRowHeight(26);
+        tblApprovals.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblApprovalsMouseClicked(evt);
+            }
+        });
         tableScrollPane.setViewportView(tblApprovals);
 
         listPanel.add(tableScrollPane, java.awt.BorderLayout.CENTER);
@@ -240,9 +213,19 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         actionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
         btnReject.setText("Reject");
+        btnReject.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRejectActionPerformed(evt);
+            }
+        });
         actionsPanel.add(btnReject);
 
         btnApprove.setText("Approve");
+        btnApprove.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnApproveActionPerformed(evt);
+            }
+        });
         actionsPanel.add(btnApprove);
 
         decisionPanel.add(actionsPanel, java.awt.BorderLayout.SOUTH);
@@ -254,11 +237,89 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
 
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
         // TODO add your handling code here:
+        populateTable();
+        clearDetails();
     }//GEN-LAST:event_btnRefreshActionPerformed
 
     private void btnRequestInspectionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestInspectionActionPerformed
         // TODO add your handling code here:
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        try {
+            new SafetyService(system).requestInspection(account, selected);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        JOptionPane.showMessageDialog(this, "Inspection requested successfully.");
     }//GEN-LAST:event_btnRequestInspectionActionPerformed
+
+    private void btnApproveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnApproveActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        if (txtReason.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a decision reason.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).decideDonorApproval(account, selected, true, txtReason.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateTable();
+        clearDetails();
+        JOptionPane.showMessageDialog(this, "Donor approved successfully.");
+    }//GEN-LAST:event_btnApproveActionPerformed
+
+    private void btnRejectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRejectActionPerformed
+        // TODO add your handling code here:
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        if (txtReason.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a decision reason.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).decideDonorApproval(account, selected, false, txtReason.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateTable();
+        clearDetails();
+        JOptionPane.showMessageDialog(this, "Donor rejected successfully.");
+    }//GEN-LAST:event_btnRejectActionPerformed
+
+    private void tblApprovalsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblApprovalsMouseClicked
+        // TODO add your handling code here:
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        lblDonorValue.setText(selected.getDonor().getName());
+        lblAddressValue.setText(selected.getDonor().getAddress());
+        lblStatusValue.setText(selected.getStatus().toString());
+        if (selected.getDecisionReason() == null) {
+            txtReason.setText("");
+        } else {
+            txtReason.setText(selected.getDecisionReason());
+        }
+    }//GEN-LAST:event_tblApprovalsMouseClicked
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
