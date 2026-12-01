@@ -2,12 +2,20 @@ package foodrescue.ui.health;
 
 import foodrescue.model.EcoSystem;
 import foodrescue.model.UserAccount;
+import foodrescue.model.work.DonorApprovalRequest;
+import foodrescue.model.work.WorkRequest;
+import foodrescue.util.BostonTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
 public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
     private final UserAccount account;
+    private final List<DonorApprovalRequest> shownRequests = new ArrayList<>();
 
     public ApprovalOfficerWorkAreaJPanel() {
         this(null, null);
@@ -17,10 +25,35 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         this.system = system;
         this.account = account;
         initComponents();
+        if (account != null) {
+        btnRefresh.addActionListener(event -> refreshTable());
+        refreshTable();
+        }
     }
+    private void refreshTable() {
+    DefaultTableModel model = (DefaultTableModel) tblApprovals.getModel();
+    model.setRowCount(0);
+    shownRequests.clear();
+    List<WorkRequest> inbox = account.getOrganization().getWorkQueue().getInboxFor(account);
+    for (WorkRequest request : inbox) {
+        if (request instanceof DonorApprovalRequest approval) {
+            shownRequests.add(approval);
+        }
+    }
+    shownRequests.sort(Comparator.comparing(DonorApprovalRequest::getCreatedAt).reversed());
+    for (DonorApprovalRequest approval : shownRequests) {
+        model.addRow(new Object[]{
+            approval.getId(),
+            approval.getDonor().getName(),
+            approval.getDonor().getAddress(),
+            BostonTime.formatQueueTime(approval.getCreatedAt()),
+            approval.getStatus()
+        });
+    }
+}
 
     @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc=" Generated Code ">//GEN-BEGIN:initComponents
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
         headerPanel = new javax.swing.JPanel();
@@ -64,6 +97,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblTitle.setFont(lblTitle.getFont().deriveFont(lblTitle.getFont().getStyle() | java.awt.Font.BOLD, lblTitle.getFont().getSize()+6));
         lblTitle.setText("Donor approvals");
         titlePanel.add(lblTitle);
+
         lblSubtitle.setText("Review donor applications, record a decision, or request an inspection.");
         titlePanel.add(lblSubtitle);
 
@@ -73,14 +107,19 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         refreshPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
         btnRefresh.setText("Refresh");
+        btnRefresh.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRefreshActionPerformed(evt);
+            }
+        });
         refreshPanel.add(btnRefresh);
 
         headerPanel.add(refreshPanel, java.awt.BorderLayout.EAST);
 
         add(headerPanel, java.awt.BorderLayout.NORTH);
 
-        listPanel.setOpaque(false);
         listPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Donor applications"));
+        listPanel.setOpaque(false);
         listPanel.setLayout(new java.awt.BorderLayout());
 
         tblApprovals.setModel(new javax.swing.table.DefaultTableModel(
@@ -116,16 +155,19 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
 
         infoPanel.setOpaque(false);
         infoPanel.setLayout(new java.awt.GridLayout(3, 2, 12, 6));
+
         lblDonor.setText("Donor");
         infoPanel.add(lblDonor);
 
         lblDonorValue.setText("-");
         infoPanel.add(lblDonorValue);
+
         lblAddress.setText("Address");
         infoPanel.add(lblAddress);
 
         lblAddressValue.setText("-");
         infoPanel.add(lblAddressValue);
+
         lblStatus.setText("Status");
         infoPanel.add(lblStatus);
 
@@ -138,6 +180,11 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         inspectionPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING));
 
         btnRequestInspection.setText("Request inspection");
+        btnRequestInspection.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestInspectionActionPerformed(evt);
+            }
+        });
         inspectionPanel.add(btnRequestInspection);
 
         detailsPanel.add(inspectionPanel, java.awt.BorderLayout.SOUTH);
@@ -147,6 +194,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         decisionPanel.setOpaque(false);
         decisionPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Decision"));
         decisionPanel.setLayout(new java.awt.BorderLayout(0, 6));
+
         lblReason.setText("Reason (required to approve or reject)");
         decisionPanel.add(lblReason, java.awt.BorderLayout.NORTH);
 
@@ -174,6 +222,14 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         add(bottomPanel, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
 
+    private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnRefreshActionPerformed
+
+    private void btnRequestInspectionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestInspectionActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnRequestInspectionActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel actionsPanel;
@@ -197,12 +253,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JLabel lblSubtitle;
     private javax.swing.JLabel lblTitle;
     private javax.swing.JPanel listPanel;
-    private javax.swing.JPanel refreshPanel;
     private javax.swing.JScrollPane reasonScrollPane;
+    private javax.swing.JPanel refreshPanel;
     private javax.swing.JScrollPane tableScrollPane;
     private javax.swing.JTable tblApprovals;
-    private javax.swing.JTextArea txtReason;
     private javax.swing.JPanel titlePanel;
+    private javax.swing.JTextArea txtReason;
     // End of variables declaration//GEN-END:variables
 
 }
