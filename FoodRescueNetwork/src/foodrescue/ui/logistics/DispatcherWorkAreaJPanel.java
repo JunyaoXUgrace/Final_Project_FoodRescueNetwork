@@ -83,6 +83,12 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         chkActive.setSelected(driver.isActive());
     }
 
+    private void updateButtons() {
+        boolean valid = PhoneFieldSupport.isValid(txtPhone.getText());
+        btnCreateDriver.setEnabled(valid);
+        btnUpdateDriver.setEnabled(valid);
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
