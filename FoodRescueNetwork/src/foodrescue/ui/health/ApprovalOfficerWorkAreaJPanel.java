@@ -15,17 +15,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
     private final UserAccount account;
 
-    public ApprovalOfficerWorkAreaJPanel() {
-        this(null, null);
-    }
-
     public ApprovalOfficerWorkAreaJPanel(EcoSystem system, UserAccount account) {
         this.system = system;
         this.account = account;
         initComponents();
-        if (account != null) {
-            populateTable();
-        }
+        populateTable();
+        
     }
     private void populateTable() {
         DefaultTableModel model = (DefaultTableModel) tblApprovals.getModel();
@@ -43,7 +38,6 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             }
         }
     }
-
     private void clearDetails() {
         lblDonorValue.setText("-");
         lblAddressValue.setText("-");
@@ -303,7 +297,6 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         clearDetails();
         JOptionPane.showMessageDialog(this, "Donor rejected successfully.");
     }//GEN-LAST:event_btnRejectActionPerformed
-
     private void tblApprovalsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblApprovalsMouseClicked
         // TODO add your handling code here:
         int selectedRow = tblApprovals.getSelectedRow();
