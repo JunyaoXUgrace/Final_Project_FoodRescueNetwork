@@ -8,6 +8,7 @@ import foodrescue.model.domain.FoodListing;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
+import foodrescue.model.domain.DonorProfile;
 
 /**
  * Primary owner: Eda Imer (Food Donor).
@@ -23,6 +24,47 @@ public final class DonationService {
         this.safety = new SafetyService(system);
     }
 
+    public FoodListing publishListing(UserAccount manager, String name, String category, BigDecimal quantityLbs, Instant expiresAt) {
+
+    synchronized (system) {
+
+        // Validate the manager's role and enterprise.
+        ServiceAccess.require(system, manager, RoleType.DONOR_MANAGER);
+
+        if (!(manager.getEnterprise() instanceof FoodDonorEnterprise donor)) {
+            throw new IllegalArgumentException("A Food Donor Enterprise is required.");
+        }
+
+        // Only approved donors can publish listings.
+        if (donor.getDonorProfile().getApprovalStatus()
+                != DonorProfile.ApprovalStatus.APPROVED) {
+            throw new IllegalStateException("Your donor application must be approved first.");
+        }
+
+        // Validate expiration and food safety.
+        if (expiresAt == null || !expiresAt.isAfter(Instant.now())) {
+            throw new IllegalArgumentException("Choose a future expiration time.");
+        }
+
+        if (safety.isCategoryProhibited(donor.getNetwork(), category)) {
+            throw new IllegalArgumentException("The selected category is prohibited in this network.");
+        }
+
+        // Create and register the listing with a unique ID.
+        FoodListing listing = new FoodListing(
+                system.nextId("LISTING"),
+                donor.getDonorProfile(),
+                name,
+                category,
+                quantityLbs,
+                expiresAt
+        );
+
+        donor.addListing(listing);
+
+        return listing;
+    }
+}
     public void editListing(UserAccount manager, FoodListing listing, String name, String category,
                             BigDecimal quantityLbs, Instant expiresAt) {
         synchronized (system) {
