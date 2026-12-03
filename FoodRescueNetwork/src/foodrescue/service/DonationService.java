@@ -130,6 +130,35 @@ public final class DonationService {
             throw new IllegalStateException("No donor approval organization was found in this network.");
         }
     }
+    // Mark a claimed donation as ready for collection.
+    public void markReadyForPickup(UserAccount staff, FoodListing listing) {
+
+        synchronized (system) {
+
+            ServiceAccess.require(system, staff, RoleType.PREPARATION_STAFF);
+
+            // Verify that the listing belongs to the staff's enterprise.
+            if (!(staff.getEnterprise() instanceof FoodDonorEnterprise donor)
+                    || listing == null
+                    || !donor.getListings().contains(listing)) {
+
+                throw new IllegalArgumentException("Choose a listing from your own enterprise.");
+            }
+
+            // Only claimed donations can be prepared for pickup.
+            if (listing.getStatus() != FoodListing.Status.CLAIMED) {
+                throw new IllegalStateException("Only claimed donations can be marked ready for pickup.");
+            }
+
+            // Prevent expired or unsafe food from being prepared.
+            if (!safety.isUsable(donor.getNetwork(), listing, Instant.now())) {
+                throw new IllegalStateException( "This donation is expired, blocked, or prohibited.");
+            }
+
+            listing.markReadyForPickup();
+        }
+    }
+    
     public void editListing(UserAccount manager, FoodListing listing, String name, String category,
                             BigDecimal quantityLbs, Instant expiresAt) {
         synchronized (system) {
