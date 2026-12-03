@@ -77,6 +77,10 @@ public final class SafetyService {
                 throw new IllegalStateException("An inspection for this donor is still waiting for the Inspector. "
                         + "Approve after the inspection is completed.");
             }
+            if (approved && latestInspectionFailed(officer, request.getDonor())) {
+                throw new IllegalStateException("This donor's most recent inspection failed. "
+                        + "Request a follow-up inspection and approve after it passes.");
+            }
             request.decide(approved, reason);
             request.getDonor().recordDecision(approved);
         }
@@ -104,6 +108,20 @@ public final class SafetyService {
             new WorkRoutingService(system).submit(inspection);
             return inspection;
         }
+    }
+        private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
+        InspectionRequest latest = null;
+        for (Organization organization : officer.getEnterprise().getOrganizations()) {
+            for (WorkRequest request : organization.getWorkQueue().getRequests()) {
+                if (request instanceof InspectionRequest inspection
+                        && inspection.getDonor() == donor
+                        && inspection.getStatus() == RequestStatus.COMPLETED
+                        && (latest == null || inspection.getUpdatedAt().isAfter(latest.getUpdatedAt()))) {
+                    latest = inspection;
+                }
+            }
+        }
+        return latest != null && latest.getResult() == InspectionRequest.Result.FAIL;
     }
         private boolean hasPendingInspection(UserAccount officer, DonorProfile donor) {
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
