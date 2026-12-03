@@ -14,6 +14,13 @@ import foodrescue.service.WorkRoutingService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import static foodrescue.regression.Checks.*;
+import foodrescue.model.CityHealthDepartmentEnterprise;
+import foodrescue.model.Network;
+import foodrescue.model.Organization;
+import foodrescue.model.RoleType;
+import foodrescue.model.domain.DonorProfile;
+import foodrescue.model.work.DonorApprovalRequest;
+import foodrescue.model.work.RequestStatus;
 
 /** Tests donor publication, approval validation and pickup readiness. */
 final class DonationServiceChecks {
@@ -97,5 +104,66 @@ final class DonationServiceChecks {
 
         rejects(() -> donations.markReadyForPickup(staff, listing),
                 "Repeated readiness update rejected");
+        testNewApproval();
     }
+    // Verify successful approval submission using a fresh donor.
+    private static void testNewApproval() {
+
+        EcoSystem.DemoSetup demo = new EcoSystem.DemoSetup();
+        EcoSystem system = demo.getSystem();
+
+        Network network = system.createNetwork("Test Network");
+
+        DonorProfile profile = new DonorProfile(
+                system.nextId("DONOR"),
+                "Test Bakery",
+                "10 Test Street");
+
+        FoodDonorEnterprise donor =
+                new FoodDonorEnterprise(network, "Test Donor", profile);
+
+        CityHealthDepartmentEnterprise health =
+                new CityHealthDepartmentEnterprise(network, "Test Health");
+
+        network.addEnterprise(donor);
+        network.addEnterprise(health);
+
+        Organization management = donor.getOrganizations().stream()
+                .filter(org -> org.supports(RoleType.DONOR_MANAGER))
+                .findFirst().orElseThrow();
+
+        Organization approval = health.getOrganizations().stream()
+                .filter(org -> org.supports(RoleType.APPROVAL_OFFICER))
+                .findFirst().orElseThrow();
+
+        UserAccount manager = demo.createAccount(
+                "test.manager", "Test Manager",
+                RoleType.DONOR_MANAGER, management);
+
+        UserAccount officer = demo.createAccount(
+                "test.officer", "Test Officer",
+                RoleType.APPROVAL_OFFICER, approval);
+
+        DonationService donations = new DonationService(system);
+
+        DonorApprovalRequest request =
+                donations.submitApprovalRequest(manager);
+
+        // Verify the request status and both work queues.
+        that(request.getStatus() == RequestStatus.PENDING,
+                "New approval request is pending");
+
+        that(manager.getWorkQueue().find(request.getId())
+                .orElseThrow() == request,
+                "Approval request appears in manager's queue");
+
+        that(approval.getWorkQueue().getInboxFor(officer)
+                .contains(request),
+                "Approval request reaches the approval officer");
+
+        rejects(() -> donations.submitApprovalRequest(manager),
+                "Duplicate approval submission rejected");
+    }
+    
 }
+
