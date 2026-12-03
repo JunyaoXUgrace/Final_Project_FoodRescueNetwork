@@ -8,7 +8,6 @@ import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
-
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
 public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
@@ -18,10 +17,9 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     public ApprovalOfficerWorkAreaJPanel(EcoSystem system, UserAccount account) {
         this.system = system;
         this.account = account;
-        initComponents();
+        initComponents(); 
         populateTable();
-        
-    }
+       }
     private void populateTable() {
         DefaultTableModel model = (DefaultTableModel) tblApprovals.getModel();
         model.setRowCount(0);
@@ -43,6 +41,21 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblAddressValue.setText("-");
         lblStatusValue.setText("-");
         txtReason.setText("");
+    }
+    private void displaySelectedApplication() {
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        lblDonorValue.setText(selected.getDonor().getName());
+        lblAddressValue.setText(selected.getDonor().getAddress());
+        lblStatusValue.setText(selected.getStatus().toString());
+        if (selected.getDecisionReason() == null) {
+            txtReason.setText("");
+        } else {
+            txtReason.setText(selected.getDecisionReason());
+        }
     }
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -135,6 +148,11 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         tblApprovals.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblApprovalsMouseClicked(evt);
+            }
+        });
+        tblApprovals.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                tblApprovalsKeyReleased(evt);
             }
         });
         tableScrollPane.setViewportView(tblApprovals);
@@ -299,20 +317,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnRejectActionPerformed
     private void tblApprovalsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblApprovalsMouseClicked
         // TODO add your handling code here:
-        int selectedRow = tblApprovals.getSelectedRow();
-        if (selectedRow < 0) {
-            return;
-        }
-        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
-        lblDonorValue.setText(selected.getDonor().getName());
-        lblAddressValue.setText(selected.getDonor().getAddress());
-        lblStatusValue.setText(selected.getStatus().toString());
-        if (selected.getDecisionReason() == null) {
-            txtReason.setText("");
-        } else {
-            txtReason.setText(selected.getDecisionReason());
-        }
+        displaySelectedApplication();
     }//GEN-LAST:event_tblApprovalsMouseClicked
+
+    private void tblApprovalsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tblApprovalsKeyReleased
+        // TODO add your handling code here:
+    }//GEN-LAST:event_tblApprovalsKeyReleased
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
