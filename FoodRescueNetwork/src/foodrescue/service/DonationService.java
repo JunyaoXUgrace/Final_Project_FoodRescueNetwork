@@ -9,6 +9,12 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import foodrescue.model.domain.DonorProfile;
+import foodrescue.model.CityHealthDepartmentEnterprise;
+import foodrescue.model.Enterprise;
+import foodrescue.model.Organization;
+import foodrescue.model.work.DonorApprovalRequest;
+import foodrescue.model.work.RequestStatus;
+import foodrescue.model.work.WorkRequest;
 
 /**
  * Primary owner: Eda Imer (Food Donor).
@@ -65,6 +71,65 @@ public final class DonationService {
         return listing;
     }
 }
+    // Submit a donor application to the City Health Department.
+    public DonorApprovalRequest submitApprovalRequest(UserAccount manager) {
+
+        synchronized (system) {
+
+            ServiceAccess.require(system, manager, RoleType.DONOR_MANAGER);
+
+            if (!(manager.getEnterprise() instanceof FoodDonorEnterprise donor)) {
+                throw new IllegalArgumentException("A Food Donor Enterprise is required.");
+            }
+
+            DonorProfile profile = donor.getDonorProfile();
+
+            // Prevent applications from already approved donors.
+            if (profile.getApprovalStatus()
+                    == DonorProfile.ApprovalStatus.APPROVED) {
+                throw new IllegalStateException("This donor is already approved.");
+            }
+
+            // Find the approval organization within the same network.
+            for (Enterprise enterprise : donor.getNetwork().getEnterprises()) {
+
+                if (enterprise instanceof CityHealthDepartmentEnterprise) {
+
+                    for (Organization organization : enterprise.getOrganizations()) {
+
+                        if (organization.supports(RoleType.APPROVAL_OFFICER)) {
+
+                            // Prevent duplicate pending applications.
+                            for (WorkRequest request : organization.getWorkQueue().getRequests()) {
+
+                                if (request instanceof DonorApprovalRequest approval
+                                        && approval.getDonor() == profile
+                                        && approval.getStatus() == RequestStatus.PENDING) {
+
+                                    throw new IllegalStateException(
+                                            "A donor approval request is already pending.");
+                                }
+                            }
+
+                            DonorApprovalRequest request = new DonorApprovalRequest(
+                                    system.nextId("REQ"),
+                                    manager,
+                                    organization,
+                                    profile
+                            );
+
+                            // Route the request to the receiver and sender queues.
+                            new WorkRoutingService(system).submit(request);
+
+                            return request;
+                        }
+                    }
+                }
+            }
+
+            throw new IllegalStateException("No donor approval organization was found in this network.");
+        }
+    }
     public void editListing(UserAccount manager, FoodListing listing, String name, String category,
                             BigDecimal quantityLbs, Instant expiresAt) {
         synchronized (system) {
