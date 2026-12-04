@@ -12,8 +12,12 @@ import java.util.Objects;
 
 // Primary Owners: Neelaveni Ambati (System Admin) and Eda Imer (Enterprise Admin), in their respective scopes.
 // Development TODO: Keep future CRUD writes within the same account and organization boundaries.
-/** Shared entry points for the two future admin screens. IDs, account roles and parent links stay stable. */
+/**
+ * Shared entry points for the two future admin screens. IDs, account roles and
+ * parent links stay stable.
+ */
 public final class AdministrationService {
+
     private final EcoSystem system;
 
     public AdministrationService(EcoSystem system) {
@@ -30,12 +34,17 @@ public final class AdministrationService {
 
     public List<Enterprise> visibleEnterprises(UserAccount actor, Network network) {
         synchronized (system) {
-            if (!visibleNetworks(actor).contains(network)) throw new IllegalArgumentException("Network outside admin scope.");
+            if (!visibleNetworks(actor).contains(network)) {
+                throw new IllegalArgumentException("Network outside admin scope.");
+            }
             return actor.getRole().getType() == RoleType.SYSTEM_ADMIN ? network.getEnterprises() : List.of(actor.getEnterprise());
         }
     }
 
-    /** Operational organizations for CRUD screens. Each enterprise also exposes its separate admin office. */
+    /**
+     * Operational organizations for CRUD screens. Each enterprise also exposes
+     * its separate admin office.
+     */
     public List<Organization> visibleOrganizations(UserAccount actor, Enterprise enterprise) {
         synchronized (system) {
             requireEnterprise(enterprise);
@@ -49,7 +58,9 @@ public final class AdministrationService {
     public List<UserAccount> visibleAccounts(UserAccount administrator) {
         synchronized (system) {
             requireAdmin(administrator);
-            if (administrator.getRole().getType() == RoleType.SYSTEM_ADMIN) return system.getAccounts();
+            if (administrator.getRole().getType() == RoleType.SYSTEM_ADMIN) {
+                return system.getAccounts();
+            }
             return system.getAccounts().stream()
                     .filter(account -> account.getEnterprise() == administrator.getEnterprise()).toList();
         }
@@ -59,6 +70,7 @@ public final class AdministrationService {
     public Network createNetwork(UserAccount actor, String name) {
         synchronized (system) {
             ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
+            requireUniqueNetworkName(name, null);
             return system.createNetwork(name);
         }
     }
@@ -67,6 +79,7 @@ public final class AdministrationService {
         synchronized (system) {
             ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
             requireNetwork(network);
+            requireUniqueNetworkName(name, network);
             network.rename(name);
         }
     }
@@ -132,9 +145,12 @@ public final class AdministrationService {
         }
     }
 
-    /** System Admin manages enterprise admins. An Enterprise Admin manages only their own operational users. */
+    /**
+     * System Admin manages enterprise admins. An Enterprise Admin manages only
+     * their own operational users.
+     */
     public UserAccount createAccount(UserAccount actor, String username, char[] password, UserProfile profile,
-                                     RoleType role, Organization org) {
+            RoleType role, Organization org) {
         synchronized (system) {
             requireAccountScope(actor, role, org);
             return system.createAccount(username, password, profile, role, org);
@@ -177,7 +193,9 @@ public final class AdministrationService {
     }
 
     private void requireEnterprise(Enterprise enterprise) {
-        if (enterprise == null) throw new IllegalArgumentException("An enterprise is required.");
+        if (enterprise == null) {
+            throw new IllegalArgumentException("An enterprise is required.");
+        }
         requireNetwork(enterprise.getNetwork());
         if (!enterprise.getNetwork().getEnterprises().contains(enterprise)) {
             throw new IllegalArgumentException("Choose a registered enterprise.");
@@ -205,6 +223,17 @@ public final class AdministrationService {
             requireManagedOrganization(actor, org);
             if (role == RoleType.ENTERPRISE_ADMIN || !org.supports(role)) {
                 throw new IllegalArgumentException("Choose an operational role supported by this organization.");
+            }
+        }
+    }
+
+    private void requireUniqueNetworkName(String name, Network except) {
+        if (name == null || name.isBlank()) {
+            return; // the model reports the blank name
+        }
+        for (Network other : system.getNetworks()) {
+            if (other != except && other.getName().equalsIgnoreCase(name.strip())) {
+                throw new IllegalArgumentException("A network named \"" + other.getName() + "\" already exists.");
             }
         }
     }
