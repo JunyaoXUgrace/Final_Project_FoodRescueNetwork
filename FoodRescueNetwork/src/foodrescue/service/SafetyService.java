@@ -9,6 +9,14 @@ import foodrescue.model.domain.FoodListing;
 import foodrescue.model.domain.ModelValues;
 import java.time.Instant;
 import java.util.Objects;
+import foodrescue.model.RoleType;
+import foodrescue.model.UserAccount;
+import foodrescue.model.work.DonorApprovalRequest;
+import foodrescue.model.work.RequestStatus;
+import foodrescue.model.Organization;
+import foodrescue.model.work.InspectionRequest;
+import foodrescue.model.work.WorkRequest;
+import foodrescue.model.domain.DonorProfile;
 
 /**
  * Primary owner: Sonal Gabburi (City Health).
@@ -54,5 +62,77 @@ public final class SafetyService {
             }
             return false;
         }
+    }
+    public void decideDonorApproval(UserAccount officer, DonorApprovalRequest request, boolean approved, String reason) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.APPROVAL_OFFICER);
+            if (request == null || !officer.getOrganization().getWorkQueue().getInboxFor(officer).contains(request)) {
+                throw new IllegalArgumentException("Choose a donor application from your inbox.");
+            }
+            if (request.getStatus() != RequestStatus.PENDING) {
+                throw new IllegalStateException("This application has already been "
+                        + request.getStatus().toString().toLowerCase() + ".");
+            }
+            if (approved && hasPendingInspection(officer, request.getDonor())) {
+                throw new IllegalStateException("An inspection for this donor is still waiting for the Inspector. "
+                        + "Approve after the inspection is completed.");
+            }
+            if (approved && latestInspectionFailed(officer, request.getDonor())) {
+                throw new IllegalStateException("This donor's most recent inspection failed. "
+                        + "Request a follow-up inspection and approve after it passes.");
+            }
+            request.decide(approved, reason);
+            request.getDonor().recordDecision(approved);
+        }
+    }
+    public InspectionRequest requestInspection(UserAccount officer, DonorApprovalRequest application) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.APPROVAL_OFFICER);
+            if (application == null || !officer.getOrganization().getWorkQueue().getInboxFor(officer).contains(application)) {
+                throw new IllegalArgumentException("Choose a donor application from your inbox.");
+            }
+            if (hasPendingInspection(officer, application.getDonor())) {
+                throw new IllegalStateException("An inspection for this donor is already waiting for the Inspector.");
+            }
+            Organization inspectors = null;
+            for (Organization organization : officer.getEnterprise().getOrganizations()) {
+                if (organization.supports(RoleType.INSPECTOR)) {
+                    inspectors = organization;
+                }
+            }
+            if (inspectors == null) {
+                throw new IllegalStateException("This department has no Safety & Inspection organization.");
+            }
+            InspectionRequest inspection = new InspectionRequest(system.nextId("REQ"), officer,
+                    inspectors, application.getDonor());
+            new WorkRoutingService(system).submit(inspection);
+            return inspection;
+        }
+    }
+        private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
+        InspectionRequest latest = null;
+        for (Organization organization : officer.getEnterprise().getOrganizations()) {
+            for (WorkRequest request : organization.getWorkQueue().getRequests()) {
+                if (request instanceof InspectionRequest inspection
+                        && inspection.getDonor() == donor
+                        && inspection.getStatus() == RequestStatus.COMPLETED
+                        && (latest == null || inspection.getUpdatedAt().isAfter(latest.getUpdatedAt()))) {
+                    latest = inspection;
+                }
+            }
+        }
+        return latest != null && latest.getResult() == InspectionRequest.Result.FAIL;
+    }
+        private boolean hasPendingInspection(UserAccount officer, DonorProfile donor) {
+        for (Organization organization : officer.getEnterprise().getOrganizations()) {
+            for (WorkRequest request : organization.getWorkQueue().getRequests()) {
+                if (request instanceof InspectionRequest inspection
+                        && inspection.getDonor() == donor
+                        && inspection.getStatus() == RequestStatus.REQUESTED) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

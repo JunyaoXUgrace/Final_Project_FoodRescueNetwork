@@ -39,4 +39,8 @@ public final class DonorApprovalRequest extends WorkRequest {
         transition(RequestStatus.PENDING, approved ? RequestStatus.APPROVED : RequestStatus.REJECTED);
         decisionReason = decision;
     }
+    @Override
+    public String toString() {
+        return getId();
+    }
 }
