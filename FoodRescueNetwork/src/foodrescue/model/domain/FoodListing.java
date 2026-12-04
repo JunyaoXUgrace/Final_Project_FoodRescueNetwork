@@ -26,6 +26,7 @@ public final class FoodListing implements Serializable {
     private String category;
     private BigDecimal quantityLbs;
     private Instant expiresAt;
+    private final Instant createdAt;
     private Status status = Status.AVAILABLE;
     private ClaimRequest claim;
     private boolean blocked;
@@ -34,6 +35,7 @@ public final class FoodListing implements Serializable {
             BigDecimal quantityLbs, Instant expiresAt) {
         this.id = ModelValues.text(id, "Listing ID");
         this.donor = Objects.requireNonNull(donor, "Donor");
+        this.createdAt = Instant.now();
         replaceDetails(name, category, quantityLbs, expiresAt);
     }
 
@@ -81,6 +83,11 @@ public final class FoodListing implements Serializable {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+    
+    // Returns the original creation time for monthly reporting.
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 
     public Status getStatus() {
