@@ -18,7 +18,11 @@ import javax.swing.JTextField;
 import java.time.YearMonth;
 import java.util.Locale;
 
-// Primary Owner: Eda Imer. Add this role’s feature panels here.
+// Primary Owner: Eda Imer.
+// Donor Manager dashboard for submitting approval applications,
+// managing food listings, searching donations, managing profiles,
+// and generating monthly reports.
+// Business operations are handled through DonationService.
 // Route new business actions through DonationService using the signed-in system and account.
 public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
