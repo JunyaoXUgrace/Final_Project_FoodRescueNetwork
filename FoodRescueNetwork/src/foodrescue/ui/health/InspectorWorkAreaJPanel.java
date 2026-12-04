@@ -425,6 +425,25 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnRecordResultActionPerformed
 
     private void btnIssueAlertActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIssueAlertActionPerformed
+        int selectedRow = tblListings.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a food listing from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        FoodListing selected = (FoodListing) tblListings.getValueAt(selectedRow, 0);
+        if (txtAlertReason.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter an alert reason.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).issueSafetyAlert(account, selected, txtAlertReason.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateListings();
+        clearListingDetails();
+        JOptionPane.showMessageDialog(this, "Safety alert issued. The listing is now blocked.");
     }//GEN-LAST:event_btnIssueAlertActionPerformed
 
 
