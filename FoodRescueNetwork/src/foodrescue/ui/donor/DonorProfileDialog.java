@@ -123,14 +123,25 @@ public final class DonorProfileDialog {
 
                 return true;
 
-            } catch (IllegalArgumentException ex) {
+                } catch (IllegalArgumentException ex) {
 
-                JOptionPane.showMessageDialog(
-                        parent,
-                        ex.getMessage(),
-                        "Validation Error",
-                        JOptionPane.ERROR_MESSAGE
-                );
+        String message = ex.getMessage();
+
+        // Notify users when password fields must be reentered.
+        if (currentPassword.length > 0
+                || newPassword.length > 0
+                || confirmPassword.length > 0) {
+
+            message += "\n\nPassword fields will be cleared for security."
+                    + "\nReenter your passwords if you wish to change your password.";
+        }
+
+        JOptionPane.showMessageDialog(
+                parent,
+                message,
+                "Validation Error",
+                JOptionPane.ERROR_MESSAGE
+        );
 
             } finally {
                 // Clear sensitive password information after use.
