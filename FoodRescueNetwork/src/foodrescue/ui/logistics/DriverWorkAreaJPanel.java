@@ -67,6 +67,20 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
         return trips.get(tblTrips.convertRowIndexToModel(row));
     }
 
+    private void reportFailure() {
+        PickupRequest pickup = selectedTrip();
+        if (pickup == null) {
+            return;
+        }
+        try {
+            logistics.reportFailure(account, pickup, txtFailureReason.getText());
+            txtFailureReason.setText("");
+        } catch (RuntimeException ex) {
+            Dialogs.error(this, "Cannot report failure", ex.getMessage());
+        }
+        refreshTable();
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -200,7 +214,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnDeliveredActionPerformed
 
     private void btnReportFailureActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReportFailureActionPerformed
-        // TODO add your handling code here:
+        reportFailure();
     }//GEN-LAST:event_btnReportFailureActionPerformed
 
 

@@ -259,8 +259,8 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
             return;
         }
         try {
-            logistics.createDriver(account, unregistered.get(index), txtPhone.getText());
-            txtPhone.setText("");
+            logistics.createDriver(account, unregistered.get(index), txtPhone.getText(),
+        chkAvailable.isSelected(), chkActive.isSelected());
         } catch (RuntimeException ex) {
             Dialogs.error(this, "Cannot create driver", ex.getMessage());
         }
