@@ -616,13 +616,16 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         int claimed = 0;
         int ready = 0;
         int withdrawn = 0;
+        int other = 0;
+        int missingCreationDate = 0;
 
         BigDecimal totalQuantity = BigDecimal.ZERO;
 
         for (FoodListing listing : donor.getListings().stream().toList()) {
 
-            // Exclude older records without a creation timestamp.
+            // Track older records that cannot be assigned to a reporting month.
             if (listing.getCreatedAt() == null) {
+                missingCreationDate++;
                 continue;
             }
 
@@ -649,6 +652,10 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                 case WITHDRAWN:
                     withdrawn++;
                     break;
+                default:
+                    // Include any future listing statuses in the report.
+                    other++;
+                    break;
             }
         }
 
@@ -667,7 +674,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         model.addRow(new Object[]{"Claimed Listings", claimed});
         model.addRow(new Object[]{"Ready for Pickup", ready});
         model.addRow(new Object[]{"Withdrawn Listings", withdrawn});
+        model.addRow(new Object[]{"Other Statuses", other});
         model.addRow(new Object[]{"Total Listed Quantity (lbs)", totalQuantity});
+        model.addRow(new Object[]{"Excluded Undated Listings (All Months)", missingCreationDate});
 
         tblReport.setModel(model);
     }//GEN-LAST:event_btnGenerateReportActionPerformed
