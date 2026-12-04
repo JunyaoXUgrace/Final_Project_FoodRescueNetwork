@@ -8,6 +8,10 @@ import javax.swing.table.DefaultTableModel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import javax.swing.JOptionPane;
+import foodrescue.service.DonationService;
+import foodrescue.model.work.PickupRequest;
+import foodrescue.model.VolunteerLogisticsEnterprise;
 
 // Primary Owner: Eda Imer. 
 // Preparation Staff dashboard for managing claimed donations,
@@ -93,6 +97,46 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
 
         tblClaimedDonations.setModel(model);
     }
+    
+       // Retrieve the donation selected by the staff member.
+    private FoodListing getSelectedListing() {
+        int selectedRow = tblClaimedDonations.getSelectedRow();
+
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select a donation first.");
+            return null;
+        }
+
+        int modelRow = tblClaimedDonations.convertRowIndexToModel(selectedRow);
+        return displayedListings.get(modelRow);
+    }
+    
+    // Find existing pickup requests for the selected donation.
+    private List<PickupRequest> findPickupRequests(FoodListing listing) {
+        List<PickupRequest> pickups = new ArrayList<>();
+
+        for (var enterprise : account.getEnterprise()
+                .getNetwork().getEnterprises()) {
+
+            if (enterprise instanceof VolunteerLogisticsEnterprise logistics) {
+                for (var organization : logistics.getOrganizations()) {
+                    for (var request : organization.getWorkQueue().getRequests()) {
+
+                        if (request instanceof PickupRequest pickup
+                                && pickup.getListing() == listing
+                                && !pickups.contains(pickup)) {
+
+                            pickups.add(pickup);
+                        }
+                    }
+                }
+            }
+        }
+
+        return pickups;
+    }
+    
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -156,8 +200,18 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         jScrollPane1.setViewportView(tblClaimedDonations);
 
         btnViewPickupDetails.setText("View Pickup Details");
+        btnViewPickupDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewPickupDetailsActionPerformed(evt);
+            }
+        });
 
         btnMarkforPickup.setText("Mark Ready for Pickup");
+        btnMarkforPickup.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnMarkforPickupActionPerformed(evt);
+            }
+        });
 
         lblMonthlyReports.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
         lblMonthlyReports.setText("Monthly Reports");
@@ -328,6 +382,74 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         cmbSearchType.setSelectedIndex(0);
         populateClaimedDonations();
     }//GEN-LAST:event_btnResetActionPerformed
+
+    private void btnMarkforPickupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMarkforPickupActionPerformed
+        // TODO add your handling code here:
+        // Mark the selected donation ready through the donation service.
+        FoodListing listing = getSelectedListing();
+
+        if (listing == null) {
+            return;
+        }
+
+        try {
+            DonationService service = new DonationService(system);
+            service.markReadyForPickup(account, listing);
+
+            populateClaimedDonations();
+
+            JOptionPane.showMessageDialog(this,
+                    "Donation successfully marked ready for pickup!");
+
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Unable to Mark Ready",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnMarkforPickupActionPerformed
+
+    private void btnViewPickupDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewPickupDetailsActionPerformed
+        // TODO add your handling code here:
+        // Display donation and logistics information for the selected listing.
+        FoodListing listing = getSelectedListing();
+
+        if (listing == null) {
+            return;
+        }
+
+        String foodBank = listing.getClaim() == null
+                ? "Not assigned"
+                : listing.getClaim().getFoodBank().getName();
+
+        StringBuilder details = new StringBuilder();
+
+        details.append("Listing ID: ").append(listing.getId()).append("\n");
+        details.append("Food: ").append(listing.getName()).append("\n");
+        details.append("Category: ").append(listing.getCategory()).append("\n");
+        details.append("Quantity: ").append(listing.getQuantityLbs()).append(" lbs\n");
+        details.append("Food Bank: ").append(foodBank).append("\n");
+        details.append("Pickup Location: ").append(listing.getDonor().getAddress()).append("\n");
+        details.append("Donation Status: ").append(listing.getStatus()).append("\n");
+
+        List<PickupRequest> pickups = findPickupRequests(listing);
+
+        if (pickups.isEmpty()) {
+            details.append("\nPickup Status: Not requested yet");
+        } else {
+            for (PickupRequest pickup : pickups) {
+                String driver = pickup.getAssignedTo() == null
+                        ? "Not assigned yet"
+                        : pickup.getAssignedTo().getDisplayName();
+
+                details.append("\nPickup Request: ").append(pickup.getId());
+                details.append("\nPickup Status: ").append(pickup.getStatus());
+                details.append("\nAssigned Driver: ").append(driver).append("\n");
+            }
+        }
+
+        JOptionPane.showMessageDialog(this,details.toString(),"Pickup Details",JOptionPane.INFORMATION_MESSAGE);
+    }//GEN-LAST:event_btnViewPickupDetailsActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

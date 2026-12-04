@@ -272,11 +272,17 @@
       <Properties>
         <Property name="text" type="java.lang.String" value="View Pickup Details"/>
       </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnViewPickupDetailsActionPerformed"/>
+      </Events>
     </Component>
     <Component class="javax.swing.JButton" name="btnMarkforPickup">
       <Properties>
         <Property name="text" type="java.lang.String" value="Mark Ready for Pickup"/>
       </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnMarkforPickupActionPerformed"/>
+      </Events>
     </Component>
     <Component class="javax.swing.JLabel" name="lblMonthlyReports">
       <Properties>
