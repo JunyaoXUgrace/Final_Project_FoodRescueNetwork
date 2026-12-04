@@ -5,6 +5,16 @@ import foodrescue.model.UserAccount;
 import foodrescue.model.FoodDonorEnterprise;
 import foodrescue.service.DonationService;
 import javax.swing.JOptionPane;
+import foodrescue.model.domain.FoodListing;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+import javax.swing.RowFilter;
+import java.util.regex.Pattern;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import javax.swing.JTextField;
 
 // Primary Owner: Eda Imer. Add this role’s feature panels here.
 // Route new business actions through DonationService using the signed-in system and account.
@@ -21,6 +31,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         this.account = account;
         initComponents();
         populateDonorInformation();
+        populateListings();
     }
 
     // Displays information for the signed-in donor enterprise.
@@ -37,6 +48,61 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         }
     }
     
+    // Displays food listings belonging to the signed-in donor enterprise.
+    private void populateListings() {
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Food", "Category", "Lbs", "Expiry", "Status"}, 0) {
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        tblListings.setModel(model);
+        // Enables sorting and filtering of food listings.
+        tblListings.setRowSorter(new TableRowSorter<>(model));
+
+        if (account == null) {
+            return;
+        }
+
+        if (account.getEnterprise() instanceof FoodDonorEnterprise donor) {
+            donor.getListings().stream().forEach(listing -> {
+                model.addRow(new Object[]{
+                    listing.getId(),
+                    listing.getName(),
+                    listing.getCategory(),
+                    listing.getQuantityLbs(),
+                    listing.getExpiresAt(),
+                    listing.getStatus()
+                });
+            });
+        }
+    }
+    
+    // Retrieves the selected listing using its unique ID.
+    private FoodListing getSelectedListing() {
+        int row = tblListings.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select a food listing first.");
+            return null;
+        }
+
+        String id = tblListings.getValueAt(row, 0).toString();
+
+        if (account.getEnterprise() instanceof FoodDonorEnterprise donor) {
+            return donor.getListings().stream()
+                    .filter(listing -> listing.getId().equals(id))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        return null;
+    }
+    
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -47,10 +113,21 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         lblApprovalStatus = new javax.swing.JLabel();
         lblFoodListings = new javax.swing.JLabel();
         btnSubmitApplication = new javax.swing.JButton();
-        cmbName = new javax.swing.JComboBox<>();
+        cmbSearchBy = new javax.swing.JComboBox<>();
         lblDonorNameValue = new javax.swing.JLabel();
         lblNetworkValue = new javax.swing.JLabel();
         lblApprovalStatusValue = new javax.swing.JLabel();
+        btnSearch = new javax.swing.JButton();
+        btnReset = new javax.swing.JButton();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblListings = new javax.swing.JTable();
+        btnCreateListing = new javax.swing.JButton();
+        btnEditListing = new javax.swing.JButton();
+        btnWithdrawListing = new javax.swing.JButton();
+        lblMonthlyReports = new javax.swing.JLabel();
+        cmbReportMonth = new javax.swing.JComboBox<>();
+        btnGenerateReport = new javax.swing.JButton();
+        txtSearch = new javax.swing.JTextField();
 
         lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
         lblTitle.setText("Donor Manager Dashboard");
@@ -71,13 +148,68 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
 
-        cmbName.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbSearchBy.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Name", "Listing ID", "Category" }));
 
         lblDonorNameValue.setText("-");
 
         lblNetworkValue.setText("-");
 
         lblApprovalStatusValue.setText("-");
+
+        btnSearch.setText("Search");
+        btnSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSearchActionPerformed(evt);
+            }
+        });
+
+        btnReset.setText("Reset");
+        btnReset.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnResetActionPerformed(evt);
+            }
+        });
+
+        tblListings.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
+            },
+            new String [] {
+                "ID", "Food", "Category", "Lbs", "Expiry", "Status"
+            }
+        ));
+        jScrollPane1.setViewportView(tblListings);
+
+        btnCreateListing.setText("Create Listing");
+        btnCreateListing.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCreateListingActionPerformed(evt);
+            }
+        });
+
+        btnEditListing.setText("Edit Listing");
+        btnEditListing.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEditListingActionPerformed(evt);
+            }
+        });
+
+        btnWithdrawListing.setText("Withdraw Listing");
+        btnWithdrawListing.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnWithdrawListingActionPerformed(evt);
+            }
+        });
+
+        lblMonthlyReports.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblMonthlyReports.setText("Monthly Reports");
+
+        cmbReportMonth.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+
+        btnGenerateReport.setText("Generate Report");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -103,10 +235,32 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                                 .addComponent(lblApprovalStatus)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                 .addComponent(lblApprovalStatusValue, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addComponent(btnSubmitApplication)))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(37, 37, 37)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(cmbSearchBy, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 216, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(btnSearch)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(btnReset))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(btnCreateListing)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(btnEditListing)
+                                .addGap(27, 27, 27)
+                                .addComponent(btnWithdrawListing))
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 538, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblMonthlyReports)
                             .addComponent(lblFoodListings)
-                            .addComponent(btnSubmitApplication)
-                            .addComponent(cmbName, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addContainerGap(142, Short.MAX_VALUE))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(cmbReportMonth, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(18, 18, 18)
+                                .addComponent(btnGenerateReport)))))
+                .addContainerGap(57, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -130,8 +284,25 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                 .addGap(18, 18, 18)
                 .addComponent(lblFoodListings)
                 .addGap(18, 18, 18)
-                .addComponent(cmbName, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(245, Short.MAX_VALUE))
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(cmbSearchBy, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnSearch)
+                    .addComponent(btnReset)
+                    .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(26, 26, 26)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 139, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnCreateListing)
+                    .addComponent(btnEditListing)
+                    .addComponent(btnWithdrawListing))
+                .addGap(28, 28, 28)
+                .addComponent(lblMonthlyReports)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(cmbReportMonth, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnGenerateReport))
+                .addContainerGap(60, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -151,18 +322,249 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }
     }//GEN-LAST:event_btnSubmitApplicationActionPerformed
 
+    private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
+        // TODO add your handling code here:
+        // Filters listings using the selected search method.
+        String keyword = txtSearch.getText().trim();
+        String searchBy = cmbSearchBy.getSelectedItem().toString();
+
+        int column;
+
+        switch (searchBy) {
+            case "Listing ID":
+                column = 0;
+                break;
+            case "Name":
+                column = 1;
+                break;
+            case "Category":
+                column = 2;
+                break;
+            default:
+                return;
+        }
+
+        TableRowSorter<?> sorter =
+                (TableRowSorter<?>) tblListings.getRowSorter();
+
+        sorter.setRowFilter(RowFilter.regexFilter(
+                "(?i)" + Pattern.quote(keyword), column));
+    }//GEN-LAST:event_btnSearchActionPerformed
+
+    private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
+        // TODO add your handling code here:
+        // Clears the search and restores all donor listings.
+        txtSearch.setText("");
+        cmbSearchBy.setSelectedItem("Name");
+        populateListings();
+    }//GEN-LAST:event_btnResetActionPerformed
+
+    private void btnCreateListingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateListingActionPerformed
+        // TODO add your handling code here:
+        // Prevent unapproved donors from publishing food listings.
+        populateDonorInformation();
+
+        if (account.getEnterprise() instanceof FoodDonorEnterprise donor
+                && !donor.getDonorProfile().getApprovalStatus().name().equals("APPROVED")) {
+            JOptionPane.showMessageDialog(this,"Your donor application must be approved first.");
+            return;
+        }
+
+        // Collect food listing details.
+        JTextField name = new JTextField();
+        JTextField category = new JTextField();
+        JTextField quantity = new JTextField();
+        JTextField expiry = new JTextField();
+
+        Object[] fields = {
+            "Food Name:", name,
+            "Category:", category,
+            "Quantity (lbs):", quantity,
+            "Expiration (YYYY-MM-DD HH:mm):", expiry
+        };
+
+        int result = JOptionPane.showConfirmDialog(this,fields,"Create Food Listing",JOptionPane.OK_CANCEL_OPTION);
+
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        // Publish the listing through the donation service.
+        try {
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
+                            .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+
+            DonationService donationService = new DonationService(system);
+
+            donationService.publishListing(
+                    account,
+                    name.getText().trim(),
+                    category.getText().trim(),
+                    new BigDecimal(quantity.getText().trim()),
+                    LocalDateTime.parse(expiry.getText().trim(), formatter)
+                            .atZone(ZoneId.of("America/New_York"))
+                            .toInstant()
+            );
+
+            populateListings();
+
+            JOptionPane.showMessageDialog(this,"Food listing created successfully!");
+
+        } catch (java.time.format.DateTimeParseException e) {
+            JOptionPane.showMessageDialog(this,"Enter a valid expiration date using YYYY-MM-DD HH:mm.","Invalid Date",JOptionPane.ERROR_MESSAGE);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this,e.getMessage(),"Listing Error",JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnCreateListingActionPerformed
+
+    private void btnEditListingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditListingActionPerformed
+        // TODO add your handling code here:
+                FoodListing listing = getSelectedListing();
+
+        if (listing == null) {
+            return;
+        }
+
+        // Only available listings can be edited.
+        if (listing.getStatus() != FoodListing.Status.AVAILABLE) {
+            JOptionPane.showMessageDialog(this,
+                    "Only available listings can be edited.");
+            return;
+        }
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
+                        .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+
+        ZoneId zone = ZoneId.of("America/New_York");
+
+        // Prepopulate the form with existing listing details.
+        JTextField name = new JTextField(listing.getName());
+        JTextField category = new JTextField(listing.getCategory());
+        JTextField quantity = new JTextField(
+                listing.getQuantityLbs().toString());
+        JTextField expiry = new JTextField(
+                formatter.format(listing.getExpiresAt().atZone(zone)));
+
+        Object[] fields = {
+            "Food Name:", name,
+            "Category:", category,
+            "Quantity (lbs):", quantity,
+            "Expiration (YYYY-MM-DD HH:mm):", expiry
+        };
+
+        int result = JOptionPane.showConfirmDialog(this,
+                fields,
+                "Edit Food Listing",
+                JOptionPane.OK_CANCEL_OPTION);
+
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        // Save changes through the donation service.
+        try {
+            DonationService donationService = new DonationService(system);
+
+            donationService.editListing(
+                    account,
+                    listing,
+                    name.getText().trim(),
+                    category.getText().trim(),
+                    new BigDecimal(quantity.getText().trim()),
+                    LocalDateTime.parse(expiry.getText().trim(), formatter)
+                            .atZone(zone)
+                            .toInstant()
+            );
+
+            populateListings();
+
+            JOptionPane.showMessageDialog(this,
+                    "Food listing updated successfully!");
+
+        } catch (java.time.format.DateTimeParseException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Enter a valid expiration date using YYYY-MM-DD HH:mm.",
+                    "Invalid Date",
+                    JOptionPane.ERROR_MESSAGE);
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this,
+                    e.getMessage(),
+                    "Listing Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnEditListingActionPerformed
+
+    private void btnWithdrawListingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnWithdrawListingActionPerformed
+        // TODO add your handling code here:
+                FoodListing listing = getSelectedListing();
+
+        if (listing == null) {
+            return;
+        }
+
+        // Only available listings can be withdrawn.
+        if (listing.getStatus() != FoodListing.Status.AVAILABLE) {
+            JOptionPane.showMessageDialog(this,
+                    "Only available listings can be withdrawn.");
+            return;
+        }
+
+        // Confirm before withdrawing the selected listing.
+        int result = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to withdraw " 
+                        + listing.getName() + "?",
+                "Confirm Withdrawal",
+                JOptionPane.YES_NO_OPTION);
+
+        if (result != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        // Withdraw the listing through the donation service.
+        try {
+            DonationService donationService = new DonationService(system);
+            donationService.withdrawListing(account, listing);
+
+            populateListings();
+
+            JOptionPane.showMessageDialog(this,
+                    "Food listing withdrawn successfully!");
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this,
+                    e.getMessage(),
+                    "Withdrawal Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnWithdrawListingActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnCreateListing;
+    private javax.swing.JButton btnEditListing;
+    private javax.swing.JButton btnGenerateReport;
+    private javax.swing.JButton btnReset;
+    private javax.swing.JButton btnSearch;
     private javax.swing.JButton btnSubmitApplication;
-    private javax.swing.JComboBox<String> cmbName;
+    private javax.swing.JButton btnWithdrawListing;
+    private javax.swing.JComboBox<String> cmbReportMonth;
+    private javax.swing.JComboBox<String> cmbSearchBy;
+    private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JLabel lblApprovalStatus;
     private javax.swing.JLabel lblApprovalStatusValue;
     private javax.swing.JLabel lblDonorName;
     private javax.swing.JLabel lblDonorNameValue;
     private javax.swing.JLabel lblFoodListings;
+    private javax.swing.JLabel lblMonthlyReports;
     private javax.swing.JLabel lblNetwork;
     private javax.swing.JLabel lblNetworkValue;
     private javax.swing.JLabel lblTitle;
+    private javax.swing.JTable tblListings;
+    private javax.swing.JTextField txtSearch;
     // End of variables declaration//GEN-END:variables
 
 }
