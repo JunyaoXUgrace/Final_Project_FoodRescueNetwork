@@ -54,6 +54,8 @@ public final class SharedBaseRegression {
         System.out.println("PASS  Seeded donor approval and inspection share the same applicant");
         ListingChecks.run(ConfigureSystem.create());
         System.out.println("PASS  Donor editing and food safety");
+        DonationServiceChecks.run(ConfigureSystem.create());
+        System.out.println("PASS  Donor publication, approval validation and pickup readiness");
         RoutingChecks.run(ConfigureSystem.create());
         System.out.println("PASS  Dispatch, personal driver inbox and request identity");
         StockChecks.run(ConfigureSystem.create());
