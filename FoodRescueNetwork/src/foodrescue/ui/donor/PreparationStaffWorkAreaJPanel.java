@@ -12,6 +12,10 @@ import javax.swing.JOptionPane;
 import foodrescue.service.DonationService;
 import foodrescue.model.work.PickupRequest;
 import foodrescue.model.VolunteerLogisticsEnterprise;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.math.BigDecimal;
 
 // Primary Owner: Eda Imer. 
 // Preparation Staff dashboard for managing claimed donations,
@@ -35,6 +39,7 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         initComponents();
         populateStaffInformation();
         populateClaimedDonations();
+        populateReportMonths();
     }
 
     // Display information for the signed-in preparation staff member.
@@ -68,6 +73,21 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         }
 
         displayDonationsTable();
+    }
+    // Populate the report filter with the current and previous 11 months.
+    private void populateReportMonths() {
+        cmbReportMonth.removeAllItems();
+
+        YearMonth currentMonth = YearMonth.now(
+                ZoneId.of("America/New_York"));
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(
+                "MMMM uuuu", Locale.ENGLISH);
+
+        for (int i = 0; i < 12; i++) {
+            cmbReportMonth.addItem(
+                    currentMonth.minusMonths(i).format(formatter));
+        }
     }
 
     // Display the selected listings in a read-only table.
@@ -219,11 +239,16 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         });
 
         lblMonthlyReports.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
-        lblMonthlyReports.setText("Monthly Reports");
+        lblMonthlyReports.setText("Monthly Preparation Report (by Listing Creation Month)");
 
         cmbReportMonth.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
 
         btnGenerateReport.setText("Generate Report");
+        btnGenerateReport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGenerateReportActionPerformed(evt);
+            }
+        });
 
         tblMonthlyReports.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -463,6 +488,81 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
             populateStaffInformation();
         }
     }//GEN-LAST:event_btnManageProfileActionPerformed
+
+    private void btnGenerateReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateReportActionPerformed
+        // TODO add your handling code here:
+        // Generate a monthly summary of claimed and ready donations.
+        if (account == null || !(account.getEnterprise()
+                instanceof FoodDonorEnterprise donor)) {
+            return;
+        }
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(
+                "MMMM uuuu", Locale.ENGLISH);
+
+        YearMonth selectedMonth = YearMonth.parse(
+                cmbReportMonth.getSelectedItem().toString(), formatter);
+
+        ZoneId zone = ZoneId.of("America/New_York");
+
+        int totalClaimed = 0;
+        int awaitingPreparation = 0;
+        int readyForPickup = 0;
+        int undatedListings = 0;
+
+        BigDecimal totalClaimedLbs = BigDecimal.ZERO;
+        BigDecimal readyLbs = BigDecimal.ZERO;
+
+        // Filter donations by creation month and current status.
+        for (FoodListing listing : donor.getListings().stream().toList()) {
+
+            if (listing.getStatus() != FoodListing.Status.CLAIMED
+                    && listing.getStatus() != FoodListing.Status.READY_FOR_PICKUP) {
+                continue;
+            }
+
+            if (listing.getCreatedAt() == null) {
+                undatedListings++;
+                continue;
+            }
+
+            YearMonth listingMonth = YearMonth.from(
+                    listing.getCreatedAt().atZone(zone));
+
+            if (!listingMonth.equals(selectedMonth)) {
+                continue;
+            }
+
+            totalClaimed++;
+            totalClaimedLbs = totalClaimedLbs.add(listing.getQuantityLbs());
+
+            if (listing.getStatus() == FoodListing.Status.CLAIMED) {
+                awaitingPreparation++;
+            } else {
+                readyForPickup++;
+                readyLbs = readyLbs.add(listing.getQuantityLbs());
+            }
+        }
+
+        // Display the results in a read-only report table.
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Metric", "Value"}, 0) {
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        model.addRow(new Object[]{"Total Claimed Donations", totalClaimed});
+        model.addRow(new Object[]{"Awaiting Preparation", awaitingPreparation});
+        model.addRow(new Object[]{"Ready for Pickup", readyForPickup});
+        model.addRow(new Object[]{"Total Claimed Food (lbs)", totalClaimedLbs});
+        model.addRow(new Object[]{"Ready for Pickup Food (lbs)", readyLbs});
+        model.addRow(new Object[]{"Excluded Undated Listings (All Months)", undatedListings});
+
+        tblMonthlyReports.setModel(model);
+    }//GEN-LAST:event_btnGenerateReportActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
