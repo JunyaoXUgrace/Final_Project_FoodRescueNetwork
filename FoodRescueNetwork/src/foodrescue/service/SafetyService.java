@@ -109,7 +109,24 @@ public final class SafetyService {
             return inspection;
         }
     }
-        private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
+    public void recordInspectionResult(UserAccount inspector, InspectionRequest inspection,
+            InspectionRequest.Result result, String notes) {
+        synchronized (system) {
+            ServiceAccess.require(system, inspector, RoleType.INSPECTOR);
+            if (inspection == null || !inspector.getOrganization().getWorkQueue().getInboxFor(inspector).contains(inspection)) {
+                throw new IllegalArgumentException("Choose an inspection from your inbox.");
+            }
+            if (inspection.getStatus() != RequestStatus.REQUESTED) {
+                throw new IllegalStateException("This inspection has already been completed.");
+            }
+            if (result == null) {
+                throw new IllegalArgumentException("Choose Pass or Fail.");
+            }
+            inspection.complete(result, notes);
+        }
+    }
+
+    private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
         InspectionRequest latest = null;
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
             for (WorkRequest request : organization.getWorkQueue().getRequests()) {
@@ -123,7 +140,7 @@ public final class SafetyService {
         }
         return latest != null && latest.getResult() == InspectionRequest.Result.FAIL;
     }
-        private boolean hasPendingInspection(UserAccount officer, DonorProfile donor) {
+    private boolean hasPendingInspection(UserAccount officer, DonorProfile donor) {
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
             for (WorkRequest request : organization.getWorkQueue().getRequests()) {
                 if (request instanceof InspectionRequest inspection

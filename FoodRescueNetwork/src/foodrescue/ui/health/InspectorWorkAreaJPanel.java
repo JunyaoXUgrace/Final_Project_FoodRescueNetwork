@@ -7,7 +7,9 @@ import foodrescue.model.UserAccount;
 import foodrescue.model.domain.FoodListing;
 import foodrescue.model.work.InspectionRequest;
 import foodrescue.model.work.WorkRequest;
+import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
@@ -395,6 +397,31 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_tblListingsKeyReleased
 
     private void btnRecordResultActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRecordResultActionPerformed
+        int selectedRow = tblInspections.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an inspection from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        InspectionRequest selected = (InspectionRequest) tblInspections.getValueAt(selectedRow, 0);
+        if (txtNotes.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter inspection notes.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        InspectionRequest.Result result;
+        if (cmbResult.getSelectedItem().equals("Fail")) {
+            result = InspectionRequest.Result.FAIL;
+        } else {
+            result = InspectionRequest.Result.PASS;
+        }
+        try {
+            new SafetyService(system).recordInspectionResult(account, selected, result, txtNotes.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateInspections();
+        clearInspectionDetails();
+        JOptionPane.showMessageDialog(this, "Inspection result recorded successfully.");
     }//GEN-LAST:event_btnRecordResultActionPerformed
 
     private void btnIssueAlertActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIssueAlertActionPerformed
