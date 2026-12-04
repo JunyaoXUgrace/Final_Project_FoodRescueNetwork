@@ -180,6 +180,11 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         lblStaffName.setText("-");
 
         btnManageProfile.setText("Manage Profile");
+        btnManageProfile.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnManageProfileActionPerformed(evt);
+            }
+        });
 
         lblClaimedDonations.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
         lblClaimedDonations.setText("Claimed Donations");
@@ -450,6 +455,14 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
 
         JOptionPane.showMessageDialog(this,details.toString(),"Pickup Details",JOptionPane.INFORMATION_MESSAGE);
     }//GEN-LAST:event_btnViewPickupDetailsActionPerformed
+
+    private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
+        // TODO add your handling code here:
+        // Open the staff profile editor and refresh the displayed name.
+        if (DonorProfileDialog.showDialog(this, account)) {
+            populateStaffInformation();
+        }
+    }//GEN-LAST:event_btnManageProfileActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

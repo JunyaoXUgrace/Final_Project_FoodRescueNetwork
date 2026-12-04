@@ -189,6 +189,9 @@
       <Properties>
         <Property name="text" type="java.lang.String" value="Manage Profile"/>
       </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnManageProfileActionPerformed"/>
+      </Events>
     </Component>
     <Component class="javax.swing.JLabel" name="lblClaimedDonations">
       <Properties>
