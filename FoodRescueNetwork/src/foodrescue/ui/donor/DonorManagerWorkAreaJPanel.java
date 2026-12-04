@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import javax.swing.JTextField;
+import java.time.YearMonth;
+import java.util.Locale;
 
 // Primary Owner: Eda Imer. Add this role’s feature panels here.
 // Route new business actions through DonationService using the signed-in system and account.
@@ -32,6 +34,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         initComponents();
         populateDonorInformation();
         populateListings();
+        populateReportMonths();
     }
 
     // Displays information for the signed-in donor enterprise.
@@ -103,6 +106,22 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         return null;
     }
     
+    // Populates the report selector with the current and previous 11 months.
+    private void populateReportMonths() {
+        cmbReportMonth.removeAllItems();
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH);
+
+        YearMonth currentMonth =
+                YearMonth.now(ZoneId.of("America/New_York"));
+
+        for (int i = 0; i < 12; i++) {
+            cmbReportMonth.addItem(
+                    currentMonth.minusMonths(i).format(formatter));
+        }
+    }
+    
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -128,6 +147,8 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         cmbReportMonth = new javax.swing.JComboBox<>();
         btnGenerateReport = new javax.swing.JButton();
         txtSearch = new javax.swing.JTextField();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblReport = new javax.swing.JTable();
 
         lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
         lblTitle.setText("Donor Manager Dashboard");
@@ -207,9 +228,39 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         lblMonthlyReports.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
         lblMonthlyReports.setText("Monthly Reports");
 
-        cmbReportMonth.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbReportMonth.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Select Month" }));
 
         btnGenerateReport.setText("Generate Report");
+        btnGenerateReport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGenerateReportActionPerformed(evt);
+            }
+        });
+
+        tblReport.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Metric", "Value"
+            }
+        ) {
+            Class[] types = new Class [] {
+                java.lang.String.class, java.lang.Object.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        jScrollPane2.setViewportView(tblReport);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -259,8 +310,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                             .addGroup(layout.createSequentialGroup()
                                 .addComponent(cmbReportMonth, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addGap(18, 18, 18)
-                                .addComponent(btnGenerateReport)))))
-                .addContainerGap(57, Short.MAX_VALUE))
+                                .addComponent(btnGenerateReport))
+                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 567, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(29, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -302,7 +354,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(cmbReportMonth, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnGenerateReport))
-                .addContainerGap(60, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 212, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -542,6 +596,82 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         }
     }//GEN-LAST:event_btnWithdrawListingActionPerformed
 
+    private void btnGenerateReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateReportActionPerformed
+        // TODO add your handling code here:
+        // Generate a monthly summary of the donor's food listings.
+        if (!(account.getEnterprise() instanceof FoodDonorEnterprise donor)) {
+            return;
+        }
+
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH);
+
+        YearMonth selectedMonth = YearMonth.parse(
+                cmbReportMonth.getSelectedItem().toString(), formatter);
+
+        ZoneId zone = ZoneId.of("America/New_York");
+
+        int total = 0;
+        int available = 0;
+        int claimed = 0;
+        int ready = 0;
+        int withdrawn = 0;
+
+        BigDecimal totalQuantity = BigDecimal.ZERO;
+
+        for (FoodListing listing : donor.getListings().stream().toList()) {
+
+            // Exclude older records without a creation timestamp.
+            if (listing.getCreatedAt() == null) {
+                continue;
+            }
+
+            YearMonth listingMonth =
+                    YearMonth.from(listing.getCreatedAt().atZone(zone));
+
+            if (!listingMonth.equals(selectedMonth)) {
+                continue;
+            }
+
+            total++;
+            totalQuantity = totalQuantity.add(listing.getQuantityLbs());
+
+            switch (listing.getStatus()) {
+                case AVAILABLE:
+                    available++;
+                    break;
+                case CLAIMED:
+                    claimed++;
+                    break;
+                case READY_FOR_PICKUP:
+                    ready++;
+                    break;
+                case WITHDRAWN:
+                    withdrawn++;
+                    break;
+            }
+        }
+
+        // Display the calculated metrics in a read-only table.
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Metric", "Value"}, 0) {
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        model.addRow(new Object[]{"Total Listings", total});
+        model.addRow(new Object[]{"Available Listings", available});
+        model.addRow(new Object[]{"Claimed Listings", claimed});
+        model.addRow(new Object[]{"Ready for Pickup", ready});
+        model.addRow(new Object[]{"Withdrawn Listings", withdrawn});
+        model.addRow(new Object[]{"Total Listed Quantity (lbs)", totalQuantity});
+
+        tblReport.setModel(model);
+    }//GEN-LAST:event_btnGenerateReportActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCreateListing;
@@ -554,6 +684,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JComboBox<String> cmbReportMonth;
     private javax.swing.JComboBox<String> cmbSearchBy;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JLabel lblApprovalStatus;
     private javax.swing.JLabel lblApprovalStatusValue;
     private javax.swing.JLabel lblDonorName;
@@ -564,6 +695,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JLabel lblNetworkValue;
     private javax.swing.JLabel lblTitle;
     private javax.swing.JTable tblListings;
+    private javax.swing.JTable tblReport;
     private javax.swing.JTextField txtSearch;
     // End of variables declaration//GEN-END:variables
 
