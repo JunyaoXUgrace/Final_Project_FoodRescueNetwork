@@ -89,7 +89,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         if (selectedRow < 0) {
             return;
         }
-        InspectionRequest selected = (InspectionRequest) tblInspections.getValueAt(selectedRow, 0);
+        InspectionRequest selected = (InspectionRequest) tblInspections.getModel().getValueAt(selectedRow, 0);
         lblInspectionValue.setText(selected.getId() + " - " + selected.getDonor().getName());
         if (selected.getResult() == InspectionRequest.Result.FAIL) {
             cmbResult.setSelectedItem("Fail");
@@ -108,7 +108,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         if (selectedRow < 0) {
             return;
         }
-        FoodListing selected = (FoodListing) tblListings.getValueAt(selectedRow, 0);
+        FoodListing selected = (FoodListing) tblListings.getModel().getValueAt(selectedRow, 0);
         lblListingValue.setText(selected.getId() + " - " + selected.getName());
         txtAlertReason.setText("");
     }
@@ -402,7 +402,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Please select an inspection from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        InspectionRequest selected = (InspectionRequest) tblInspections.getValueAt(selectedRow, 0);
+        InspectionRequest selected = (InspectionRequest) tblInspections.getModel().getValueAt(selectedRow, 0);
         if (txtNotes.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter inspection notes.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
@@ -430,7 +430,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Please select a food listing from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        FoodListing selected = (FoodListing) tblListings.getValueAt(selectedRow, 0);
+        FoodListing selected = (FoodListing) tblListings.getModel().getValueAt(selectedRow, 0);
         if (txtAlertReason.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter an alert reason.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
