@@ -1,7 +1,14 @@
 package foodrescue.ui.health;
 
 import foodrescue.model.EcoSystem;
+import foodrescue.model.Enterprise;
+import foodrescue.model.FoodDonorEnterprise;
 import foodrescue.model.UserAccount;
+import foodrescue.model.domain.FoodListing;
+import foodrescue.model.work.InspectionRequest;
+import foodrescue.model.work.WorkRequest;
+import foodrescue.util.BostonTime;
+import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
@@ -13,6 +20,95 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         this.system = system;
         this.account = account;
         initComponents();
+        populateInspections();
+        populateListings();
+    }
+
+    private void populateInspections() {
+        DefaultTableModel model = (DefaultTableModel) tblInspections.getModel();
+        model.setRowCount(0);
+        for (WorkRequest request : account.getOrganization().getWorkQueue().getInboxFor(account)) {
+            if (request instanceof InspectionRequest) {
+                InspectionRequest inspection = (InspectionRequest) request;
+                Object row[] = new Object[6];
+                row[0] = inspection;
+                row[1] = inspection.getDonor().getName();
+                row[2] = inspection.getDonor().getAddress();
+                row[3] = BostonTime.formatQueueTime(inspection.getCreatedAt());
+                row[4] = inspection.getStatus();
+                if (inspection.getResult() == null) {
+                    row[5] = "-";
+                } else {
+                    row[5] = inspection.getResult();
+                }
+                model.addRow(row);
+            }
+        }
+    }
+
+    private void populateListings() {
+        DefaultTableModel model = (DefaultTableModel) tblListings.getModel();
+        model.setRowCount(0);
+        for (Enterprise enterprise : account.getEnterprise().getNetwork().getEnterprises()) {
+            if (enterprise instanceof FoodDonorEnterprise) {
+                FoodDonorEnterprise donorEnterprise = (FoodDonorEnterprise) enterprise;
+                for (FoodListing listing : donorEnterprise.getListings()) {
+                    Object row[] = new Object[7];
+                    row[0] = listing;
+                    row[1] = listing.getName();
+                    row[2] = listing.getCategory();
+                    row[3] = listing.getDonor().getName();
+                    row[4] = listing.getQuantityLbs();
+                    row[5] = BostonTime.formatQueueTime(listing.getExpiresAt());
+                    if (listing.isBlocked()) {
+                        row[6] = "Yes";
+                    } else {
+                        row[6] = "No";
+                    }
+                    model.addRow(row);
+                }
+            }
+        }
+    }
+
+    private void clearInspectionDetails() {
+        lblInspectionValue.setText("-");
+        cmbResult.setSelectedIndex(0);
+        txtNotes.setText("");
+    }
+
+    private void clearListingDetails() {
+        lblListingValue.setText("-");
+        txtAlertReason.setText("");
+    }
+
+    private void displaySelectedInspection() {
+        int selectedRow = tblInspections.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        InspectionRequest selected = (InspectionRequest) tblInspections.getValueAt(selectedRow, 0);
+        lblInspectionValue.setText(selected.getId() + " - " + selected.getDonor().getName());
+        if (selected.getResult() == InspectionRequest.Result.FAIL) {
+            cmbResult.setSelectedItem("Fail");
+        } else {
+            cmbResult.setSelectedItem("Pass");
+        }
+        if (selected.getNotes() == null) {
+            txtNotes.setText("");
+        } else {
+            txtNotes.setText(selected.getNotes());
+        }
+    }
+
+    private void displaySelectedListing() {
+        int selectedRow = tblListings.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        FoodListing selected = (FoodListing) tblListings.getValueAt(selectedRow, 0);
+        lblListingValue.setText(selected.getId() + " - " + selected.getName());
+        txtAlertReason.setText("");
     }
 
     @SuppressWarnings("unchecked")
@@ -120,6 +216,11 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
                 tblInspectionsMouseClicked(evt);
             }
         });
+        tblInspections.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                tblInspectionsKeyReleased(evt);
+            }
+        });
         tblInspectionsScrollPane.setViewportView(tblInspections);
 
         inspectionsPanel.add(tblInspectionsScrollPane, java.awt.BorderLayout.CENTER);
@@ -151,6 +252,11 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         tblListings.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblListingsMouseClicked(evt);
+            }
+        });
+        tblListings.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                tblListingsKeyReleased(evt);
             }
         });
         tblListingsScrollPane.setViewportView(tblListings);
@@ -266,23 +372,32 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
-        // TODO add your handling code here:
+        populateInspections();
+        populateListings();
+        clearInspectionDetails();
+        clearListingDetails();
     }//GEN-LAST:event_btnRefreshActionPerformed
 
     private void tblInspectionsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblInspectionsMouseClicked
-        // TODO add your handling code here:
+        displaySelectedInspection();
     }//GEN-LAST:event_tblInspectionsMouseClicked
 
+    private void tblInspectionsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tblInspectionsKeyReleased
+        displaySelectedInspection();
+    }//GEN-LAST:event_tblInspectionsKeyReleased
+
     private void tblListingsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblListingsMouseClicked
-        // TODO add your handling code here:
+        displaySelectedListing();
     }//GEN-LAST:event_tblListingsMouseClicked
 
+    private void tblListingsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tblListingsKeyReleased
+        displaySelectedListing();
+    }//GEN-LAST:event_tblListingsKeyReleased
+
     private void btnRecordResultActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRecordResultActionPerformed
-        // TODO add your handling code here:
     }//GEN-LAST:event_btnRecordResultActionPerformed
 
     private void btnIssueAlertActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIssueAlertActionPerformed
-        // TODO add your handling code here:
     }//GEN-LAST:event_btnIssueAlertActionPerformed
 
 

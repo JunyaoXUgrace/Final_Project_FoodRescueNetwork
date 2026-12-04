@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 
-<Form version="1.5" maxVersion="1.9" type="org.netbeans.modules.form.forminfo.JPanelFormInfo">
+<Form version="1.3" maxVersion="1.9" type="org.netbeans.modules.form.forminfo.JPanelFormInfo">
   <Properties>
     <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
       <Color blue="ee" green="e8" red="fd" type="rgb"/>
@@ -21,9 +21,7 @@
     <AuxValue name="FormSettings_listenerGenerationStyle" type="java.lang.Integer" value="0"/>
     <AuxValue name="FormSettings_variablesLocal" type="java.lang.Boolean" value="false"/>
     <AuxValue name="FormSettings_variablesModifier" type="java.lang.Integer" value="2"/>
-    <AuxValue name="designerSize" type="java.awt.Dimension" value="-84,-19,0,5,115,114,0,18,106,97,118,97,46,97,119,116,46,68,105,109,101,110,115,105,111,110,65,-114,-39,-41,-84,95,68,20,2,0,2,73,0,6,104,101,105,103,104,116,73,0,5,119,105,100,116,104,120,112,0,0,2,88,0,0,2,-99"/>
   </AuxValues>
-
   <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout">
     <Property name="verticalGap" type="int" value="12"/>
   </Layout>
@@ -37,7 +35,6 @@
           <BorderConstraints direction="North"/>
         </Constraint>
       </Constraints>
-
       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
       <SubComponents>
         <Container class="javax.swing.JPanel" name="titlePanel">
@@ -49,7 +46,6 @@
               <BorderConstraints direction="West"/>
             </Constraint>
           </Constraints>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
             <Property name="columns" type="int" value="1"/>
             <Property name="rows" type="int" value="2"/>
@@ -82,7 +78,6 @@
               <BorderConstraints direction="East"/>
             </Constraint>
           </Constraints>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
             <Property name="alignment" type="int" value="4"/>
           </Layout>
@@ -108,7 +103,6 @@
           <BorderConstraints direction="Center"/>
         </Constraint>
       </Constraints>
-
       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
         <Property name="columns" type="int" value="1"/>
         <Property name="rows" type="int" value="2"/>
@@ -124,7 +118,6 @@
               </Border>
             </Property>
           </Properties>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
             <Container class="javax.swing.JScrollPane" name="tblInspectionsScrollPane">
@@ -133,7 +126,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTable" name="tblInspections">
@@ -153,6 +145,7 @@
                   </Properties>
                   <Events>
                     <EventHandler event="mouseClicked" listener="java.awt.event.MouseListener" parameters="java.awt.event.MouseEvent" handler="tblInspectionsMouseClicked"/>
+                    <EventHandler event="keyReleased" listener="java.awt.event.KeyListener" parameters="java.awt.event.KeyEvent" handler="tblInspectionsKeyReleased"/>
                   </Events>
                 </Component>
               </SubComponents>
@@ -168,7 +161,6 @@
               </Border>
             </Property>
           </Properties>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
             <Container class="javax.swing.JScrollPane" name="tblListingsScrollPane">
@@ -177,7 +169,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTable" name="tblListings">
@@ -198,6 +189,7 @@
                   </Properties>
                   <Events>
                     <EventHandler event="mouseClicked" listener="java.awt.event.MouseListener" parameters="java.awt.event.MouseEvent" handler="tblListingsMouseClicked"/>
+                    <EventHandler event="keyReleased" listener="java.awt.event.KeyListener" parameters="java.awt.event.KeyEvent" handler="tblListingsKeyReleased"/>
                   </Events>
                 </Component>
               </SubComponents>
@@ -215,7 +207,6 @@
           <BorderConstraints direction="South"/>
         </Constraint>
       </Constraints>
-
       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
         <Property name="columns" type="int" value="2"/>
         <Property name="horizontalGap" type="int" value="12"/>
@@ -231,7 +222,6 @@
               </Border>
             </Property>
           </Properties>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout">
             <Property name="verticalGap" type="int" value="6"/>
           </Layout>
@@ -245,7 +235,6 @@
                   <BorderConstraints direction="North"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
                 <Property name="columns" type="int" value="2"/>
                 <Property name="horizontalGap" type="int" value="12"/>
@@ -292,7 +281,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout">
                 <Property name="verticalGap" type="int" value="4"/>
               </Layout>
@@ -313,7 +301,6 @@
                       <BorderConstraints direction="Center"/>
                     </Constraint>
                   </Constraints>
-
                   <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
                   <SubComponents>
                     <Component class="javax.swing.JTextArea" name="txtNotes">
@@ -337,7 +324,6 @@
                   <BorderConstraints direction="South"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
                 <Property name="alignment" type="int" value="4"/>
               </Layout>
@@ -363,7 +349,6 @@
               </Border>
             </Property>
           </Properties>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout">
             <Property name="verticalGap" type="int" value="6"/>
           </Layout>
@@ -377,7 +362,6 @@
                   <BorderConstraints direction="North"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
                 <Property name="columns" type="int" value="2"/>
                 <Property name="horizontalGap" type="int" value="12"/>
@@ -406,7 +390,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout">
                 <Property name="verticalGap" type="int" value="4"/>
               </Layout>
@@ -427,7 +410,6 @@
                       <BorderConstraints direction="Center"/>
                     </Constraint>
                   </Constraints>
-
                   <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
                   <SubComponents>
                     <Component class="javax.swing.JTextArea" name="txtAlertReason">
@@ -451,7 +433,6 @@
                   <BorderConstraints direction="South"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
                 <Property name="alignment" type="int" value="4"/>
               </Layout>

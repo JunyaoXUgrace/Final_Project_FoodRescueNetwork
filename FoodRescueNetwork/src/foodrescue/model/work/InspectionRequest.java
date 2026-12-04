@@ -50,4 +50,9 @@ public final class InspectionRequest extends WorkRequest {
         this.result = result;
         this.notes = inspectionNotes;
     }
+
+    @Override
+    public String toString() {
+        return getId();
+    }
 }
