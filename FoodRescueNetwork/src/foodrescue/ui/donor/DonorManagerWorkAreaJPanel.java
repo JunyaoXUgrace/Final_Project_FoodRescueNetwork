@@ -98,7 +98,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
             return null;
         }
 
-        String id = tblListings.getValueAt(row, 0).toString();
+        // Retrieve the listing ID from the underlying model regardless of table order.
+        int modelRow = tblListings.convertRowIndexToModel(row);
+        String id = tblListings.getModel().getValueAt(modelRow, 0).toString();
 
         if (account.getEnterprise() instanceof FoodDonorEnterprise donor) {
             return donor.getListings().stream()
