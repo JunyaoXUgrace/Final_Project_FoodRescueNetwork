@@ -90,7 +90,9 @@ public final class DonationService {
                 throw new IllegalStateException("This donor is already approved.");
             }
 
-            // Find the approval organization within the same network.
+            Organization approvalOrganization = null;
+
+            // Check every approval organization in the donor's network.
             for (Enterprise enterprise : donor.getNetwork().getEnterprises()) {
 
                 if (enterprise instanceof CityHealthDepartmentEnterprise) {
@@ -99,7 +101,12 @@ public final class DonationService {
 
                         if (organization.supports(RoleType.APPROVAL_OFFICER)) {
 
-                            // Prevent duplicate pending applications.
+                            // Remember the first eligible approval organization.
+                            if (approvalOrganization == null) {
+                                approvalOrganization = organization;
+                            }
+
+                            // Prevent duplicate pending applications across all offices.
                             for (WorkRequest request : organization.getWorkQueue().getRequests()) {
 
                                 if (request instanceof DonorApprovalRequest approval
@@ -110,24 +117,28 @@ public final class DonationService {
                                             "A donor approval request is already pending.");
                                 }
                             }
-
-                            DonorApprovalRequest request = new DonorApprovalRequest(
-                                    system.nextId("REQ"),
-                                    manager,
-                                    organization,
-                                    profile
-                            );
-
-                            // Route the request to the receiver and sender queues.
-                            new WorkRoutingService(system).submit(request);
-
-                            return request;
                         }
                     }
                 }
             }
 
-            throw new IllegalStateException("No donor approval organization was found in this network.");
+            // Ensure an approval organization exists before creating the request.
+            if (approvalOrganization == null) {
+                throw new IllegalStateException(
+                        "No donor approval organization was found in this network.");
+            }
+
+            DonorApprovalRequest request = new DonorApprovalRequest(
+                    system.nextId("REQ"),
+                    manager,
+                    approvalOrganization,
+                    profile
+            );
+
+            // Route the request only after all approval offices have been checked.
+            new WorkRoutingService(system).submit(request);
+
+            return request;
         }
     }
     // Mark a claimed donation as ready for collection.

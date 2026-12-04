@@ -105,6 +105,7 @@ final class DonationServiceChecks {
         rejects(() -> donations.markReadyForPickup(staff, listing),
                 "Repeated readiness update rejected");
         testNewApproval();
+        testMultipleApprovalOffices();
     }
     // Verify successful approval submission using a fresh donor.
     private static void testNewApproval() {
@@ -163,6 +164,62 @@ final class DonationServiceChecks {
 
         rejects(() -> donations.submitApprovalRequest(manager),
                 "Duplicate approval submission rejected");
+    }
+        // Verify duplicate approval prevention across multiple offices.
+    private static void testMultipleApprovalOffices() {
+
+        EcoSystem.DemoSetup demo = new EcoSystem.DemoSetup();
+        EcoSystem system = demo.getSystem();
+
+        Network network = system.createNetwork("Multi-Office Network");
+
+        DonorProfile profile = new DonorProfile(
+                system.nextId("DONOR"),
+                "Test Bakery",
+                "20 Test Street");
+
+        FoodDonorEnterprise donor =
+                new FoodDonorEnterprise(network, "Test Donor", profile);
+
+        CityHealthDepartmentEnterprise healthOne =
+                new CityHealthDepartmentEnterprise(network, "Health Office One");
+
+        CityHealthDepartmentEnterprise healthTwo =
+                new CityHealthDepartmentEnterprise(network, "Health Office Two");
+
+        network.addEnterprise(donor);
+        network.addEnterprise(healthOne);
+        network.addEnterprise(healthTwo);
+
+        Organization management = donor.getOrganizations().stream()
+                .filter(org -> org.supports(RoleType.DONOR_MANAGER))
+                .findFirst().orElseThrow();
+
+        Organization approvalTwo = healthTwo.getOrganizations().stream()
+                .filter(org -> org.supports(RoleType.APPROVAL_OFFICER))
+                .findFirst().orElseThrow();
+
+        UserAccount manager = demo.createAccount(
+                "multi.manager", "Test Manager",
+                RoleType.DONOR_MANAGER, management);
+
+        // Create an existing pending application in the second office.
+        DonorApprovalRequest existingRequest = new DonorApprovalRequest(
+                system.nextId("REQ"),
+                manager,
+                approvalTwo,
+                profile);
+
+        new WorkRoutingService(system).submit(existingRequest);
+
+        that(existingRequest.getStatus() == RequestStatus.PENDING,
+                "Existing application is pending in second office");
+
+        DonationService donations = new DonationService(system);
+
+        // Reject duplicates even when the first office has no application.
+        rejects(() -> donations.submitApprovalRequest(manager),
+                "Duplicate application across approval offices rejected");
     }
     
 }
