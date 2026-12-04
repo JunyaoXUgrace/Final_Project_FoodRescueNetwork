@@ -184,7 +184,7 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         btnSearch = new javax.swing.JButton();
         btnReset = new javax.swing.JButton();
 
-        setBackground(new java.awt.Color(238, 230, 247));
+        setBackground(new java.awt.Color(252, 232, 238));
 
         lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
         lblTitle.setText("Preparation Staff Dashboard");

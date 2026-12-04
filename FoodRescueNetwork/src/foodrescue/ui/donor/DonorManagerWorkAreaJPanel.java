@@ -155,7 +155,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         tblReport = new javax.swing.JTable();
         btnManageProfile = new javax.swing.JButton();
 
-        setBackground(new java.awt.Color(227, 237, 224));
+        setBackground(new java.awt.Color(252, 232, 238));
 
         lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
         lblTitle.setText("Donor Manager Dashboard");
