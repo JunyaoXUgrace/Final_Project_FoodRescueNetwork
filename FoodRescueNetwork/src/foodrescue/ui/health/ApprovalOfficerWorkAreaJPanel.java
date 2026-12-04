@@ -322,6 +322,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
 
     private void tblApprovalsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tblApprovalsKeyReleased
         // TODO add your handling code here:
+        displaySelectedApplication();
     }//GEN-LAST:event_tblApprovalsKeyReleased
 
 
