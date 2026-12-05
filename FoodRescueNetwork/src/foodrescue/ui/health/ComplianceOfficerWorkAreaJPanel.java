@@ -8,6 +8,8 @@ import foodrescue.model.UserAccount;
 import foodrescue.model.domain.FoodListing;
 import foodrescue.model.work.SafetyAlert;
 import foodrescue.model.work.WorkRequest;
+import foodrescue.service.SafetyService;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
@@ -413,23 +415,107 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_tblCategoriesKeyReleased
 
     private void btnRejectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRejectActionPerformed
-        // TODO add your handling code here:
+        int selectedRow = tblAlerts.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an alert from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        SafetyAlert selected = (SafetyAlert) tblAlerts.getModel().getValueAt(selectedRow, 0);
+        if (txtResolution.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a resolution note.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).resolveSafetyAlert(account, selected, SafetyAlert.Outcome.REJECT, txtResolution.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateAlerts();
+        clearAlertDetails();
+        JOptionPane.showMessageDialog(this, "Alert resolved. The food has been rejected and stays blocked.");
     }//GEN-LAST:event_btnRejectActionPerformed
 
     private void btnReleaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReleaseActionPerformed
-        // TODO add your handling code here:
+        int selectedRow = tblAlerts.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an alert from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        SafetyAlert selected = (SafetyAlert) tblAlerts.getModel().getValueAt(selectedRow, 0);
+        if (txtResolution.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a resolution note.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).resolveSafetyAlert(account, selected, SafetyAlert.Outcome.RELEASE, txtResolution.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateAlerts();
+        clearAlertDetails();
+        JOptionPane.showMessageDialog(this, "Alert resolved. The food has been released.");
     }//GEN-LAST:event_btnReleaseActionPerformed
 
     private void btnRemoveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRemoveActionPerformed
-        // TODO add your handling code here:
+        int selectedRow = tblCategories.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a category from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String selected = (String) tblCategories.getModel().getValueAt(selectedRow, 0);
+        int answer = JOptionPane.showConfirmDialog(this, "Remove " + selected + " from the prohibited list?", "Confirm", JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            new SafetyService(system).removeProhibitedCategory(account, selected);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateCategories();
+        clearCategoryDetails();
+        JOptionPane.showMessageDialog(this, "Category removed from the prohibited list.");
     }//GEN-LAST:event_btnRemoveActionPerformed
 
     private void btnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateActionPerformed
-        // TODO add your handling code here:
+        int selectedRow = tblCategories.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a category from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String selected = (String) tblCategories.getModel().getValueAt(selectedRow, 0);
+        if (txtCategory.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a category name.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).updateProhibitedCategory(account, selected, txtCategory.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateCategories();
+        clearCategoryDetails();
+        JOptionPane.showMessageDialog(this, "Category updated successfully.");
     }//GEN-LAST:event_btnUpdateActionPerformed
 
     private void btnAddActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddActionPerformed
-        // TODO add your handling code here:
+        if (txtCategory.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a category name.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            new SafetyService(system).addProhibitedCategory(account, txtCategory.getText());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        populateCategories();
+        clearCategoryDetails();
+        JOptionPane.showMessageDialog(this, "Category added to the prohibited list.");
     }//GEN-LAST:event_btnAddActionPerformed
 
 
