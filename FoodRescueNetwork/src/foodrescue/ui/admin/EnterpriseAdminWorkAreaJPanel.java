@@ -9,6 +9,14 @@ import javax.swing.table.DefaultTableModel;
 import java.util.ArrayList;
 import java.util.List;
 import foodrescue.model.RoleType;
+import foodrescue.ui.donor.DonorProfileDialog;
+import foodrescue.model.Enterprise;
+import foodrescue.model.FoodDonorEnterprise;
+import foodrescue.model.FoodBankEnterprise;
+import foodrescue.model.VolunteerLogisticsEnterprise;
+import foodrescue.model.CityHealthDepartmentEnterprise;
+import foodrescue.model.organization.*;
+import javax.swing.JOptionPane;
 
 // Primary Owner: Eda Imer.
 // Development TODO: Add the CRUD screens for organizations and user accounts within the signed-in enterprise.
@@ -107,6 +115,77 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         tblUserAccounts.setModel(model);
     }
     
+    // Return the organization types supported by the current enterprise.
+    private String[] getOrganizationTypes() {
+        Enterprise enterprise = account.getEnterprise();
+
+        if (enterprise instanceof FoodDonorEnterprise) {
+            return new String[]{"Donor Management", "Food Preparation"};
+        }
+
+        if (enterprise instanceof FoodBankEnterprise) {
+            return new String[]{"Food Intake", "Community Distribution"};
+        }
+
+        if (enterprise instanceof VolunteerLogisticsEnterprise) {
+            return new String[]{"Dispatch", "Delivery"};
+        }
+
+        if (enterprise instanceof CityHealthDepartmentEnterprise) {
+            return new String[]{"Donor Approval", "Safety & Inspection"};
+        }
+
+        return new String[0];
+    }
+    
+    // Create the selected organization with its predefined operational roles.
+    private Organization createOrganizationByType(String type) {
+        Enterprise enterprise = account.getEnterprise();
+
+        return switch (type) {
+            case "Donor Management" ->
+                new DonorManagementOrganization((FoodDonorEnterprise) enterprise);
+
+            case "Food Preparation" ->
+                new FoodPreparationOrganization((FoodDonorEnterprise) enterprise);
+
+            case "Food Intake" ->
+                new FoodIntakeOrganization((FoodBankEnterprise) enterprise);
+
+            case "Community Distribution" ->
+                new CommunityDistributionOrganization((FoodBankEnterprise) enterprise);
+
+            case "Dispatch" ->
+                new DispatchOrganization((VolunteerLogisticsEnterprise) enterprise);
+
+            case "Delivery" ->
+                new DeliveryOrganization((VolunteerLogisticsEnterprise) enterprise);
+
+            case "Donor Approval" ->
+                new DonorApprovalOrganization((CityHealthDepartmentEnterprise) enterprise);
+
+            case "Safety & Inspection" ->
+                new SafetyInspectionOrganization((CityHealthDepartmentEnterprise) enterprise);
+
+            default ->
+                throw new IllegalArgumentException("Invalid organization type.");
+        };
+    }
+    
+    // Retrieve the selected organization using its model row index.
+    private Organization getSelectedOrganization() {
+        int row = tblOrganizations.getSelectedRow();
+
+        if (row == -1) {
+            throw new IllegalArgumentException(
+                    "Please select an organization first.");
+        }
+
+        int modelRow = tblOrganizations.convertRowIndexToModel(row);
+
+        return displayedOrganizations.get(modelRow);
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -162,12 +241,32 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         jScrollPane1.setViewportView(tblOrganizations);
 
         btnRefresh.setText("Refresh");
+        btnRefresh.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRefreshActionPerformed(evt);
+            }
+        });
 
         btnAddOrganization.setText("Add Organization");
+        btnAddOrganization.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAddOrganizationActionPerformed(evt);
+            }
+        });
 
         btnRenameOrganization.setText("Rename");
+        btnRenameOrganization.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRenameOrganizationActionPerformed(evt);
+            }
+        });
 
         btnDeleteOrganization.setText("Delete");
+        btnDeleteOrganization.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeleteOrganizationActionPerformed(evt);
+            }
+        });
 
         lblManageUserAccounts.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
         lblManageUserAccounts.setText("Manage User Accounts");
@@ -214,7 +313,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                                 .addComponent(lblNetworkTitle)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                 .addComponent(lblNetworkName, javax.swing.GroupLayout.PREFERRED_SIZE, 106, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 123, Short.MAX_VALUE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 240, Short.MAX_VALUE)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(btnManageProfile)
                             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
@@ -222,12 +321,11 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                                 .addGap(20, 20, 20))))
                     .addGroup(layout.createSequentialGroup()
                         .addGap(26, 26, 26)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 589, Short.MAX_VALUE)
                             .addComponent(lblManageOrganizations)
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 548, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(lblManageUserAccounts)
-                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 551, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 58, Short.MAX_VALUE)))
+                            .addComponent(jScrollPane1))))
                 .addGap(0, 0, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -297,7 +395,162 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
 
     private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
         // TODO add your handling code here:
+        // Reuse the shared profile dialog for the signed-in administrator.
+        if (DonorProfileDialog.showDialog(this, account)) {
+            populateEnterpriseInformation();
+            populateUserAccounts();
+        }
     }//GEN-LAST:event_btnManageProfileActionPerformed
+
+    private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
+        // TODO add your handling code here:
+        // Reload the enterprise information and both management tables.
+        populateEnterpriseInformation();
+        populateOrganizations();
+        populateUserAccounts();
+    }//GEN-LAST:event_btnRefreshActionPerformed
+
+    private void btnAddOrganizationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddOrganizationActionPerformed
+        // TODO add your handling code here:
+        // Allow the administrator to select a supported organization type.
+        String[] types = getOrganizationTypes();
+
+        String type = (String) JOptionPane.showInputDialog(
+                this,
+                "Select an organization type:",
+                "Add Organization",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                types,
+                types.length > 0 ? types[0] : null
+        );
+
+        if (type == null) {
+            return;
+        }
+
+        // Request a name for the new organization.
+        String name = JOptionPane.showInputDialog(
+                this, "Enter organization name:", type);
+
+        if (name == null) {
+            return;
+        }
+
+        name = name.trim();
+
+        if (name.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Organization name is required.");
+            return;
+        }
+
+        // Prevent duplicate organization names within the enterprise.
+        for (Organization org : account.getEnterprise().getOrganizations()) {
+            if (org.getName().equalsIgnoreCase(name)) {
+                JOptionPane.showMessageDialog(this,
+                        "An organization with this name already exists.");
+                return;
+            }
+        }
+
+        try {
+            AdministrationService service = new AdministrationService(system);
+
+            Organization org = createOrganizationByType(type);
+            service.createOrganization(account, org, name);
+
+            populateOrganizations();
+
+            JOptionPane.showMessageDialog(this,
+                    "Organization created successfully.");
+
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Cannot Create Organization",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnAddOrganizationActionPerformed
+
+    private void btnRenameOrganizationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRenameOrganizationActionPerformed
+        // TODO add your handling code here:
+            try {
+                Organization org = getSelectedOrganization();
+
+                // Display the current name as the default value.
+                String name = JOptionPane.showInputDialog(
+                        this, "Enter the new organization name:", org.getName());
+
+                if (name == null) {
+                    return;
+                }
+
+                name = name.trim();
+
+                if (name.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Organization name is required.");
+                }
+
+                // Prevent duplicate names while excluding the selected organization.
+                for (Organization existing : account.getEnterprise().getOrganizations()) {
+                    if (existing != org && existing.getName().equalsIgnoreCase(name)) {
+                        throw new IllegalArgumentException(
+                                "An organization with this name already exists.");
+                    }
+                }
+
+                AdministrationService service = new AdministrationService(system);
+                service.renameOrganization(account, org, name);
+
+                populateOrganizations();
+                populateUserAccounts();
+
+                JOptionPane.showMessageDialog(this,
+                        "Organization renamed successfully.");
+
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this,
+                        ex.getMessage(),
+                        "Cannot Rename Organization",
+                        JOptionPane.ERROR_MESSAGE);
+            }
+    }//GEN-LAST:event_btnRenameOrganizationActionPerformed
+
+    private void btnDeleteOrganizationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteOrganizationActionPerformed
+        // TODO add your handling code here:
+        try {
+            Organization org = getSelectedOrganization();
+
+            // Confirm deletion before modifying the enterprise.
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "Are you sure you want to delete " + org.getName() + "?",
+                    "Delete Organization",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            AdministrationService service = new AdministrationService(system);
+            service.deleteOrganization(account, org);
+
+            populateOrganizations();
+            populateUserAccounts();
+
+            JOptionPane.showMessageDialog(this,
+                    "Organization deleted successfully.");
+
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Cannot Delete Organization",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnDeleteOrganizationActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
