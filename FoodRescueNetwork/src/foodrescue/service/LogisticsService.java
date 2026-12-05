@@ -14,13 +14,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Primary Owner: Neelaveni Ambati (Volunteer Logistics).
- * Collaboration: Eda Imer supplies readiness, Junyao Xu owns claims and receipts,
- * and Sonal Gabburi supplies current safety policy.
- * Dispatcher use cases: register/update drivers, assign drivers. Driver use cases: view assigned trips,
- * record picked up / delivered, report a failure.
+ * Primary Owner: Neelaveni Ambati (Volunteer Logistics). Collaboration: Eda
+ * Imer supplies readiness, Junyao Xu owns claims and receipts, and Sonal
+ * Gabburi supplies current safety policy. Dispatcher use cases: register/update
+ * drivers, assign drivers. Driver use cases: view assigned trips, record picked
+ * up / delivered, report a failure.
  */
 public final class LogisticsService {
+
     private final EcoSystem system;
     private final SafetyService safety;
 
@@ -29,7 +30,10 @@ public final class LogisticsService {
         this.safety = new SafetyService(system);
     }
 
-    /** Leaves the original Dispatch destination and Food Bank sender history intact. */
+    /**
+     * Leaves the original Dispatch destination and Food Bank sender history
+     * intact.
+     */
     public void assignDriver(UserAccount dispatcher, PickupRequest pickup, DriverProfile driver) {
         Objects.requireNonNull(pickup, "Pickup");
         Objects.requireNonNull(driver, "Driver");
@@ -46,7 +50,9 @@ public final class LogisticsService {
                     || driverAccount.getEnterprise() != logistics || !logistics.getDrivers().contains(driver)) {
                 throw new IllegalArgumentException("Choose a registered driver from this logistics enterprise.");
             }
-            if (pickup.getAssignedDriver() == driver) return; // A retry also preserves completed trip history.
+            if (pickup.getAssignedDriver() == driver) {
+                return; // A retry also preserves completed trip history.
+            }
             if (pickup.getStatus() != RequestStatus.REQUESTED) {
                 throw new IllegalStateException("Only a requested pickup can be assigned.");
             }
@@ -66,8 +72,10 @@ public final class LogisticsService {
     }
 
     // ---------- Dispatcher use case 1: create / update driver records ----------
-
-    /** Driver accounts in the dispatcher's enterprise that do not have a profile yet. */
+    /**
+     * Driver accounts in the dispatcher's enterprise that do not have a profile
+     * yet.
+     */
     public List<UserAccount> getUnregisteredDriverAccounts(UserAccount dispatcher) {
         synchronized (system) {
             ServiceAccess.require(system, dispatcher, RoleType.DISPATCHER);
@@ -76,12 +84,14 @@ public final class LogisticsService {
                     .flatMap(organization -> organization.getAccounts().stream())
                     .filter(account -> account.getRole().getType() == RoleType.DRIVER)
                     .filter(account -> logistics.getDrivers().stream()
-                            .noneMatch(profile -> profile.getAccount() == account))
+                    .noneMatch(profile -> profile.getAccount() == account))
                     .toList();
         }
     }
 
-    /** All driver profiles of the dispatcher's enterprise. */
+    /**
+     * All driver profiles of the dispatcher's enterprise.
+     */
     public List<DriverProfile> getDrivers(UserAccount dispatcher) {
         synchronized (system) {
             ServiceAccess.require(system, dispatcher, RoleType.DISPATCHER);
@@ -89,14 +99,20 @@ public final class LogisticsService {
         }
     }
 
-    /** Creates the driver record for an existing Driver login. New drivers start available and active. */
+    /**
+     * Creates the driver record for an existing Driver login. New drivers start
+     * available and active.
+     */
     public DriverProfile createDriver(UserAccount dispatcher, UserAccount driverAccount, String phone) {
         return createDriver(dispatcher, driverAccount, phone, true, true);
     }
 
-    /** Creates the driver record with the chosen status. The profile is only added once it is fully valid. */
+    /**
+     * Creates the driver record with the chosen status. The profile is only
+     * added once it is fully valid.
+     */
     public DriverProfile createDriver(UserAccount dispatcher, UserAccount driverAccount, String phone,
-                                      boolean available, boolean active) {
+            boolean available, boolean active) {
         Objects.requireNonNull(driverAccount, "Driver account");
         synchronized (system) {
             ServiceAccess.require(system, dispatcher, RoleType.DISPATCHER);
@@ -110,9 +126,12 @@ public final class LogisticsService {
         }
     }
 
-    /** Updates phone and status. A driver on an active trip cannot be made unavailable or inactive. */
+    /**
+     * Updates phone and status. A driver on an active trip cannot be made
+     * unavailable or inactive.
+     */
     public void updateDriver(UserAccount dispatcher, DriverProfile driver, String phone,
-                             boolean available, boolean active) {
+            boolean available, boolean active) {
         Objects.requireNonNull(driver, "Driver");
         synchronized (system) {
             ServiceAccess.require(system, dispatcher, RoleType.DISPATCHER);
@@ -128,7 +147,23 @@ public final class LogisticsService {
         }
     }
 
-    /** Pickups waiting in the dispatcher's organization queue that still need a driver. */
+    /**
+     * Drivers who can take a new trip right now: active, available and without
+     * an active trip.
+     */
+    public List<DriverProfile> getAssignableDrivers(UserAccount dispatcher) {
+        synchronized (system) {
+            ServiceAccess.require(system, dispatcher, RoleType.DISPATCHER);
+            return logisticsOf(dispatcher).getDrivers().stream()
+                    .filter(driver -> driver.isActive() && driver.isAvailable() && !hasActiveTrip(driver))
+                    .toList();
+        }
+    }
+
+    /**
+     * Pickups waiting in the dispatcher's organization queue that still need a
+     * driver.
+     */
     public List<PickupRequest> getRequestedPickups(UserAccount dispatcher) {
         synchronized (system) {
             ServiceAccess.require(system, dispatcher, RoleType.DISPATCHER);
@@ -141,8 +176,10 @@ public final class LogisticsService {
     }
 
     // ---------- Driver use cases: view trips, record updates ----------
-
-    /** Every pickup assigned to this driver, including finished and failed trips (history is kept). */
+    /**
+     * Every pickup assigned to this driver, including finished and failed trips
+     * (history is kept).
+     */
     public List<PickupRequest> getMyTrips(UserAccount driver) {
         synchronized (system) {
             ServiceAccess.require(system, driver, RoleType.DRIVER);
@@ -153,7 +190,9 @@ public final class LogisticsService {
         }
     }
 
-    /** Driver records that the food was collected. */
+    /**
+     * Driver records that the food was collected.
+     */
     public void markPickedUp(UserAccount driver, PickupRequest pickup) {
         Objects.requireNonNull(pickup, "Pickup");
         synchronized (system) {
@@ -166,7 +205,10 @@ public final class LogisticsService {
         }
     }
 
-    /** Driver records delivery. This does NOT add inventory; the Food Bank receipt does. */
+    /**
+     * Driver records delivery. This does NOT add inventory; the Food Bank
+     * receipt does.
+     */
     public void markDelivered(UserAccount driver, PickupRequest pickup) {
         Objects.requireNonNull(pickup, "Pickup");
         synchronized (system) {
@@ -176,7 +218,10 @@ public final class LogisticsService {
         }
     }
 
-    /** Driver reports a failed trip. History is kept and the listing is not relisted. */
+    /**
+     * Driver reports a failed trip. History is kept and the listing is not
+     * relisted.
+     */
     public void reportFailure(UserAccount driver, PickupRequest pickup, String reason) {
         Objects.requireNonNull(pickup, "Pickup");
         synchronized (system) {
@@ -199,13 +244,15 @@ public final class LogisticsService {
         return logistics;
     }
 
-    private static boolean hasActiveTrip(DriverProfile profile) { return hasActiveTrip(profile.getAccount()); }
+    private static boolean hasActiveTrip(DriverProfile profile) {
+        return hasActiveTrip(profile.getAccount());
+    }
 
     private static boolean hasActiveTrip(UserAccount driver) {
         return driver.getWorkQueue().getInboxFor(driver).stream()
                 .anyMatch(request -> request instanceof PickupRequest
-                        && (request.getStatus() == RequestStatus.ASSIGNED
-                            || request.getStatus() == RequestStatus.PICKED_UP));
+                && (request.getStatus() == RequestStatus.ASSIGNED
+                || request.getStatus() == RequestStatus.PICKED_UP));
     }
 
 }

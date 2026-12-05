@@ -111,9 +111,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         }
         try {
             pickups = logistics.getRequestedPickups(account);
-            assignable = logistics.getDrivers(account).stream()
-                    .filter(driver -> driver.isActive() && driver.isAvailable())
-                    .toList();
+            assignable = logistics.getAssignableDrivers(account);
         } catch (RuntimeException ex) {
             Dialogs.error(this, "Could not load pickups", ex.getMessage());
             return;
@@ -355,6 +353,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
             Dialogs.error(this, "Cannot update driver", ex.getMessage());
         }
         refreshDrivers();
+        refreshPickups();
     }//GEN-LAST:event_btnUpdateDriverActionPerformed
 
     private void btnCreateDriverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateDriverActionPerformed
@@ -370,6 +369,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
             Dialogs.error(this, "Cannot create driver", ex.getMessage());
         }
         refreshDrivers();
+        refreshPickups();
 
     }//GEN-LAST:event_btnCreateDriverActionPerformed
 
