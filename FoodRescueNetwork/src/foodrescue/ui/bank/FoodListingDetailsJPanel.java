@@ -1,10 +1,143 @@
 package foodrescue.ui.bank;
 
+import foodrescue.model.EcoSystem;
+import foodrescue.model.Network;
+import foodrescue.model.Organization;
+import foodrescue.model.UserAccount;
+import foodrescue.model.domain.FoodListing;
+import foodrescue.model.work.ClaimRequest;
+import foodrescue.model.work.PickupRequest;
+import foodrescue.model.work.RequestStatus;
+import foodrescue.service.FoodBankService;
+import foodrescue.service.SafetyService;
+import foodrescue.util.BostonTime;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
 public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
 
+    private FoodListing listing;
+    private List<Organization> offices = List.of();
+    private Runnable back;
+    private Consumer<FoodListing> claim;
+    private BiConsumer<FoodListing, Organization> pickup;
+
+    // [Junyao] This builds the form before we have a food listing to show.
     public FoodListingDetailsJPanel() {
         initComponents();
     }
+
+    public FoodListingDetailsJPanel(EcoSystem system, UserAccount account, FoodListing listing,
+            Organization preferredOffice, Runnable onBack, Consumer<FoodListing> onClaim,
+            BiConsumer<FoodListing, Organization> onPickup) {
+        this();
+        FoodBankService bank = new FoodBankService(system);
+
+        // [Junyao] Open the listing only if this food bank can still see it.
+        boolean available = listing != null && bank.getAvailableListings(account).contains(listing);
+        boolean claimed = listing != null && bank.getClaimedListings(account).contains(listing);
+        if (!available && !claimed) {
+            throw new IllegalStateException("This listing is no longer available to your food bank.");
+        }
+        this.listing = listing;
+        back = onBack;
+        claim = onClaim;
+        pickup = onPickup;
+
+        Network network = account.getEnterprise().getNetwork();
+        SafetyService safety = new SafetyService(system);
+        List<PickupRequest> trips = bank.getPickupRequests(account).stream()
+                .filter(trip -> trip.getListing() == listing).toList();
+
+        // [Junyao] A failed pickup can have a retry, so show the latest trip here.
+        PickupRequest latest = trips.stream().max(Comparator.comparing(PickupRequest::getCreatedAt))
+                .orElse(null);
+
+        boolean blocked = listing.isBlocked() || safety.isCategoryProhibited(network, listing.getCategory());
+        showListing(listing, latest, blocked);
+
+        // [Junyao] Keep the dispatch office the coordinator picked on the list.
+        offices = bank.getDispatchOrganizations(account);
+        for (Organization office : offices) {
+            cmbDispatch.addItem(office.getName() + " (" + office.getEnterprise().getName() + ")");
+        }
+        int preferredIndex = offices.indexOf(preferredOffice);
+        if (preferredIndex >= 0) {
+            cmbDispatch.setSelectedIndex(preferredIndex);
+        }
+
+        // [Junyao] Allow a pickup if this food is usable and any earlier trips failed.
+        boolean canRequest = claimed && !offices.isEmpty() && safety.isUsable(network, listing, Instant.now())
+                && trips.stream().allMatch(trip -> trip.getStatus() == RequestStatus.FAILED);
+
+        btnBack.setEnabled(true);
+        btnClaim.setEnabled(available);
+        cmbDispatch.setEnabled(canRequest);
+        btnRequestPickup.setEnabled(canRequest);
+    }
+
+    private void showListing(FoodListing item, PickupRequest latest, boolean blocked) {
+        lblRole.setText("Food Bank Coordinator");
+        lblRecordHeading.setText(item.getName() + " (" + item.getId() + ")");
+        txtFood.setText(item.getName());
+        txtListingId.setText(item.getId());
+        txtCategory.setText(item.getCategory());
+        txtQuantity.setText(item.getQuantityLbs().stripTrailingZeros().toPlainString());
+        txtDonor.setText(item.getDonor().getName());
+        txtSafety.setText(blocked ? "Blocked" : "Clear");
+        txtPreparation.setText(switch (item.getStatus()) {
+            case AVAILABLE ->
+                "Available";
+            case CLAIMED ->
+                "Claimed";
+            case READY_FOR_PICKUP ->
+                "Ready for pickup";
+            case WITHDRAWN ->
+                "Withdrawn";
+        });
+        txtTripStatus.setText(latest == null ? "Not requested" : latest.getStatus().toString());
+        txtCreated.setText(date(item.getCreatedAt()));
+        txtExpires.setText(date(item.getExpiresAt()));
+        txtPickupAddress.setText(item.getDonor().getAddress());
+        txtPickupAddress.setCaretPosition(0);
+
+        // [Junyao] If someone claimed the food, show who claimed it and when.
+        ClaimRequest request = item.getClaim();
+        String information = request == null ? "Not claimed" : String.join("\n",
+                "Claim " + request.getId() + " (" + request.getStatus() + ")",
+                "Food bank: " + request.getFoodBank().getName(),
+                "Claimed by: " + request.getSenderUsername(),
+                "Claimed on: " + date(request.getCreatedAt()));
+        txtClaimInformation.setText(information);
+        txtClaimInformation.setCaretPosition(0);
+    }
+
+    private static String date(Instant time) {
+        return time == null ? "Not recorded" : BostonTime.formatQueueTime(time);
+    }
+
+    private void goBack() {
+        if (back != null) {
+            back.run();
+        }
+    }
+
+    private void claimListing() {
+        if (btnClaim.isEnabled()) {
+            claim.accept(listing);
+        }
+    }
+
+    private void requestPickup() {
+        int index = cmbDispatch.getSelectedIndex();
+        if (btnRequestPickup.isEnabled() && index >= 0 && index < offices.size()) {
+            pickup.accept(listing, offices.get(index));
+        }
+    }
+
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -57,6 +190,11 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
 
         btnBack.setText("Back");
         btnBack.setEnabled(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
 
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Food Listing Details");
@@ -174,11 +312,11 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblCreated))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtFood, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtCategory, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDonor, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtPreparation, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtCreated, 42, 76, Short.MAX_VALUE))
+                    .addComponent(txtFood, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtCategory, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDonor, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtPreparation, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtCreated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblListingId)
@@ -188,11 +326,11 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblExpires))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtListingId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtQuantity, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtSafety, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtTripStatus, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtExpires, 42, 76, Short.MAX_VALUE)))
+                    .addComponent(txtListingId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtQuantity, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtSafety, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtTripStatus, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtExpires, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
             .addComponent(lblPickupAddress)
             .addComponent(scrPickupAddress, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(lblClaimInformation)
@@ -232,8 +370,7 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(txtCreated, 26, 26, 26)
                     .addComponent(lblExpires)
                     .addComponent(txtExpires, 26, 26, 26))
-                .addGap(5, 5, 5)
-                .addGap(5, 5, 5)
+                .addGap(10, 10, 10)
                 .addComponent(lblPickupAddress)
                 .addGap(4, 4, 4)
                 .addComponent(scrPickupAddress, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -255,20 +392,28 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
 
         btnClaim.setText("Claim entire listing");
         btnClaim.setEnabled(false);
+        btnClaim.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClaimActionPerformed(evt);
+            }
+        });
 
         btnRequestPickup.setText("Request pickup");
         btnRequestPickup.setEnabled(false);
+        btnRequestPickup.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestPickupActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlCoordinatorActionsLayout = new javax.swing.GroupLayout(pnlCoordinatorActions);
         pnlCoordinatorActions.setLayout(pnlCoordinatorActionsLayout);
         pnlCoordinatorActionsLayout.setHorizontalGroup(
             pnlCoordinatorActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlCoordinatorActionsLayout.createSequentialGroup()
-                .addGroup(pnlCoordinatorActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblDispatch))
+                .addComponent(lblDispatch)
                 .addGap(8, 8, 8)
-                .addGroup(pnlCoordinatorActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(cmbDispatch, 50, 170, Short.MAX_VALUE)))
+                .addComponent(cmbDispatch, 50, 170, Short.MAX_VALUE))
             .addGroup(pnlCoordinatorActionsLayout.createSequentialGroup()
                 .addComponent(btnClaim)
                 .addGap(8, 8, 8)
@@ -308,6 +453,24 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
 
         add(pnlFooter, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        goBack();
+        
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void btnClaimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClaimActionPerformed
+        // TODO add your handling code here:
+        claimListing();
+        
+    }//GEN-LAST:event_btnClaimActionPerformed
+
+    private void btnRequestPickupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestPickupActionPerformed
+        // TODO add your handling code here:
+        requestPickup();
+        
+    }//GEN-LAST:event_btnRequestPickupActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;

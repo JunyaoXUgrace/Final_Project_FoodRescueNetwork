@@ -61,6 +61,9 @@
             <Property name="text" type="java.lang.String" value="Back"/>
             <Property name="enabled" type="boolean" value="false"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnBackActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="lblTitle">
           <Properties>
@@ -104,9 +107,9 @@
                       </Group>
                       <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtWasteId" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtFood" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtExpires" min="42" pref="76" max="32767" attributes="0"/>
+                          <Component id="txtWasteId" min="42" max="32767" attributes="0"/>
+                          <Component id="txtFood" min="42" max="32767" attributes="0"/>
+                          <Component id="txtExpires" min="42" max="32767" attributes="0"/>
                       </Group>
                       <EmptySpace min="18" pref="18" max="18" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
@@ -116,9 +119,9 @@
                       </Group>
                       <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtBatchId" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtDiscarded" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtRecorded" min="42" pref="76" max="32767" attributes="0"/>
+                          <Component id="txtBatchId" min="42" max="32767" attributes="0"/>
+                          <Component id="txtDiscarded" min="42" max="32767" attributes="0"/>
+                          <Component id="txtRecorded" min="42" max="32767" attributes="0"/>
                       </Group>
                   </Group>
                   <Component id="lblReason" min="-2" max="-2" attributes="0"/>
@@ -150,8 +153,7 @@
                           <Component id="lblRecorded" min="-2" max="-2" attributes="0"/>
                           <Component id="txtRecorded" min="26" pref="26" max="26" attributes="0"/>
                       </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                      <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
                       <Component id="lblReason" min="-2" max="-2" attributes="0"/>
                       <EmptySpace min="4" pref="4" max="4" attributes="0"/>
                       <Component id="scrReason" min="-2" max="-2" attributes="0"/>

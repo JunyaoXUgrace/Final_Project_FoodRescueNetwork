@@ -7,284 +7,530 @@ import foodrescue.model.domain.FoodListing;
 import foodrescue.model.work.PickupRequest;
 import foodrescue.model.work.RequestStatus;
 import foodrescue.service.FoodBankService;
+import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import java.awt.CardLayout;
+import java.awt.Font;
+import java.awt.font.TextAttribute;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-// [Junyao Xu] Food Bank coordinators claim whole donations and request pickup from Dispatch.
-public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
-        implements ListSelectionListener {
+// [Junyao] The coordinator uses these three tabs to claim food and track pickups.
+public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements ListSelectionListener {
 
+    private final EcoSystem system;
     private final UserAccount account;
-    private FoodBankService service;
+    private final FoodBankService service;
+    private final SafetyService safety;
+    private final Font navigationFont;
 
-    private List<FoodListing> available = new ArrayList<>();
-    private List<FoodListing> claimed = new ArrayList<>();
-    private List<Organization> offices = new ArrayList<>();
-    private List<PickupRequest> pickups = new ArrayList<>();
+    private List<FoodListing> available = List.of(), claimed = List.of();
+    private List<PickupRequest> pickups = List.of();
+    private List<Organization> offices = List.of();
+    private final Map<FoodListing, PickupRequest> latestPickup = new HashMap<>();
+    private final Set<FoodListing> hasSuccessfulOrOpenTrip = new HashSet<>();
+
+    // [Junyao] Keep the records behind each table so a click opens the right item.
+    private List<FoodListing> availableRows = List.of(), claimedRows = List.of();
+    private List<PickupRequest> historyRows = List.of();
+    private String page = "available";
+    private String availableQuery = "", claimedQuery = "", historyQuery = "";
+    private boolean updating;
+    private JPanel details;
 
     public FoodBankCoordinatorWorkAreaJPanel() {
         this(null, null);
     }
 
     public FoodBankCoordinatorWorkAreaJPanel(EcoSystem system, UserAccount account) {
+        this.system = system;
         this.account = account;
-
-        if (system != null && account != null) {
-            service = new FoodBankService(system);
-        }
-
+        service = system == null || account == null ? null : new FoodBankService(system);
+        safety = service == null ? null : new SafetyService(system);
         initComponents();
-
-        tblAvailable.getSelectionModel().addListSelectionListener(this);
-        tblClaimed.getSelectionModel().addListSelectionListener(this);
+        navigationFont = btnAvailable.getFont();
 
         configureTable(tblAvailable, 5, 4);
         configureTable(tblClaimed, 6, 3);
         configureTable(tblHistory, 7, -1);
 
-        refreshPage();
+        // [Junyao] Pressing Enter does the same search as clicking Search on that tab.
+        txtAvailableSearch.addActionListener(e -> search("available"));
+        txtClaimedSearch.addActionListener(e -> search("claimed"));
+        txtHistorySearch.addActionListener(e -> search("history"));
+
+        for (JComboBox<?> filter : List.of(cmbAvailableCategory, cmbClaimedPreparation,
+                cmbClaimedTripStatus, cmbHistoryTripStatus, cmbHistoryReceipt)) {
+            filter.addActionListener(e -> renderTables());
+        }
+
+        cmbAvailableSort.addActionListener(e -> changeSort(tblAvailable));
+        cmbClaimedSort.addActionListener(e -> changeSort(tblClaimed));
+        cmbHistorySort.addActionListener(e -> changeSort(tblHistory));
+        showCard("available");
     }
 
-    // [Junyao Xu] Sort pounds and dates by value and display times in Boston local time.
     private void configureTable(JTable table, int dateColumn, int poundsColumn) {
-        table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getSelectionModel().addListSelectionListener(this);
 
+        // [Junyao] Sort dates and weights by their values, then show dates in Boston time.
         TableRowSorter<?> sorter = (TableRowSorter<?>) table.getRowSorter();
         sorter.setComparator(dateColumn, Comparator.naturalOrder());
-
         if (poundsColumn >= 0) {
             sorter.setComparator(poundsColumn, Comparator.naturalOrder());
         }
-
-        DefaultTableCellRenderer timeDisplay = new DefaultTableCellRenderer() {
+        table.getColumnModel().getColumn(dateColumn).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             protected void setValue(Object value) {
-                if (value == null) {
-                    setText("");
-                } else {
-                    setText(BostonTime.formatQueueTime((Instant) value));
-                }
+                setText(value == null ? "" : BostonTime.formatQueueTime((Instant) value));
             }
-        };
-
-        table.getColumnModel().getColumn(dateColumn).setCellRenderer(timeDisplay);
+        });
     }
 
-    private DefaultTableModel clearTable(JTable table) {
+    private static <T> T selected(JTable table, List<T> modelRows) {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            return null;
+        }
+
+        // [Junyao] Clicking a column header can move a row on screen. Look up its original row.
+        int row = table.convertRowIndexToModel(viewRow);
+        return row < 0 || row >= modelRows.size() ? null : modelRows.get(row);
+    }
+
+    private static <T> void fill(JTable table, List<T> rows, T previous,
+            Function<T, Object[]> cells) {
+        DefaultTableModel model = (DefaultTableModel) table.getModel();
         table.clearSelection();
         table.getSelectionModel().setAnchorSelectionIndex(-1);
         table.getSelectionModel().setLeadSelectionIndex(-1);
-
-        DefaultTableModel model = (DefaultTableModel) table.getModel();
         model.setRowCount(0);
-        return model;
+
+        for (T record : rows) {
+            model.addRow(cells.apply(record));
+        }
+
+        // [Junyao] After a refresh, select the same record again if it's still on the list.
+        int index = previous == null ? -1 : rows.indexOf(previous);
+        if (index >= 0) {
+            int view = table.convertRowIndexToView(index);
+            if (view >= 0) {
+                table.setRowSelectionInterval(view, view);
+            }
+        }
     }
 
-    private void populateAvailableTable() {
-        DefaultTableModel model = clearTable(tblAvailable);
+    private static <T> Comparator<T> byDate(Function<T, Instant> time, boolean oldestFirst) {
+        Comparator<Instant> dates = oldestFirst ? Comparator.naturalOrder() : Comparator.reverseOrder();
+        return Comparator.comparing(time, Comparator.nullsLast(dates));
+    }
 
-        for (FoodListing listing : available) {
-            model.addRow(new Object[]{
-                listing.getId(),
-                listing.getName(),
-                listing.getDonor().getName(),
-                listing.getCategory(),
-                listing.getQuantityLbs(),
-                listing.getExpiresAt(),
-                listing.getDonor().getAddress()
+    private static String query(String text) {
+        return text.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean matches(String query, String... values) {
+        if (query.isEmpty()) {
+            return true;
+        }
+        for (String value : values) {
+            if (value != null && value.toLowerCase(Locale.ROOT).contains(query)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean accepts(JComboBox<String> box, String value) {
+        return box.getSelectedIndex() <= 0 || value.equalsIgnoreCase((String) box.getSelectedItem());
+    }
+
+    private Comparator<FoodListing> availableOrder() {
+        Comparator<FoodListing> names = Comparator.comparing(FoodListing::getName, String.CASE_INSENSITIVE_ORDER);
+        return switch (cmbAvailableSort.getSelectedIndex()) {
+            case 2 ->
+                names;
+            case 3 ->
+                names.reversed();
+            default ->
+                byDate(FoodListing::getCreatedAt, cmbAvailableSort.getSelectedIndex() == 1);
+        };
+    }
+
+    // [Junyao] On the Claimed tab, show whether the donor has the food ready yet.
+    private static String preparation(FoodListing item) {
+        return item.getStatus() == FoodListing.Status.READY_FOR_PICKUP ? "Ready for pickup" : "Claimed";
+    }
+
+    private String tripStatus(FoodListing item) {
+        PickupRequest pickup = latestPickup.get(item);
+        return pickup == null ? "Not requested" : pickup.getStatus().toString();
+    }
+
+    private static String driver(PickupRequest pickup) {
+        return pickup.getAssignedTo() == null ? "Unassigned" : pickup.getAssignedTo().getDisplayName();
+    }
+
+    private static String receipt(PickupRequest pickup) {
+        return pickup.isReceiptConfirmed() ? "Yes" : "No";
+    }
+
+    private static void count(JLabel label, int showing, int total, String type) {
+        label.setText("Showing " + showing + " of " + total + " " + type);
+    }
+
+    private void renderTables() {
+        if (updating) {
+            return;
+        }
+        updating = true;
+        try {
+            FoodListing oldAvailable = selected(tblAvailable, availableRows);
+            FoodListing oldClaimed = selected(tblClaimed, claimedRows);
+            PickupRequest oldHistory = selected(tblHistory, historyRows);
+
+            // [Junyao] Available listings can be searched by food, listing ID, or donor.
+            availableRows = available.stream()
+                    .filter(i -> matches(availableQuery, i.getName(), i.getId(), i.getDonor().getName()))
+                    .filter(i -> accepts(cmbAvailableCategory, i.getCategory()))
+                    .sorted(availableOrder()).toList();
+            fill(tblAvailable, availableRows, oldAvailable, i -> new Object[]{
+                i.getId(), i.getName(), i.getDonor().getName(), i.getCategory(), i.getQuantityLbs(),
+                i.getExpiresAt(), i.getDonor().getAddress()
             });
-        }
-    }
 
-    // [Junyao Xu] The pickup list is ordered from newest to oldest.
-    private PickupRequest findLatestPickup(FoodListing listing) {
-        for (PickupRequest pickup : pickups) {
-            if (pickup.getListing() == listing) {
-                return pickup;
-            }
-        }
-        return null;
-    }
-
-    private void populateClaimedTable() {
-        DefaultTableModel model = clearTable(tblClaimed);
-
-        for (FoodListing listing : claimed) {
-            String preparation = "Claimed";
-            if (listing.getStatus() == FoodListing.Status.READY_FOR_PICKUP) {
-                preparation = "Ready for pickup";
-            }
-
-            String tripStatus = "Not requested";
-            PickupRequest pickup = findLatestPickup(listing);
-            if (pickup != null) {
-                tripStatus = pickup.getStatus().toString();
-            }
-
-            model.addRow(new Object[]{
-                listing.getId(),
-                listing.getName(),
-                listing.getDonor().getName(),
-                listing.getQuantityLbs(),
-                preparation,
-                tripStatus,
-                listing.getExpiresAt()
+            // [Junyao] Sort claimed food by when the bank claimed it.
+            claimedRows = claimed.stream()
+                    .filter(i -> matches(claimedQuery, i.getName(), i.getId(), i.getDonor().getName()))
+                    .filter(i -> accepts(cmbClaimedPreparation, preparation(i)))
+                    .filter(i -> accepts(cmbClaimedTripStatus, tripStatus(i)))
+                    .sorted(byDate(i -> i.getClaim().getCreatedAt(), cmbClaimedSort.getSelectedIndex() == 1))
+                    .toList();
+            fill(tblClaimed, claimedRows, oldClaimed, i -> new Object[]{
+                i.getId(), i.getName(), i.getDonor().getName(), i.getQuantityLbs(), preparation(i),
+                tripStatus(i), i.getExpiresAt()
             });
+
+            // [Junyao] In pickup history, staff can also search by driver or dispatch office.
+            historyRows = pickups.stream()
+                    .filter(p -> matches(historyQuery, p.getListing().getName(), p.getId(), p.getListing().getId(),
+                    driver(p), p.getReceiverOrganization().getName()))
+                    .filter(p -> accepts(cmbHistoryTripStatus, p.getStatus().toString()))
+                    .filter(p -> accepts(cmbHistoryReceipt, receipt(p)))
+                    .sorted(byDate(PickupRequest::getCreatedAt, cmbHistorySort.getSelectedIndex() == 1))
+                    .toList();
+            fill(tblHistory, historyRows, oldHistory, p -> new Object[]{
+                p.getId(), p.getListing().getId(), p.getListing().getName(), p.getReceiverOrganization().getName(),
+                driver(p), p.getStatus().toString(), receipt(p), p.getUpdatedAt(), p.getFailureReason()
+            });
+
+            count(lblAvailableShowing, availableRows.size(), available.size(), "available listings");
+            count(lblClaimedShowing, claimedRows.size(), claimed.size(), "claimed listings");
+            count(lblHistoryShowing, historyRows.size(), pickups.size(), "pickup requests");
+        } finally {
+            updating = false;
         }
+        updateButtons();
     }
 
-    private void populateHistoryTable() {
-        DefaultTableModel model = clearTable(tblHistory);
-
-        for (PickupRequest pickup : pickups) {
-            String driver = "Unassigned";
-            if (pickup.getAssignedTo() != null) {
-                driver = pickup.getAssignedTo().getDisplayName();
-            }
-
-            String received = "No";
-            if (pickup.isReceiptConfirmed()) {
-                received = "Yes";
-            }
-
-            model.addRow(new Object[]{
-                pickup.getId(),
-                pickup.getListing().getId(),
-                pickup.getListing().getName(),
-                pickup.getReceiverOrganization().getName(),
-                driver,
-                pickup.getStatus().toString(),
-                received,
-                pickup.getUpdatedAt(),
-                pickup.getFailureReason()
-            });
+    private void search(String name) {
+        switch (name) {
+            case "available" ->
+                availableQuery = query(txtAvailableSearch.getText());
+            case "claimed" ->
+                claimedQuery = query(txtClaimedSearch.getText());
+            case "history" ->
+                historyQuery = query(txtHistorySearch.getText());
+            default ->
+                throw new IllegalArgumentException(name);
         }
+        renderTables();
+    }
+
+    private void changeSort(JTable table) {
+        if (updating) {
+            return;
+        }
+
+        // [Junyao] Let the Sort by dropdown take over after someone sorts a column by hand.
+        table.getRowSorter().setSortKeys(List.of());
+        renderTables();
+    }
+
+    private void clearSearch(String name) {
+        // [Junyao] Clear just this tab so the other tabs keep their searches.
+        updating = true;
+        try {
+            switch (name) {
+                case "available" -> {
+                    txtAvailableSearch.setText("");
+                    cmbAvailableCategory.setSelectedIndex(0);
+                    cmbAvailableSort.setSelectedIndex(0);
+                    tblAvailable.getRowSorter().setSortKeys(List.of());
+                }
+                case "claimed" -> {
+                    txtClaimedSearch.setText("");
+                    cmbClaimedPreparation.setSelectedIndex(0);
+                    cmbClaimedTripStatus.setSelectedIndex(0);
+                    cmbClaimedSort.setSelectedIndex(0);
+                    tblClaimed.getRowSorter().setSortKeys(List.of());
+                }
+                case "history" -> {
+                    txtHistorySearch.setText("");
+                    cmbHistoryTripStatus.setSelectedIndex(0);
+                    cmbHistoryReceipt.setSelectedIndex(0);
+                    cmbHistorySort.setSelectedIndex(0);
+                    tblHistory.getRowSorter().setSortKeys(List.of());
+                }
+                default ->
+                    throw new IllegalArgumentException(name);
+            }
+        } finally {
+            updating = false;
+        }
+        search(name);
     }
 
     private Organization selectedOffice() {
         int index = cmbDispatch.getSelectedIndex();
-        if (index < 0 || index >= offices.size()) {
-            return null;
-        }
-        return offices.get(index);
+        return index < 0 || index >= offices.size() ? null : offices.get(index);
     }
 
-    private void refreshPage() {
-        if (service == null) {
-            updateButtons();
-            return;
+    private void refreshChoices(Organization oldOffice) {
+        String category = cmbAvailableCategory.getSelectedIndex() > 0
+                ? (String) cmbAvailableCategory.getSelectedItem() : null;
+        Set<String> categories = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (FoodListing food : available) {
+            categories.add(food.getCategory());
         }
 
-        Organization previousOffice = selectedOffice();
-        String message;
-
-        try {
-            available = service.getAvailableListings(account);
-            claimed = service.getClaimedListings(account);
-            offices = service.getDispatchOrganizations(account);
-            pickups = new ArrayList<>(service.getPickupRequests(account));
-
-            Collections.sort(pickups, new Comparator<PickupRequest>() {
-                @Override
-                public int compare(PickupRequest first, PickupRequest second) {
-                    return second.getCreatedAt().compareTo(first.getCreatedAt());
-                }
-            });
-
-            if (pnlClaimed.isVisible()) {
-                message = "Claimed listings: " + claimed.size();
-                if (offices.isEmpty()) {
-                    message += " | No dispatch office is available.";
-                }
-            } else if (pnlHistory.isVisible()) {
-                message = "Pickup requests: " + pickups.size();
-            } else {
-                message = "Available listings: " + available.size();
-            }
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            available = new ArrayList<>();
-            claimed = new ArrayList<>();
-            offices = new ArrayList<>();
-            pickups = new ArrayList<>();
-            message = "Could not refresh: " + ex.getMessage();
+        // [Junyao] Keep the chosen category even if its last listing was just claimed.
+        if (category != null) {
+            categories.add(category);
         }
-
-        populateAvailableTable();
-        populateClaimedTable();
-        populateHistoryTable();
+        cmbAvailableCategory.removeAllItems();
+        cmbAvailableCategory.addItem("All");
+        for (String value : categories) {
+            cmbAvailableCategory.addItem(value);
+        }
+        if (category != null) {
+            cmbAvailableCategory.setSelectedItem(category);
+        }
 
         cmbDispatch.removeAllItems();
         for (Organization office : offices) {
             cmbDispatch.addItem(office.getName() + " (" + office.getEnterprise().getName() + ")");
         }
-
-        if (previousOffice != null && offices.contains(previousOffice)) {
-            cmbDispatch.setSelectedIndex(offices.indexOf(previousOffice));
+        if (oldOffice != null && offices.contains(oldOffice)) {
+            cmbDispatch.setSelectedIndex(offices.indexOf(oldOffice));
         }
-
-        lblStatus.setText(message);
-        updateButtons();
     }
 
-    // [Junyao Xu] Match the selected screen row to the original listing after sorting.
-    private FoodListing selectedListing(JTable table, List<FoodListing> listings) {
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            return null;
+    private void refreshPage() {
+        Organization oldOffice = selectedOffice();
+        String message = "Sign in as a Food Bank Coordinator to view listings.";
+        updating = true;
+        try {
+            if (service != null) {
+                available = service.getAvailableListings(account);
+                claimed = service.getClaimedListings(account);
+                offices = service.getDispatchOrganizations(account);
+                pickups = service.getPickupRequests(account).stream()
+                        .sorted(byDate(PickupRequest::getCreatedAt, false)).toList();
+
+                message = switch (page) {
+                    case "claimed" ->
+                        "Claimed listings: " + claimed.size()
+                        + (offices.isEmpty() ? " | No dispatch office is available." : "");
+                    case "history" ->
+                        "Pickup requests: " + pickups.size();
+                    default ->
+                        "Available listings: " + available.size();
+                };
+            }
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            available = List.of();
+            claimed = List.of();
+            pickups = List.of();
+            offices = List.of();
+            message = "Could not refresh: " + ex.getMessage();
+        } finally {
+            latestPickup.clear();
+            hasSuccessfulOrOpenTrip.clear();
+
+            // [Junyao] Trips are newest first, so the first one we see is the latest for that food.
+            for (PickupRequest pickup : pickups) {
+                latestPickup.putIfAbsent(pickup.getListing(), pickup);
+                if (pickup.getStatus() != RequestStatus.FAILED) {
+                    hasSuccessfulOrOpenTrip.add(pickup.getListing());
+                }
+            }
+            refreshChoices(oldOffice);
+            updating = false;
         }
 
-        int modelRow = table.convertRowIndexToModel(row);
-        if (modelRow >= listings.size()) {
-            return null;
-        }
-
-        return listings.get(modelRow);
+        renderTables();
+        lblStatus.setText(message);
+        lblStatus.setToolTipText(message);
     }
 
     @Override
     public void valueChanged(ListSelectionEvent event) {
-        if (!event.getValueIsAdjusting()) {
+        if (!updating && !event.getValueIsAdjusting()) {
             updateButtons();
         }
     }
 
+    private boolean usable(FoodListing listing) {
+        return service != null && listing != null && account.getEnterprise() != null
+                && safety.isUsable(account.getEnterprise().getNetwork(), listing, Instant.now());
+    }
+
     private void updateButtons() {
-        btnClaim.setEnabled(selectedListing(tblAvailable, available) != null);
-
-        FoodListing listing = selectedListing(tblClaimed, claimed);
-        boolean canRequest = false;
-
-        if (listing != null && selectedOffice() != null) {
-            PickupRequest previous = findLatestPickup(listing);
-            canRequest = previous == null || previous.getStatus() == RequestStatus.FAILED;
+        if (updating) {
+            return;
         }
+        FoodListing free = selected(tblAvailable, availableRows);
+        FoodListing taken = selected(tblClaimed, claimedRows);
+        btnAvailableDetails.setEnabled(free != null);
+        btnClaimedDetails.setEnabled(taken != null);
+        btnHistoryDetails.setEnabled(selected(tblHistory, historyRows) != null);
+        btnClaim.setEnabled(usable(free) && free.getStatus() == FoodListing.Status.AVAILABLE);
 
-        btnRequestPickup.setEnabled(canRequest);
+        // [Junyao] A failed trip can be retried. An open or successful trip already covers this food.
+        btnRequestPickup.setEnabled(usable(taken) && selectedOffice() != null
+                && !hasSuccessfulOrOpenTrip.contains(taken));
+    }
+
+    private void highlight(JButton button, boolean current) {
+        button.setSelected(current);
+        button.setFont(current ? navigationFont.deriveFont(Map.of(TextAttribute.UNDERLINE,
+                TextAttribute.UNDERLINE_ON, TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD)) : navigationFont);
     }
 
     private void showCard(String name) {
-        CardLayout layout = (CardLayout) pnlCards.getLayout();
-        layout.show(pnlCards, name);
+        page = name;
+        if (details != null) {
+            pnlCards.remove(details);
+            details = null;
+        }
+        pnlMenu.setVisible(true);
+        lblStatus.setVisible(true);
+        ((CardLayout) pnlCards.getLayout()).show(pnlCards, page);
+        highlight(btnAvailable, page.equals("available"));
+        highlight(btnClaimed, page.equals("claimed"));
+        highlight(btnHistory, page.equals("history"));
         refreshPage();
+        revalidate();
+        repaint();
     }
 
-    private void showActionResult(String message, int messageType) {
-        refreshPage();
-        lblStatus.setText(message);
-        JOptionPane.showMessageDialog(this, message, "Food Bank Coordinator", messageType);
+    private void showDetails(JPanel panel) {
+        // [Junyao] Keep track of the list tab so Back can return to the same place.
+        details = panel;
+        pnlCards.add(panel, "details");
+        pnlMenu.setVisible(false);
+        lblStatus.setVisible(false);
+        ((CardLayout) pnlCards.getLayout()).show(pnlCards, "details");
+        revalidate();
+        repaint();
     }
+
+    private void backToList() {
+        showCard(page);
+    }
+
+    private void openListingDetails(String from) {
+        FoodListing listing = from.equals("available")
+                ? selected(tblAvailable, availableRows) : selected(tblClaimed, claimedRows);
+        if (listing == null) {
+            return;
+        }
+        try {
+            showDetails(new FoodListingDetailsJPanel(system, account, listing, selectedOffice(),
+                    this::backToList, this::claimListing, this::requestPickup));
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            report("Could not open listing: " + ex.getMessage(), null, JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void openPickupDetails() {
+        PickupRequest pickup = selected(tblHistory, historyRows);
+        if (pickup == null) {
+            return;
+        }
+        try {
+            showDetails(new PickupRequestDetailsJPanel(system, account, pickup, this::backToList, null));
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            report("Could not open pickup: " + ex.getMessage(), null, JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void report(String status, String explanation, int type) {
+        backToList();
+        lblStatus.setText(status);
+        lblStatus.setToolTipText(status);
+        String message = explanation == null ? status : status + "\n\n" + explanation;
+        JOptionPane.showMessageDialog(this, message, "Food Bank Coordinator", type);
+    }
+
+    private void claimListing(FoodListing listing) {
+        if (listing == null) {
+            return;
+        }
+        try {
+            String id = service.claimListing(account, listing).getId();
+            String status = listing.getName() + " (" + id + "): Successfully claimed.";
+            report(status, "Claimed " + listing.getQuantityLbs().toPlainString()
+                    + " lb. Open Claimed listings to request pickup. A driver can be assigned once the food is ready.",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            report("Could not claim " + listing.getName() + ": " + ex.getMessage(), null, JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void requestPickup(FoodListing listing, Organization office) {
+        if (listing == null || office == null) {
+            return;
+        }
+        try {
+            PickupRequest pickup = service.requestPickup(account, listing, office);
+
+            // [Junyao] Tell the coordinator whether we're waiting on the donor or on a driver.
+            boolean ready = listing.getStatus() == FoodListing.Status.READY_FOR_PICKUP;
+            String next = ready ? "Awaiting driver assignment." : "Awaiting food preparation.";
+            String status = listing.getName() + " (" + pickup.getId() + "): Pickup requested. " + next;
+            String message = "Sent to " + office.getName() + ". "
+                    + (ready ? "" : "A driver can be assigned once the food is marked Ready for pickup. ")
+                    + "See Pickup history to track this request.";
+            report(status, message, JOptionPane.INFORMATION_MESSAGE);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            report("Could not request pickup for " + listing.getName() + ": " + ex.getMessage(),
+                    null, JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -424,6 +670,11 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
         btnAvailableDetails.setText("View details");
         btnAvailableDetails.setEnabled(false);
+        btnAvailableDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAvailableDetailsActionPerformed(evt);
+            }
+        });
 
         lblAvailableShowing.setToolTipText("Filtered record count");
 
@@ -436,9 +687,7 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
                 .addGap(8, 8, 8)
                 .addComponent(btnAvailableDetails, 124, 124, 124)
                 .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlClaimActionsLayout.createSequentialGroup()
-                .addComponent(lblAvailableShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addGap(0, 0, Short.MAX_VALUE))
+            .addComponent(lblAvailableShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         pnlClaimActionsLayout.setVerticalGroup(
             pnlClaimActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -448,8 +697,7 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
                     .addComponent(btnClaim, 30, 30, 30)
                     .addComponent(btnAvailableDetails, 30, 30, 30))
                 .addGap(6, 6, 6)
-                .addGroup(pnlClaimActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblAvailableShowing, 16, 16, 16)))
+                .addComponent(lblAvailableShowing, 16, 16, 16))
         );
 
         pnlAvailable.add(pnlClaimActions, java.awt.BorderLayout.PAGE_END);
@@ -458,18 +706,28 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
         pnlAvailableFilters.setLayout(new java.awt.GridLayout(2, 1));
 
         lblAvailableSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblAvailableSearch.setLabelFor(txtAvailableSearch);
         lblAvailableSearch.setText("Search:");
         lblAvailableSearch.setPreferredSize(new java.awt.Dimension(59, 30));
-        lblAvailableSearch.setLabelFor(txtAvailableSearch);
 
         txtAvailableSearch.setToolTipText("Search by food name, Listing ID or donor");
         txtAvailableSearch.setPreferredSize(new java.awt.Dimension(260, 30));
 
-        btnAvailableSearch.setPreferredSize(new java.awt.Dimension(85, 30));
         btnAvailableSearch.setText("Search");
+        btnAvailableSearch.setPreferredSize(new java.awt.Dimension(85, 30));
+        btnAvailableSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAvailableSearchActionPerformed(evt);
+            }
+        });
 
         btnAvailableClear.setText("Clear");
         btnAvailableClear.setPreferredSize(new java.awt.Dimension(85, 30));
+        btnAvailableClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAvailableClearActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlAvailableSearchLayout = new javax.swing.GroupLayout(pnlAvailableSearch);
         pnlAvailableSearch.setLayout(pnlAvailableSearchLayout);
@@ -499,18 +757,18 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
         pnlAvailableFilters.add(pnlAvailableSearch);
 
         lblAvailableCategory.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblAvailableCategory.setLabelFor(cmbAvailableCategory);
         lblAvailableCategory.setText("Category:");
         lblAvailableCategory.setPreferredSize(new java.awt.Dimension(59, 30));
-        lblAvailableCategory.setLabelFor(cmbAvailableCategory);
 
         cmbAvailableCategory.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All" }));
         cmbAvailableCategory.setPreferredSize(new java.awt.Dimension(180, 30));
 
         lblAvailableSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblAvailableSort.setLabelFor(cmbAvailableSort);
         lblAvailableSort.setText("Sort by:");
         lblAvailableSort.setPreferredSize(new java.awt.Dimension(72, 30));
         lblAvailableSort.setRequestFocusEnabled(false);
-        lblAvailableSort.setLabelFor(cmbAvailableSort);
 
         cmbAvailableSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first", "Food name (A-Z)", "Food name (Z-A)" }));
         cmbAvailableSort.setPreferredSize(new java.awt.Dimension(178, 30));
@@ -594,6 +852,11 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
         btnClaimedDetails.setText("View details");
         btnClaimedDetails.setEnabled(false);
+        btnClaimedDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClaimedDetailsActionPerformed(evt);
+            }
+        });
 
         lblClaimedShowing.setToolTipText("Filtered record count");
 
@@ -611,9 +874,7 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
                 .addGap(8, 8, 8)
                 .addComponent(btnClaimedDetails, 124, 124, 124)
                 .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlPickupActionsLayout.createSequentialGroup()
-                .addComponent(lblClaimedShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addGap(0, 0, Short.MAX_VALUE))
+            .addComponent(lblClaimedShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         pnlPickupActionsLayout.setVerticalGroup(
             pnlPickupActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -627,8 +888,7 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
                     .addComponent(btnRequestPickup, 30, 30, 30)
                     .addComponent(btnClaimedDetails, 30, 30, 30))
                 .addGap(6, 6, 6)
-                .addGroup(pnlPickupActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblClaimedShowing, 16, 16, 16)))
+                .addComponent(lblClaimedShowing, 16, 16, 16))
         );
 
         pnlClaimed.add(pnlPickupActions, java.awt.BorderLayout.PAGE_END);
@@ -659,29 +919,39 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
         txtClaimedSearch.setToolTipText("Search by food name, listing ID, or donor.");
 
-        lblClaimedSearch.setText("Search:");
         lblClaimedSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblClaimedSearch.setLabelFor(txtClaimedSearch);
+        lblClaimedSearch.setText("Search:");
 
         btnClaimedSearch.setText("Search");
+        btnClaimedSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClaimedSearchActionPerformed(evt);
+            }
+        });
 
         btnClaimedClear.setText("Clear");
+        btnClaimedClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClaimedClearActionPerformed(evt);
+            }
+        });
 
-        lblClaimedPreparation.setText("Preparation:");
         lblClaimedPreparation.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblClaimedPreparation.setLabelFor(cmbClaimedPreparation);
+        lblClaimedPreparation.setText("Preparation:");
 
         cmbClaimedPreparation.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Claimed", "Ready for pickup" }));
 
-        lblClaimedTripStatus.setText("Trip status:");
         lblClaimedTripStatus.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblClaimedTripStatus.setLabelFor(cmbClaimedTripStatus);
+        lblClaimedTripStatus.setText("Trip status:");
 
         cmbClaimedTripStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Not requested", "Requested", "Assigned", "Picked Up", "Delivered", "Failed" }));
 
-        lblClaimedSort.setText("Sort by:");
         lblClaimedSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblClaimedSort.setLabelFor(cmbClaimedSort);
+        lblClaimedSort.setText("Sort by:");
 
         cmbClaimedSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest claimed first", "Oldest claimed first" }));
 
@@ -690,29 +960,28 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
         pnlClaimedFiltersLayout.setHorizontalGroup(
             pnlClaimedFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
-                .addComponent(lblClaimedSearch, 87, 87, 87)
-                .addGap(8, 8, 8)
-                .addComponent(txtClaimedSearch, 64, 260, 260)
-                .addGap(8, 8, 8)
-                .addComponent(btnClaimedSearch, 85, 85, 85)
-                .addGap(8, 8, 8)
-                .addComponent(btnClaimedClear, 85, 85, 85)
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
-                .addComponent(lblClaimedPreparation, 87, 87, 87)
-                .addGap(8, 8, 8)
-                .addComponent(cmbClaimedPreparation, 166, 178, 178)
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
-                .addComponent(lblClaimedTripStatus, 87, 87, 87)
-                .addGap(8, 8, 8)
-                .addComponent(cmbClaimedTripStatus, 150, 155, 155)
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
-                .addComponent(lblClaimedSort, 87, 87, 87)
-                .addGap(8, 8, 8)
-                .addComponent(cmbClaimedSort, 189, 189, 189)
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addGroup(pnlClaimedFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
+                        .addComponent(lblClaimedSearch, 87, 87, 87)
+                        .addGap(8, 8, 8)
+                        .addComponent(txtClaimedSearch, 64, 260, 260)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnClaimedSearch, 85, 85, 85)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnClaimedClear, 85, 85, 85))
+                    .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
+                        .addComponent(lblClaimedPreparation, 87, 87, 87)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbClaimedPreparation, 166, 178, 178))
+                    .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
+                        .addComponent(lblClaimedTripStatus, 87, 87, 87)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbClaimedTripStatus, 150, 155, 155))
+                    .addGroup(pnlClaimedFiltersLayout.createSequentialGroup()
+                        .addComponent(lblClaimedSort, 87, 87, 87)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbClaimedSort, 189, 189, 189)))
+                .addGap(0, 257, Short.MAX_VALUE))
         );
         pnlClaimedFiltersLayout.setVerticalGroup(
             pnlClaimedFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -775,29 +1044,39 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
         txtHistorySearch.setToolTipText("Search by food name, request ID, listing ID, driver, or dispatch office.");
 
-        lblHistorySearch.setText("Search:");
         lblHistorySearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblHistorySearch.setLabelFor(txtHistorySearch);
+        lblHistorySearch.setText("Search:");
 
         btnHistorySearch.setText("Search");
+        btnHistorySearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHistorySearchActionPerformed(evt);
+            }
+        });
 
         btnHistoryClear.setText("Clear");
+        btnHistoryClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHistoryClearActionPerformed(evt);
+            }
+        });
 
-        lblHistoryTripStatus.setText("Trip status:");
         lblHistoryTripStatus.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblHistoryTripStatus.setLabelFor(cmbHistoryTripStatus);
+        lblHistoryTripStatus.setText("Trip status:");
 
         cmbHistoryTripStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Requested", "Assigned", "Picked Up", "Delivered", "Failed" }));
 
-        lblHistoryReceipt.setText("Receipt confirmed:");
         lblHistoryReceipt.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblHistoryReceipt.setLabelFor(cmbHistoryReceipt);
+        lblHistoryReceipt.setText("Receipt confirmed:");
 
         cmbHistoryReceipt.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Yes", "No" }));
 
-        lblHistorySort.setText("Sort by:");
         lblHistorySort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblHistorySort.setLabelFor(cmbHistorySort);
+        lblHistorySort.setText("Sort by:");
 
         cmbHistorySort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
 
@@ -806,28 +1085,28 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
         pnlHistoryFiltersLayout.setHorizontalGroup(
             pnlHistoryFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlHistoryFiltersLayout.createSequentialGroup()
-                .addComponent(lblHistorySearch, 75, 75, 75)
-                .addGap(8, 8, 8)
-                .addComponent(txtHistorySearch, 64, 260, 260)
-                .addGap(8, 8, 8)
-                .addComponent(btnHistorySearch, 85, 85, 85)
-                .addGap(8, 8, 8)
-                .addComponent(btnHistoryClear, 85, 85, 85)
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlHistoryFiltersLayout.createSequentialGroup()
-                .addComponent(lblHistoryTripStatus, 75, 75, 75)
-                .addGap(8, 8, 8)
-                .addComponent(cmbHistoryTripStatus, 112, 150, 150)
-                .addGap(16, 16, 16)
-                .addComponent(lblHistoryReceipt, 123, 123, 123)
-                .addGap(8, 8, 8)
-                .addComponent(cmbHistoryReceipt, 72, 118, 118)
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlHistoryFiltersLayout.createSequentialGroup()
-                .addComponent(lblHistorySort, 75, 75, 75)
-                .addGap(8, 8, 8)
-                .addComponent(cmbHistorySort, 168, 178, 178)
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addGroup(pnlHistoryFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlHistoryFiltersLayout.createSequentialGroup()
+                        .addComponent(lblHistorySearch, 75, 75, 75)
+                        .addGap(8, 8, 8)
+                        .addComponent(txtHistorySearch, 64, 260, 260)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnHistorySearch, 85, 85, 85)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnHistoryClear, 85, 85, 85))
+                    .addGroup(pnlHistoryFiltersLayout.createSequentialGroup()
+                        .addComponent(lblHistoryTripStatus, 75, 75, 75)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbHistoryTripStatus, 112, 150, 150)
+                        .addGap(16, 16, 16)
+                        .addComponent(lblHistoryReceipt, 123, 123, 123)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbHistoryReceipt, 72, 118, 118))
+                    .addGroup(pnlHistoryFiltersLayout.createSequentialGroup()
+                        .addComponent(lblHistorySort, 75, 75, 75)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbHistorySort, 168, 178, 178)))
+                .addGap(0, 269, Short.MAX_VALUE))
         );
         pnlHistoryFiltersLayout.setVerticalGroup(
             pnlHistoryFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -855,6 +1134,11 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
         btnHistoryDetails.setText("View details");
         btnHistoryDetails.setEnabled(false);
+        btnHistoryDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHistoryDetailsActionPerformed(evt);
+            }
+        });
 
         lblHistoryShowing.setToolTipText("Filtered record count");
 
@@ -865,19 +1149,15 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
             .addGroup(pnlHistoryActionsLayout.createSequentialGroup()
                 .addComponent(btnHistoryDetails, 124, 124, 124)
                 .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(pnlHistoryActionsLayout.createSequentialGroup()
-                .addComponent(lblHistoryShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addGap(0, 0, Short.MAX_VALUE))
+            .addComponent(lblHistoryShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         pnlHistoryActionsLayout.setVerticalGroup(
             pnlHistoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlHistoryActionsLayout.createSequentialGroup()
                 .addGap(12, 12, 12)
-                .addGroup(pnlHistoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(btnHistoryDetails, 30, 30, 30))
+                .addComponent(btnHistoryDetails, 30, 30, 30)
                 .addGap(6, 6, 6)
-                .addGroup(pnlHistoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblHistoryShowing, 16, 16, 16)))
+                .addComponent(lblHistoryShowing, 16, 16, 16))
         );
 
         pnlHistory.add(pnlHistoryActions, java.awt.BorderLayout.PAGE_END);
@@ -913,47 +1193,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
     private void btnClaimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClaimActionPerformed
         // TODO add your handling code here:
-        FoodListing listing = selectedListing(tblAvailable, available);
-        if (listing == null) {
-            return;
-        }
-
-        String message;
-        int messageType = JOptionPane.INFORMATION_MESSAGE;
-
-        try {
-            String id = service.claimListing(account, listing).getId();
-            message = "Claim " + id + " confirmed. Open Claimed listings to request pickup.";
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            message = "Could not claim listing: " + ex.getMessage();
-            messageType = JOptionPane.ERROR_MESSAGE;
-        }
-
-        showActionResult(message, messageType);
+        claimListing(selected(tblAvailable, availableRows));
         
     }//GEN-LAST:event_btnClaimActionPerformed
 
     private void btnRequestPickupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestPickupActionPerformed
         // TODO add your handling code here:
-        FoodListing listing = selectedListing(tblClaimed, claimed);
-        Organization office = selectedOffice();
-
-        if (listing == null || office == null) {
-            return;
-        }
-
-        String message;
-        int messageType = JOptionPane.INFORMATION_MESSAGE;
-
-        try {
-            PickupRequest pickup = service.requestPickup(account, listing, office);
-            message = "Pickup " + pickup.getId() + " sent to " + office.getName() + ". See Pickup history.";
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            message = "Could not request pickup: " + ex.getMessage();
-            messageType = JOptionPane.ERROR_MESSAGE;
-        }
-
-        showActionResult(message, messageType);
+        requestPickup(selected(tblClaimed, claimedRows), selectedOffice());
         
     }//GEN-LAST:event_btnRequestPickupActionPerformed
 
@@ -965,9 +1211,66 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends javax.swing.JPanel
 
     private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
         // TODO add your handling code here:
-        refreshPage();
+        if (details == null)
+            refreshPage();
+        else
+            backToList();
         
     }//GEN-LAST:event_formComponentShown
+
+    private void btnAvailableSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAvailableSearchActionPerformed
+        // TODO add your handling code here:
+        search("available");
+        
+    }//GEN-LAST:event_btnAvailableSearchActionPerformed
+
+    private void btnClaimedSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClaimedSearchActionPerformed
+        // TODO add your handling code here:
+        search("claimed");
+        
+    }//GEN-LAST:event_btnClaimedSearchActionPerformed
+
+    private void btnHistorySearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHistorySearchActionPerformed
+        // TODO add your handling code here:
+        search("history");
+        
+    }//GEN-LAST:event_btnHistorySearchActionPerformed
+
+    private void btnAvailableClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAvailableClearActionPerformed
+        // TODO add your handling code here:
+        clearSearch("available");
+        
+    }//GEN-LAST:event_btnAvailableClearActionPerformed
+
+    private void btnClaimedClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClaimedClearActionPerformed
+        // TODO add your handling code here:
+        clearSearch("claimed");
+        
+    }//GEN-LAST:event_btnClaimedClearActionPerformed
+
+    private void btnHistoryClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHistoryClearActionPerformed
+        // TODO add your handling code here:
+        clearSearch("history");
+        
+    }//GEN-LAST:event_btnHistoryClearActionPerformed
+
+    private void btnAvailableDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAvailableDetailsActionPerformed
+        // TODO add your handling code here:
+        openListingDetails("available");
+        
+    }//GEN-LAST:event_btnAvailableDetailsActionPerformed
+
+    private void btnClaimedDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClaimedDetailsActionPerformed
+        // TODO add your handling code here:
+        openListingDetails("claimed");
+        
+    }//GEN-LAST:event_btnClaimedDetailsActionPerformed
+
+    private void btnHistoryDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHistoryDetailsActionPerformed
+        // TODO add your handling code here:
+        openPickupDetails();
+        
+    }//GEN-LAST:event_btnHistoryDetailsActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

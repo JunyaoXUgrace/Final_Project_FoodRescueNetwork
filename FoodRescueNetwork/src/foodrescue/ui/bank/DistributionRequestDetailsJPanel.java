@@ -1,10 +1,166 @@
 package foodrescue.ui.bank;
 
+import foodrescue.model.EcoSystem;
+import foodrescue.model.RoleType;
+import foodrescue.model.UserAccount;
+import foodrescue.model.domain.InventoryBatch;
+import foodrescue.model.work.DistributionRequest;
+import foodrescue.model.work.RequestStatus;
+import foodrescue.service.FoodBankService;
+import foodrescue.service.SafetyService;
+import foodrescue.util.BostonTime;
+import java.awt.CardLayout;
+import java.time.Instant;
+import java.util.function.Consumer;
+import javax.swing.JOptionPane;
+
 public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
+
+    private FoodBankService bank;
+    private SafetyService safety;
+    private UserAccount account;
+    private DistributionRequest request;
+    private Runnable back;
+    private Consumer<String> onResult;
 
     public DistributionRequestDetailsJPanel() {
         initComponents();
     }
+
+    public DistributionRequestDetailsJPanel(EcoSystem system, UserAccount account,
+            DistributionRequest request, Runnable back, Consumer<String> onResult) {
+        this();
+        bank = new FoodBankService(system);
+        safety = new SafetyService(system);
+        if (!bank.getDistributionRequests(account).contains(request)) {
+            throw new IllegalArgumentException("This request is outside your work area.");
+        }
+        this.account = account;
+        this.request = request;
+        this.back = back;
+        this.onResult = onResult;
+        showRequest();
+        btnBack.setEnabled(true);
+    }
+
+    private void showRequest() {
+        InventoryBatch batch = request.getBatch();
+        String food = batch.getListing().getName();
+        lblRole.setText(account.getRole().getName());
+        lblRecordHeading.setText(food + " (" + request.getId() + ")");
+        txtFood.setText(food);
+        txtRequestId.setText(request.getId());
+        txtBatchId.setText(batch.getId());
+        txtStatus.setText(request.getStatus().toString());
+        txtRequested.setText(request.getQuantityLbs().toPlainString());
+        txtCurrentAvailable.setText(batch.getAvailableLbs().toPlainString());
+        txtCreated.setText(BostonTime.formatQueueTime(request.getCreatedAt()));
+        txtUpdated.setText(BostonTime.formatQueueTime(request.getUpdatedAt()));
+
+        // [Junyao] Start long program names and notes at the first line.
+        txtProgram.setText(request.getProgramName());
+        txtProgram.setCaretPosition(0);
+        String note = request.getDecisionNote();
+        txtCurrentDecisionNote.setText(note == null || note.isBlank() ? "No decision yet" : note);
+        txtCurrentDecisionNote.setCaretPosition(0);
+
+        boolean inventory = account.getRole().getType() == RoleType.INVENTORY_STAFF;
+        boolean pending = request.getStatus() == RequestStatus.PENDING;
+        boolean approved = request.getStatus() == RequestStatus.APPROVED;
+        Instant now = Instant.now();
+        boolean usable = safety.isUsable(account.getEnterprise().getNetwork(), batch.getListing(), now);
+        txtSafety.setText(batch.getListing().isExpiredAt(now) ? "Expired" : usable ? "Clear" : "Blocked");
+        ((CardLayout) pnlActions.getLayout()).show(pnlActions, inventory ? "inventory" : "distribution");
+
+        // [Junyao] Rejecting an approved request releases the pounds we reserved.
+        txtNewDecisionNote.setEditable(inventory && (pending || approved));
+        btnReject.setEnabled(inventory && (pending || approved));
+        btnApprove.setEnabled(inventory && pending && usable
+                && request.getQuantityLbs().compareTo(batch.getAvailableLbs()) <= 0);
+        btnConfirmDistribution.setEnabled(!inventory && approved && usable);
+    }
+
+    private void decide(boolean approve) {
+        if (!(approve ? btnApprove : btnReject).isEnabled()) {
+            return;
+        }
+
+        String note = txtNewDecisionNote.getText().trim();
+        if (note.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Enter a decision note.", "Inventory Staff",
+                    JOptionPane.WARNING_MESSAGE);
+            txtNewDecisionNote.requestFocusInWindow();
+            return;
+        }
+
+        RequestStatus previous = request.getStatus();
+        boolean release = !approve && previous == RequestStatus.APPROVED;
+        String lbs = request.getQuantityLbs().toPlainString() + " lb";
+        String action = approve ? "Approve" : "Reject";
+        String question = lblRecordHeading.getText() + "\n" + action + " " + lbs + " for "
+                + request.getProgramName() + "?"
+                + (release ? "\nThis releases " + lbs + " of reserved inventory." : "");
+        if (JOptionPane.showConfirmDialog(this, question, action + " Distribution Request",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            if (request.getStatus() != previous) {
+                throw new IllegalStateException("The request status has changed. Review it again.");
+            }
+            if (approve) {
+                bank.reserve(account, request, note);
+            } else {
+                bank.release(account, request, note);
+            }
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            error(ex.getMessage());
+            return;
+        }
+
+        finish(approve ? "Approved. " + lbs + " reserved for " + request.getProgramName()
+                + ". Awaiting confirmation from Distribution Staff."
+                : release ? "Rejected. " + lbs + " released." : "Rejected.");
+    }
+
+    private void confirmDistribution() {
+        if (!btnConfirmDistribution.isEnabled()) {
+            return;
+        }
+
+        try {
+            bank.deduct(account, request);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            error(ex.getMessage());
+            return;
+        }
+        finish("Distribution completed. " + request.getQuantityLbs().toPlainString()
+                + " lb distributed to " + request.getProgramName() + ".");
+    }
+
+    private void error(String message) {
+        JOptionPane.showMessageDialog(this, message, account.getRole().getName(), JOptionPane.ERROR_MESSAGE);
+        goBack();
+    }
+
+    private void finish(String message) {
+        String status = lblRecordHeading.getText() + ": " + message;
+        showRequest();
+        JOptionPane.showMessageDialog(this, status, account.getRole().getName(),
+                JOptionPane.INFORMATION_MESSAGE);
+        goBack();
+        if (onResult != null) {
+            onResult.accept(status);
+        }
+    }
+
+    private void goBack() {
+        if (back != null) {
+            back.run();
+        }
+    }
+
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -59,6 +215,11 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
 
         btnBack.setText("Back");
         btnBack.setEnabled(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
 
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Distribution Request Details");
@@ -160,10 +321,10 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblUpdated))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtRequestId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtFood, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtRequested, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtUpdated, 42, 76, Short.MAX_VALUE))
+                    .addComponent(txtRequestId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtFood, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtRequested, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtUpdated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblBatchId)
@@ -171,9 +332,9 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblCreated))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtBatchId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtStatus, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtCreated, 42, 76, Short.MAX_VALUE)))
+                    .addComponent(txtBatchId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtStatus, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtCreated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
             .addComponent(lblProgram)
             .addComponent(scrProgram, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(lblCurrentDecisionNote)
@@ -205,8 +366,7 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
                     .addComponent(lblUpdated)
                     .addComponent(txtUpdated, 26, 26, 26))
-                .addGap(5, 5, 5)
-                .addGap(5, 5, 5)
+                .addGap(10, 10, 10)
                 .addComponent(lblProgram)
                 .addGap(4, 4, 4)
                 .addComponent(scrProgram, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -240,9 +400,19 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
 
         btnApprove.setText("Approve");
         btnApprove.setEnabled(false);
+        btnApprove.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnApproveActionPerformed(evt);
+            }
+        });
 
         btnReject.setText("Reject / Release");
         btnReject.setEnabled(false);
+        btnReject.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRejectActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlInventoryActionsLayout = new javax.swing.GroupLayout(pnlInventoryActions);
         pnlInventoryActions.setLayout(pnlInventoryActionsLayout);
@@ -254,8 +424,8 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblNewDecisionNote))
                 .addGap(8, 8, 8)
                 .addGroup(pnlInventoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtCurrentAvailable, 50, 170, Short.MAX_VALUE)
-                    .addComponent(scrNewDecisionNote, 50, 170, Short.MAX_VALUE)))
+                    .addComponent(txtCurrentAvailable, 50, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(scrNewDecisionNote, 50, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
             .addGroup(pnlInventoryActionsLayout.createSequentialGroup()
                 .addComponent(btnApprove)
                 .addGap(8, 8, 8)
@@ -288,17 +458,20 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
 
         btnConfirmDistribution.setText("Confirm distribution");
         btnConfirmDistribution.setEnabled(false);
+        btnConfirmDistribution.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnConfirmDistributionActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlDistributionActionsLayout = new javax.swing.GroupLayout(pnlDistributionActions);
         pnlDistributionActions.setLayout(pnlDistributionActionsLayout);
         pnlDistributionActionsLayout.setHorizontalGroup(
             pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlDistributionActionsLayout.createSequentialGroup()
-                .addGroup(pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblSafety))
+                .addComponent(lblSafety)
                 .addGap(8, 8, 8)
-                .addGroup(pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtSafety, 50, 170, Short.MAX_VALUE)))
+                .addComponent(txtSafety, 50, 170, Short.MAX_VALUE))
             .addGroup(pnlDistributionActionsLayout.createSequentialGroup()
                 .addComponent(btnConfirmDistribution)
                 .addGap(0, 0, Short.MAX_VALUE))
@@ -310,8 +483,7 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblSafety)
                     .addComponent(txtSafety, 28, 28, 28))
                 .addGap(7, 7, 7)
-                .addGroup(pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
-                    .addComponent(btnConfirmDistribution, 30, 30, 30))
+                .addComponent(btnConfirmDistribution, 30, 30, 30)
                 .addGap(0, 0, Short.MAX_VALUE))
         );
 
@@ -338,6 +510,30 @@ public final class DistributionRequestDetailsJPanel extends javax.swing.JPanel {
 
         add(pnlFooter, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        goBack();
+        
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void btnApproveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnApproveActionPerformed
+        // TODO add your handling code here:
+        decide(true);
+        
+    }//GEN-LAST:event_btnApproveActionPerformed
+
+    private void btnRejectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRejectActionPerformed
+        // TODO add your handling code here:
+        decide(false);
+        
+    }//GEN-LAST:event_btnRejectActionPerformed
+
+    private void btnConfirmDistributionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfirmDistributionActionPerformed
+        // TODO add your handling code here:
+        confirmDistribution();
+        
+    }//GEN-LAST:event_btnConfirmDistributionActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnApprove;

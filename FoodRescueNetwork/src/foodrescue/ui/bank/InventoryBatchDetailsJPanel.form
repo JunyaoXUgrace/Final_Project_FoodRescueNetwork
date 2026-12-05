@@ -61,6 +61,9 @@
             <Property name="text" type="java.lang.String" value="Back"/>
             <Property name="enabled" type="boolean" value="false"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnBackActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="lblTitle">
           <Properties>
@@ -181,8 +184,7 @@
                           <Component id="lblReceivedDate" min="-2" max="-2" attributes="0"/>
                           <Component id="txtReceivedDate" min="26" pref="26" max="26" attributes="0"/>
                       </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                      <EmptySpace min="5" pref="114" max="32767" attributes="0"/>
                   </Group>
               </Group>
             </DimensionLayout>
@@ -398,13 +400,9 @@
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Group type="102" attributes="0">
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="lblWasteReason" min="-2" max="-2" attributes="0"/>
-                          </Group>
+                          <Component id="lblWasteReason" min="-2" max="-2" attributes="0"/>
                           <EmptySpace min="8" pref="8" max="8" attributes="0"/>
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="scrWasteReason" min="50" pref="170" max="32767" attributes="0"/>
-                          </Group>
+                          <Component id="scrWasteReason" min="50" max="32767" attributes="0"/>
                       </Group>
                       <Group type="102" attributes="0">
                           <Component id="btnRecordWaste" min="-2" max="-2" attributes="0"/>
@@ -420,9 +418,7 @@
                               <Component id="scrWasteReason" min="-2" max="-2" attributes="0"/>
                           </Group>
                           <EmptySpace min="7" pref="7" max="7" attributes="0"/>
-                          <Group type="103" groupAlignment="2" attributes="0">
-                              <Component id="btnRecordWaste" min="30" pref="30" max="30" attributes="0"/>
-                          </Group>
+                          <Component id="btnRecordWaste" min="30" pref="30" max="30" attributes="0"/>
                           <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
                       </Group>
                   </Group>
@@ -458,6 +454,9 @@
                     <Property name="text" type="java.lang.String" value="Record expired waste"/>
                     <Property name="enabled" type="boolean" value="false"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnRecordWasteActionPerformed"/>
+                  </Events>
                 </Component>
               </SubComponents>
             </Container>
@@ -478,8 +477,8 @@
                           </Group>
                           <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                           <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="scrProgram" min="50" pref="170" max="32767" attributes="0"/>
-                              <Component id="txtPounds" min="50" pref="170" max="32767" attributes="0"/>
+                              <Component id="scrProgram" min="50" max="32767" attributes="0"/>
+                              <Component id="txtPounds" min="50" max="32767" attributes="0"/>
                           </Group>
                       </Group>
                       <Component id="lblValidation" min="0" max="32767" attributes="0"/>
@@ -504,9 +503,7 @@
                           <EmptySpace min="3" pref="3" max="3" attributes="0"/>
                           <Component id="lblValidation" min="16" pref="16" max="16" attributes="0"/>
                           <EmptySpace min="7" pref="7" max="7" attributes="0"/>
-                          <Group type="103" groupAlignment="2" attributes="0">
-                              <Component id="btnSubmitRequest" min="30" pref="30" max="30" attributes="0"/>
-                          </Group>
+                          <Component id="btnSubmitRequest" min="30" pref="30" max="30" attributes="0"/>
                           <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
                       </Group>
                   </Group>
@@ -554,6 +551,9 @@
                     <Property name="text" type="java.lang.String" value="Submit request"/>
                     <Property name="enabled" type="boolean" value="false"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnSubmitRequestActionPerformed"/>
+                  </Events>
                 </Component>
               </SubComponents>
             </Container>

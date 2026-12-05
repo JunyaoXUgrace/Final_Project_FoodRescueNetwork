@@ -1,9 +1,49 @@
 package foodrescue.ui.bank;
 
+import foodrescue.model.EcoSystem;
+import foodrescue.model.UserAccount;
+import foodrescue.model.domain.InventoryBatch;
+import foodrescue.model.domain.WasteRecord;
+import foodrescue.service.FoodBankService;
+import foodrescue.util.BostonTime;
+
 public final class WasteRecordDetailsJPanel extends javax.swing.JPanel {
+
+    private Runnable onBack;
 
     public WasteRecordDetailsJPanel() {
         initComponents();
+    }
+
+    public WasteRecordDetailsJPanel(EcoSystem system, UserAccount account,
+            WasteRecord record, Runnable onBack) {
+        this();
+
+        // [Junyao] Open the record only if it belongs to this inventory office's waste history.
+        if (record == null || !new FoodBankService(system).getWasteRecords(account).contains(record)) {
+            throw new IllegalStateException("This waste record is no longer in your list.");
+        }
+
+        this.onBack = onBack;
+        InventoryBatch batch = record.getBatch();
+        String food = batch.getListing().getName();
+        lblRole.setText(account.getRole().getName());
+        lblRecordHeading.setText(food + " (" + record.getId() + ")");
+        txtWasteId.setText(record.getId());
+        txtBatchId.setText(batch.getId());
+        txtFood.setText(food);
+        txtDiscarded.setText(record.getQuantityLbs().stripTrailingZeros().toPlainString());
+        txtExpires.setText(BostonTime.formatQueueTime(batch.getExpiresAt()));
+        txtRecorded.setText(BostonTime.formatQueueTime(record.getRecordedAt()));
+        txtReason.setText(record.getReason());
+        txtReason.setCaretPosition(0);
+        btnBack.setEnabled(true);
+    }
+
+    private void goBack() {
+        if (onBack != null) {
+            onBack.run();
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -38,6 +78,11 @@ public final class WasteRecordDetailsJPanel extends javax.swing.JPanel {
 
         btnBack.setText("Back");
         btnBack.setEnabled(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
 
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Waste Record Details");
@@ -122,9 +167,9 @@ public final class WasteRecordDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblExpires))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtWasteId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtFood, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtExpires, 42, 76, Short.MAX_VALUE))
+                    .addComponent(txtWasteId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtFood, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtExpires, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblBatchId)
@@ -132,9 +177,9 @@ public final class WasteRecordDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblRecorded))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtBatchId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDiscarded, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtRecorded, 42, 76, Short.MAX_VALUE)))
+                    .addComponent(txtBatchId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDiscarded, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtRecorded, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
             .addComponent(lblReason)
             .addComponent(scrReason, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
@@ -160,8 +205,7 @@ public final class WasteRecordDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(txtExpires, 26, 26, 26)
                     .addComponent(lblRecorded)
                     .addComponent(txtRecorded, 26, 26, 26))
-                .addGap(5, 5, 5)
-                .addGap(5, 5, 5)
+                .addGap(10, 10, 10)
                 .addComponent(lblReason)
                 .addGap(4, 4, 4)
                 .addComponent(scrReason, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -172,6 +216,12 @@ public final class WasteRecordDetailsJPanel extends javax.swing.JPanel {
 
         add(scrRecord, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        goBack();
+        
+    }//GEN-LAST:event_btnBackActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;

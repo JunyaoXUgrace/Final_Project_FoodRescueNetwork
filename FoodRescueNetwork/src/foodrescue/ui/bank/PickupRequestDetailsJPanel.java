@@ -1,10 +1,125 @@
 package foodrescue.ui.bank;
 
+import foodrescue.model.EcoSystem;
+import foodrescue.model.RoleType;
+import foodrescue.model.UserAccount;
+import foodrescue.model.domain.FoodListing;
+import foodrescue.model.domain.InventoryBatch;
+import foodrescue.model.work.PickupRequest;
+import foodrescue.service.FoodBankService;
+import foodrescue.util.BostonTime;
+import java.awt.CardLayout;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javax.swing.JOptionPane;
+
 public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
 
+    private FoodBankService bank;
+    private UserAccount account;
+    private PickupRequest pickup;
+    private Runnable onBack;
+    private Consumer<String> onReceipt;
+
+    // [Junyao] Build the form first. The selected pickup gets filled in below.
     public PickupRequestDetailsJPanel() {
         initComponents();
     }
+
+    public PickupRequestDetailsJPanel(EcoSystem system, UserAccount account, PickupRequest pickup,
+            Runnable onBack, Consumer<String> onReceipt) {
+        this();
+        this.bank = new FoodBankService(system);
+        this.account = Objects.requireNonNull(account);
+        this.pickup = Objects.requireNonNull(pickup);
+        this.onBack = Objects.requireNonNull(onBack);
+        this.onReceipt = onReceipt;
+
+        // [Junyao] Inventory opens this from Deliveries. The coordinator opens it from Pickup history.
+        boolean inventory = account.getRole().getType() == RoleType.INVENTORY_STAFF;
+        boolean visible = inventory
+                ? bank.getReceivablePickups(account).contains(pickup)
+                : bank.getPickupRequests(account).contains(pickup);
+        if (!visible) {
+            throw new IllegalStateException("This pickup is no longer in your list. Refresh and try again.");
+        }
+
+        displayPickup();
+
+        // [Junyao] Only Inventory Staff should see the Confirm receipt button.
+        ((CardLayout) pnlActions.getLayout()).show(pnlActions, inventory ? "inventory" : "coordinator");
+        pnlFooter.setVisible(inventory);
+        btnConfirmReceipt.setEnabled(inventory);
+        btnBack.setEnabled(true);
+    }
+
+    private void displayPickup() {
+        FoodListing listing = pickup.getListing();
+        lblRole.setText(account.getRole().getName());
+        lblRecordHeading.setText(listing.getName() + " (" + pickup.getId() + ")");
+        txtPickupId.setText(pickup.getId());
+        txtListingId.setText(listing.getId());
+        txtFood.setText(listing.getName());
+        txtQuantity.setText(listing.getQuantityLbs().stripTrailingZeros().toPlainString());
+        txtDonor.setText(listing.getDonor().getName());
+        txtDriver.setText(pickup.getAssignedDriver() == null ? "Unassigned"
+                : pickup.getAssignedDriver().getAccount().getDisplayName());
+        txtDispatch.setText(pickup.getReceiverOrganization().getName());
+        txtTripStatus.setText(pickup.getStatus().toString());
+        txtReceiptConfirmed.setText(pickup.isReceiptConfirmed() ? "Yes" : "No");
+        txtCreated.setText(formatTime(pickup.getCreatedAt()));
+        txtUpdated.setText(formatTime(pickup.getUpdatedAt()));
+        txtDelivered.setText(formatTime(pickup.getDeliveredAt()));
+
+        // [Junyao] Start long addresses and failure notes at the first line.
+        txtPickupAddress.setText(listing.getDonor().getAddress());
+        txtPickupAddress.setCaretPosition(0);
+        String reason = pickup.getFailureReason();
+        txtFailureReason.setText(reason == null || reason.isBlank() ? "N/A" : reason);
+        txtFailureReason.setCaretPosition(0);
+    }
+
+    private static String formatTime(Instant time) {
+        return time == null ? "N/A" : BostonTime.formatQueueTime(time);
+    }
+
+    private void goBack() {
+        if (onBack != null) {
+            onBack.run();
+        }
+    }
+
+    private void confirmReceipt() {
+        if (account == null || account.getRole().getType() != RoleType.INVENTORY_STAFF
+                || !btnConfirmReceipt.isEnabled()) {
+            return;
+        }
+
+        // [Junyao] Turn the button off on the first click while the bank records the delivery.
+        btnConfirmReceipt.setEnabled(false);
+        InventoryBatch batch;
+        try {
+            batch = bank.confirmReceipt(account, pickup);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Inventory Staff", JOptionPane.ERROR_MESSAGE);
+            goBack();
+            return;
+        }
+
+        // [Junyao] Show the new batch ID so staff can find the food in inventory.
+        String record = pickup.getListing().getName() + " (" + batch.getId() + ")";
+        String pounds = batch.getReceivedLbs().stripTrailingZeros().toPlainString();
+        JOptionPane.showMessageDialog(this,
+                record + "\nReceipt confirmed. " + pounds
+                + " lb added to inventory.\nOpen Inventory batches to see the new batch.",
+                "Inventory Staff", JOptionPane.INFORMATION_MESSAGE);
+        goBack();
+        if (onReceipt != null) {
+            onReceipt.accept(record + ": Receipt confirmed. " + pounds + " lb added.");
+        }
+    }
+
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -59,6 +174,11 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
 
         btnBack.setText("Back");
         btnBack.setEnabled(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
 
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Pickup Request Details");
@@ -187,12 +307,12 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblCreated))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtPickupId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtFood, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDonor, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDispatch, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtReceiptConfirmed, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtCreated, 42, 76, Short.MAX_VALUE))
+                    .addComponent(txtPickupId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtFood, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDonor, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDispatch, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtReceiptConfirmed, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtCreated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblListingId)
@@ -203,12 +323,12 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblUpdated))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtListingId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtQuantity, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDriver, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtTripStatus, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDelivered, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtUpdated, 42, 76, Short.MAX_VALUE)))
+                    .addComponent(txtListingId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtQuantity, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDriver, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtTripStatus, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDelivered, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtUpdated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
             .addComponent(lblPickupAddress)
             .addComponent(scrPickupAddress, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(lblFailureReason)
@@ -254,8 +374,7 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(txtCreated, 26, 26, 26)
                     .addComponent(lblUpdated)
                     .addComponent(txtUpdated, 26, 26, 26))
-                .addGap(5, 5, 5)
-                .addGap(5, 5, 5)
+                .addGap(10, 10, 10)
                 .addComponent(lblPickupAddress)
                 .addGap(4, 4, 4)
                 .addComponent(scrPickupAddress, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -274,6 +393,11 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
 
         btnConfirmReceipt.setText("Confirm receipt");
         btnConfirmReceipt.setEnabled(false);
+        btnConfirmReceipt.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnConfirmReceiptActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlInventoryActionsLayout = new javax.swing.GroupLayout(pnlInventoryActions);
         pnlInventoryActions.setLayout(pnlInventoryActionsLayout);
@@ -286,8 +410,7 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
         pnlInventoryActionsLayout.setVerticalGroup(
             pnlInventoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlInventoryActionsLayout.createSequentialGroup()
-                .addGroup(pnlInventoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
-                    .addComponent(btnConfirmReceipt, 30, 30, 30))
+                .addComponent(btnConfirmReceipt, 30, 30, 30)
                 .addGap(0, 0, Short.MAX_VALUE))
         );
 
@@ -314,6 +437,18 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
 
         add(pnlFooter, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        goBack();
+        
+    }//GEN-LAST:event_btnBackActionPerformed
+
+    private void btnConfirmReceiptActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfirmReceiptActionPerformed
+        // TODO add your handling code here:
+        confirmReceipt();
+        
+    }//GEN-LAST:event_btnConfirmReceiptActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;

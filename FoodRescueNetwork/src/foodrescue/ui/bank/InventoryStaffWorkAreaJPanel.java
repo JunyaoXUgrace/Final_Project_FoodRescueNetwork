@@ -12,63 +12,184 @@ import foodrescue.service.FoodBankService;
 import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import java.awt.CardLayout;
+import java.awt.Font;
+import java.awt.font.TextAttribute;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import javax.swing.JOptionPane;
-import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-// [Junyao Xu] Food Intake receives deliveries, reserves stock, and records discarded food.
-public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
-        implements ListSelectionListener {
+public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSelectionListener {
 
+    private final EcoSystem system;
     private final UserAccount account;
-    private FoodBankService service;
-    private SafetyService safety;
-
-    private List<PickupRequest> pickups = new ArrayList<>();
-    private List<InventoryBatch> batches = new ArrayList<>();
-    private List<DistributionRequest> requests = new ArrayList<>();
+    private final FoodBankService bank;
+    private final SafetyService safety;
+    private final Tab<PickupRequest> deliveries;
+    private final Tab<InventoryBatch> batches;
+    private final Tab<DistributionRequest> requests;
+    private final Tab<WasteRecord> waste;
+    private final Map<String, Tab<?>> tabs;
+    private String page = "deliveries";
+    private JPanel details;
+    private boolean updating;
 
     public InventoryStaffWorkAreaJPanel() {
         this(null, null);
     }
 
     public InventoryStaffWorkAreaJPanel(EcoSystem system, UserAccount account) {
+        this.system = system;
         this.account = account;
-
-        if (system != null && account != null) {
-            service = new FoodBankService(system);
-            safety = new SafetyService(system);
-        }
-
+        bank = system == null || account == null ? null : new FoodBankService(system);
+        safety = bank == null ? null : new SafetyService(system);
         initComponents();
 
-        configureTable(tblDeliveries);
-        configureTable(tblBatches);
-        configureTable(tblRequests);
-        configureTable(tblWaste);
+        // [Junyao] Show the food from the batch linked to each request.
+        tblRequests.setModel(new DefaultTableModel(new String[]{"Request ID", "Program", "Batch ID", "Food",
+            "Requested (lb)", "Available (lb)", "Status", "Decision note", "Updated"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
 
-        tblDeliveries.getSelectionModel().addListSelectionListener(this);
-        tblBatches.getSelectionModel().addListSelectionListener(this);
-        tblRequests.getSelectionModel().addListSelectionListener(this);
-
+        deliveries = new Tab<>("deliveries", tblDeliveries, txtDeliveriesSearch, cmbDeliveriesSort,
+                lblDeliveriesShowing, btnDeliveries, btnDeliveriesDetails);
+        batches = new Tab<>("inventory batches", tblBatches, txtBatchesSearch, cmbBatchesSort,
+                lblBatchesShowing, btnBatches, btnBatchesDetails, cmbBatchesSafety, cmbBatchesExpiration);
+        requests = new Tab<>("distribution requests", tblRequests, txtRequestsSearch, cmbRequestsSort,
+                lblRequestsShowing, btnRequests, btnRequestsDetails, cmbRequestsStatus);
+        waste = new Tab<>("waste records", tblWaste, txtWasteSearch, cmbWasteSort,
+                lblWasteShowing, btnWaste, btnWasteDetails);
+        tabs = Map.of("deliveries", deliveries, "batches", batches, "requests", requests, "waste", waste);
         showCard("deliveries");
     }
 
-    // [Junyao Xu] Sort pounds and dates by value and show times in Boston local time.
+    // [Junyao] Each tab keeps its own search, filters, and rows.
+    private final class Tab<T> {
+
+        final String noun;
+        final JTable table;
+        final JTextField input;
+        final JComboBox<?> sort;
+        final JComboBox<?>[] filters;
+        final JLabel count;
+        final JButton nav, view;
+        final Font normalFont;
+        List<T> all = List.of(), rows = List.of();
+        String query = "";
+
+        Tab(String noun, JTable table, JTextField input, JComboBox<?> sort, JLabel count,
+                JButton nav, JButton view, JComboBox<?>... filters) {
+            this.noun = noun;
+            this.table = table;
+            this.input = input;
+            this.sort = sort;
+            this.count = count;
+            this.nav = nav;
+            this.view = view;
+            this.filters = filters;
+            normalFont = nav.getFont();
+
+            configureTable(table);
+            input.addActionListener(e -> search());
+            sort.addActionListener(e -> {
+                if (!updating) {
+                    table.getRowSorter().setSortKeys(List.of());
+                    render();
+                }
+            });
+            for (JComboBox<?> box : filters) {
+                box.addActionListener(e -> render());
+            }
+        }
+
+        void search() {
+            query = input.getText().trim().toLowerCase(Locale.ROOT);
+            render();
+        }
+
+        void clear() {
+            updating = true;
+            try {
+                input.setText("");
+                sort.setSelectedIndex(0);
+                for (JComboBox<?> box : filters) {
+                    box.setSelectedIndex(0);
+                }
+                table.getRowSorter().setSortKeys(List.of());
+            } finally {
+                updating = false;
+            }
+            search();
+        }
+
+        boolean matches(String... fields) {
+            if (query.isEmpty()) {
+                return true;
+            }
+            for (String field : fields) {
+                if (field != null && field.toLowerCase(Locale.ROOT).contains(query)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        T selected() {
+            // [Junyao] A table header click can change which record is on the first row.
+            int viewRow = table.getSelectedRow();
+            if (viewRow < 0) {
+                return null;
+            }
+            int row = table.convertRowIndexToModel(viewRow);
+            return row >= 0 && row < rows.size() ? rows.get(row) : null;
+        }
+
+        void fill(Predicate<T> keep, Function<T, Instant> date, Function<T, Object[]> cells) {
+            T previous = selected();
+            Comparator<Instant> order = sort.getSelectedIndex() == 0
+                    ? Comparator.reverseOrder() : Comparator.naturalOrder();
+            rows = all.stream().filter(keep)
+                    .sorted(Comparator.comparing(date, Comparator.nullsLast(order))).toList();
+
+            DefaultTableModel model = (DefaultTableModel) table.getModel();
+            table.clearSelection();
+            table.getSelectionModel().setAnchorSelectionIndex(-1);
+            table.getSelectionModel().setLeadSelectionIndex(-1);
+            model.setRowCount(0);
+            for (T record : rows) {
+                model.addRow(cells.apply(record));
+            }
+
+            int index = previous == null ? -1 : rows.indexOf(previous);
+            if (index >= 0) {
+                int visible = table.convertRowIndexToView(index);
+                if (visible >= 0) {
+                    table.setRowSelectionInterval(visible, visible);
+                }
+            }
+            count.setText(all.isEmpty() && this == waste ? "No waste records."
+                    : "Showing " + rows.size() + " of " + all.size() + " " + noun);
+        }
+    }
+
     private void configureTable(JTable table) {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getSelectionModel().addListSelectionListener(this);
         TableRowSorter<?> sorter = (TableRowSorter<?>) table.getRowSorter();
 
-        DefaultTableCellRenderer timeDisplay = new DefaultTableCellRenderer() {
+        DefaultTableCellRenderer time = new DefaultTableCellRenderer() {
             @Override
             protected void setValue(Object value) {
                 setText(value == null ? "" : BostonTime.formatQueueTime((Instant) value));
@@ -77,226 +198,266 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         for (int i = 0; i < table.getColumnCount(); i++) {
             String title = table.getColumnName(i);
-
             if (title.endsWith("(lb)")) {
                 sorter.setComparator(i, Comparator.naturalOrder());
-            } else if (title.equals("Delivered") || title.equals("Expires")
-                    || title.equals("Updated") || title.equals("Recorded")) {
+            }
+            if (List.of("Delivered", "Expires", "Updated", "Recorded").contains(title)) {
                 sorter.setComparator(i, Comparator.naturalOrder());
-                table.getColumnModel().getColumn(i).setCellRenderer(timeDisplay);
+                table.getColumnModel().getColumn(i).setCellRenderer(time);
             }
         }
     }
 
-    private void showCard(String name) {
-        CardLayout layout = (CardLayout) pnlCards.getLayout();
-        layout.show(pnlCards, name);
-        refreshPage();
+    private static String sourceId(InventoryBatch b) {
+        return b.getSourcePickup() == null ? "N/A" : b.getSourcePickup().getId();
     }
 
-    private DefaultTableModel clearTable(JTable table) {
-        table.clearSelection();
-        table.getSelectionModel().setAnchorSelectionIndex(-1);
-        table.getSelectionModel().setLeadSelectionIndex(-1);
-
-        DefaultTableModel model = (DefaultTableModel) table.getModel();
-        model.setRowCount(0);
-        return model;
+    private boolean blocked(InventoryBatch b) {
+        return b.isBlocked() || safety.isCategoryProhibited(
+                account.getEnterprise().getNetwork(), b.getListing().getCategory());
     }
 
-    private void refreshPage() {
-        DefaultTableModel deliveryRows = clearTable(tblDeliveries);
-        DefaultTableModel batchRows = clearTable(tblBatches);
-        DefaultTableModel requestRows = clearTable(tblRequests);
-        DefaultTableModel wasteRows = clearTable(tblWaste);
+    private static boolean accepts(JComboBox<?> filter, String value) {
+        return filter.getSelectedIndex() <= 0 || value.equals(filter.getSelectedItem());
+    }
 
-        if (service == null) {
-            lblStatus.setText("Sign in as Inventory Staff to view records.");
-            updateButtons();
+    private void render() {
+        if (updating) {
             return;
         }
-
+        updating = true;
         try {
-            pickups = service.getReceivablePickups(account);
-            batches = service.getInventoryBatches(account);
-            requests = service.getDistributionRequests(account);
-            List<WasteRecord> waste = service.getWasteRecords(account);
             Instant now = Instant.now();
 
-            for (PickupRequest pickup : pickups) {
-                FoodListing food = pickup.getListing();
-                deliveryRows.addRow(new Object[]{
-                    pickup.getId(), food.getName(), food.getDonor().getName(),
-                    food.getQuantityLbs(), pickup.getDeliveredAt(), food.getExpiresAt()
-                });
-            }
+            deliveries.fill(p -> deliveries.matches(p.getId(), p.getListing().getId(), p.getListing().getName(),
+                    p.getListing().getDonor().getName()), PickupRequest::getDeliveredAt, p -> {
+                FoodListing f = p.getListing();
+                return new Object[]{p.getId(), f.getName(), f.getDonor().getName(), f.getQuantityLbs(),
+                    p.getDeliveredAt(), f.getExpiresAt()};
+            });
 
-            for (InventoryBatch batch : batches) {
-                batchRows.addRow(new Object[]{
-                    batch.getId(), batch.getListing().getName(),
-                    batch.getReceivedLbs(), batch.getRemainingLbs(), batch.getReservedLbs(),
-                    batch.getAvailableLbs(), batch.getExpiresAt(), safetyLabel(batch, now),
-                    batch.getSourcePickup().getId()
-                });
-            }
+            batches.fill(b -> batches.matches(b.getId(), b.getListing().getName(), sourceId(b))
+                    && accepts(cmbBatchesSafety, blocked(b) ? "Blocked" : "Clear")
+                    && accepts(cmbBatchesExpiration, b.getListing().isExpiredAt(now) ? "Expired" : "Not expired"),
+                    b -> b.getSourcePickup() == null ? null : b.getSourcePickup().getUpdatedAt(), b -> {
+                        String state = blocked(b) ? "Blocked" : "Clear";
+                        if (b.getListing().isExpiredAt(now)) {
+                            state = blocked(b) ? "Expired / Blocked" : "Expired";
+                        }
+                        return new Object[]{b.getId(), b.getListing().getName(), b.getReceivedLbs(), b.getRemainingLbs(),
+                            b.getReservedLbs(), b.getAvailableLbs(), b.getExpiresAt(), state, sourceId(b)};
+                    });
 
-            for (DistributionRequest request : requests) {
-                InventoryBatch batch = request.getBatch();
-                requestRows.addRow(new Object[]{
-                    request.getId(), request.getProgramName(), batch.getId(),
-                    request.getQuantityLbs(), batch.getAvailableLbs(),
-                    request.getStatus().toString(), request.getDecisionNote(), request.getUpdatedAt()
-                });
-            }
+            requests.fill(r -> requests.matches(r.getId(), r.getBatch().getId(), r.getBatch().getListing().getName(),
+                    r.getProgramName()) && accepts(cmbRequestsStatus, r.getStatus().toString()),
+                    DistributionRequest::getUpdatedAt, r -> new Object[]{r.getId(), r.getProgramName(),
+                        r.getBatch().getId(), r.getBatch().getListing().getName(), r.getQuantityLbs(),
+                        r.getBatch().getAvailableLbs(), r.getStatus().toString(), r.getDecisionNote(), r.getUpdatedAt()});
 
-            for (WasteRecord record : waste) {
-                InventoryBatch batch = record.getBatch();
-                wasteRows.addRow(new Object[]{
-                    record.getId(), batch.getId(), batch.getListing().getName(),
-                    record.getQuantityLbs(), record.getReason(), record.getRecordedAt()
-                });
-            }
-
-            lblStatus.setText("Awaiting receipt: " + pickups.size() + "    Batches: " + batches.size()
-                    + "    Requests: " + requests.size() + "    Waste records: " + waste.size());
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            clearTable(tblDeliveries);
-            clearTable(tblBatches);
-            clearTable(tblRequests);
-            clearTable(tblWaste);
-            lblStatus.setText("Could not load inventory: " + ex.getMessage());
+            waste.fill(w -> waste.matches(w.getId(), w.getBatch().getId(), w.getBatch().getListing().getName(),
+                    w.getReason()), WasteRecord::getRecordedAt, w -> new Object[]{w.getId(), w.getBatch().getId(),
+                w.getBatch().getListing().getName(), w.getQuantityLbs(), w.getReason(), w.getRecordedAt()});
+        } finally {
+            updating = false;
         }
-
         updateButtons();
     }
 
-    private String safetyLabel(InventoryBatch batch, Instant now) {
-        FoodListing food = batch.getListing();
-        boolean held = food.isBlocked()
-                || safety.isCategoryProhibited(account.getEnterprise().getNetwork(), food.getCategory());
-
-        if (food.isExpiredAt(now)) {
-            return held ? "Expired / Blocked" : "Expired";
+    private void refreshPage() {
+        if (details != null) {
+            showCard(page);
+            return;
         }
-        return held ? "Blocked" : "Clear";
+        if (bank == null) {
+            render();
+            lblStatus.setText("Sign in as Inventory Staff to view records.");
+            return;
+        }
+        String message = "";
+        try {
+            deliveries.all = bank.getReceivablePickups(account);
+            batches.all = bank.getInventoryBatches(account);
+            requests.all = bank.getDistributionRequests(account);
+            waste.all = bank.getWasteRecords(account);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            deliveries.all = List.of();
+            batches.all = List.of();
+            requests.all = List.of();
+            waste.all = List.of();
+            message = ex.getMessage();
+        }
+        render();
+        status(message);
     }
 
-    // [Junyao Xu] Match the selected row to the original record after the user sorts a table.
-    private int selectedRow(JTable table) {
-        int row = table.getSelectedRow();
-        return row < 0 ? -1 : table.convertRowIndexToModel(row);
+    private void status(String message) {
+        String totals = "Awaiting receipt: " + deliveries.all.size() + "    Batches: " + batches.all.size()
+                + "    Requests: " + requests.all.size() + "    Waste records: " + waste.all.size();
+        String safe = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        lblStatus.setText(message.isEmpty() ? totals : "<html>" + safe + "<br>" + totals + "</html>");
+        lblStatus.setToolTipText(message.isEmpty() ? totals : message + " | " + totals);
     }
 
     @Override
     public void valueChanged(ListSelectionEvent event) {
-        if (!event.getValueIsAdjusting()) {
+        if (!updating && !event.getValueIsAdjusting()) {
             updateButtons();
         }
     }
 
     private void updateButtons() {
-        btnConfirm.setEnabled(selectedRow(tblDeliveries) >= 0);
-
-        int row = selectedRow(tblBatches);
-        boolean canDiscard = false;
-
-        if (row >= 0) {
-            InventoryBatch batch = batches.get(row);
-            canDiscard = batch.getListing().isExpiredAt(Instant.now())
-                    && batch.getRemainingLbs().signum() > 0
-                    && batch.getReservedLbs().signum() == 0
-                    && batch.getWasteRecord() == null;
-        }
-        btnRecordWaste.setEnabled(canDiscard);
-
-        row = selectedRow(tblRequests);
-        boolean canApprove = false;
-        boolean canReject = false;
-
-        if (row >= 0) {
-            DistributionRequest request = requests.get(row);
-            InventoryBatch batch = request.getBatch();
-            boolean pending = request.getStatus() == RequestStatus.PENDING;
-
-            canReject = pending || request.getStatus() == RequestStatus.APPROVED;
-            canApprove = pending
-                    && request.getQuantityLbs().compareTo(batch.getAvailableLbs()) <= 0
-                    && safety.isUsable(account.getEnterprise().getNetwork(), batch.getListing(), Instant.now());
+        for (Tab<?> tab : tabs.values()) {
+            tab.view.setEnabled(tab.selected() != null);
         }
 
-        btnApprove.setEnabled(canApprove);
-        btnReject.setEnabled(canReject);
+        PickupRequest p = deliveries.selected();
+        btnConfirm.setEnabled(p != null && !p.isReceiptConfirmed()
+                && safety.isUsable(account.getEnterprise().getNetwork(), p.getListing(), Instant.now()));
+
+        InventoryBatch b = batches.selected();
+        btnRecordWaste.setEnabled(b != null && b.getListing().isExpiredAt(Instant.now())
+                && b.getRemainingLbs().signum() > 0 && b.getReservedLbs().signum() == 0
+                && b.getWasteRecord() == null);
+
+        DistributionRequest r = requests.selected();
+        boolean pending = r != null && r.getStatus() == RequestStatus.PENDING;
+        btnApprove.setEnabled(pending && r.getQuantityLbs().compareTo(r.getBatch().getAvailableLbs()) <= 0
+                && safety.isUsable(account.getEnterprise().getNetwork(), r.getBatch().getListing(), Instant.now()));
+        btnReject.setEnabled(pending || (r != null && r.getStatus() == RequestStatus.APPROVED));
     }
 
-    private void confirmReceipt() {
-        int row = selectedRow(tblDeliveries);
-        if (row < 0) {
+    private void showCard(String name) {
+        page = name;
+        if (details != null) {
+            pnlCards.remove(details);
+            details = null;
+        }
+        pnlMenu.setVisible(true);
+        lblStatus.setVisible(true);
+        ((CardLayout) pnlCards.getLayout()).show(pnlCards, page);
+
+        for (Tab<?> tab : tabs.values()) {
+            boolean active = tab == tabs.get(page);
+            tab.nav.setSelected(active);
+            tab.nav.setFont(active ? tab.normalFont.deriveFont(Map.of(TextAttribute.UNDERLINE,
+                    TextAttribute.UNDERLINE_ON, TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD)) : tab.normalFont);
+        }
+        refreshPage();
+        revalidate();
+        repaint();
+    }
+
+    private void openDetails() {
+        if (tabs.get(page).selected() == null) {
             return;
         }
 
-        PickupRequest pickup = pickups.get(row);
+        // [Junyao] Back brings staff to the same tab with their search still there.
+        Runnable back = () -> showCard(page);
         try {
-            InventoryBatch batch = service.confirmReceipt(account, pickup);
-            showResult("Receipt confirmed. Created batch " + batch.getId() + ".", false);
+            details = switch (page) {
+                case "deliveries" ->
+                    new PickupRequestDetailsJPanel(
+                    system, account, deliveries.selected(), back, this::status);
+                case "batches" ->
+                    new InventoryBatchDetailsJPanel(
+                    system, account, batches.selected(), back, this::status);
+                case "requests" ->
+                    new DistributionRequestDetailsJPanel(
+                    system, account, requests.selected(), back, this::status);
+                case "waste" ->
+                    new WasteRecordDetailsJPanel(system, account, waste.selected(), back);
+                default ->
+                    throw new IllegalStateException("Unknown inventory page.");
+            };
+            pnlCards.add(details, "details");
+            pnlMenu.setVisible(false);
+            lblStatus.setVisible(false);
+            ((CardLayout) pnlCards.getLayout()).show(pnlCards, "details");
+            revalidate();
+            repaint();
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            showResult(ex.getMessage(), true);
+            report("Could not open details: " + ex.getMessage(), true);
+        }
+    }
+
+    private void report(String message, boolean error) {
+        refreshPage();
+        status(message);
+        JOptionPane.showMessageDialog(this, message, "Inventory Staff",
+                error ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void confirmReceipt() {
+        PickupRequest p = deliveries.selected();
+        if (p == null || !btnConfirm.isEnabled()) {
+            return;
+        }
+
+        try {
+            InventoryBatch b = bank.confirmReceipt(account, p);
+            report(b.getListing().getName() + " (" + b.getId() + "): Receipt confirmed. "
+                    + b.getReceivedLbs() + " lb added. See Inventory batches.", false);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            report(ex.getMessage(), true);
         }
     }
 
     private void decideRequest(boolean approve) {
-        int row = selectedRow(tblRequests);
-        if (row < 0) {
+        DistributionRequest r = requests.selected();
+        if (r == null || !(approve ? btnApprove : btnReject).isEnabled()) {
             return;
         }
 
-        DistributionRequest request = requests.get(row);
-        String action = approve ? "Approve" : "Reject";
-        String note = JOptionPane.showInputDialog(this, action + " " + request.getId()
-                + " for " + request.getProgramName() + "? Enter a decision note:");
-
+        String record = r.getBatch().getListing().getName() + " (" + r.getId() + ")";
+        boolean release = !approve && r.getStatus() == RequestStatus.APPROVED;
+        String prompt = record + "\nProgram: " + r.getProgramName() + "\nRequested quantity: "
+                + r.getQuantityLbs() + " lb."
+                + (release ? "\nRejecting releases " + r.getQuantityLbs() + " lb of reserved inventory." : "")
+                + "\nEnter a decision note:";
+        String note = JOptionPane.showInputDialog(this, prompt,
+                approve ? "Approve Distribution Request" : "Reject Distribution Request",
+                JOptionPane.QUESTION_MESSAGE);
         if (note == null) {
             return;
         }
 
         try {
             if (approve) {
-                service.reserve(account, request, note);
-                showResult("Request approved. Stock has been reserved.", false);
+                bank.reserve(account, r, note.trim());
             } else {
-                service.release(account, request, note);
-                showResult("Request rejected. Any reserved stock has been released.", false);
+                bank.release(account, r, note.trim());
             }
+
+            String result = approve ? "Approved. " + r.getQuantityLbs() + " lb reserved for " + r.getProgramName()
+                    + ". Awaiting confirmation from Distribution Staff." : "Rejected."
+                    + (release ? " " + r.getQuantityLbs() + " lb released." : "");
+            report(record + ": " + result, false);
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            showResult(ex.getMessage(), true);
+            report(ex.getMessage(), true);
         }
     }
 
     private void recordWaste() {
-        int row = selectedRow(tblBatches);
-        if (row < 0) {
+        InventoryBatch b = batches.selected();
+        if (b == null || !btnRecordWaste.isEnabled()) {
             return;
         }
 
-        InventoryBatch batch = batches.get(row);
-        String reason = JOptionPane.showInputDialog(this, "Record all " + batch.getRemainingLbs()
-                + " lb from expired batch " + batch.getId() + " as discarded? Enter the reason:");
-
+        String reason = JOptionPane.showInputDialog(this, b.getListing().getName() + " (" + b.getId()
+                + ")\nRecord all " + b.getRemainingLbs() + " lb of expired food as waste?\nEnter the reason:",
+                "Record Expired Waste", JOptionPane.QUESTION_MESSAGE);
         if (reason == null) {
             return;
         }
 
         try {
-            WasteRecord record = service.recordWaste(account, batch, reason);
-            showResult("Recorded " + record.getQuantityLbs() + " lb as waste.", false);
+            WasteRecord w = bank.recordWaste(account, b, reason.trim());
+            report(b.getListing().getName() + " (" + w.getId() + "): " + w.getQuantityLbs()
+                    + " lb recorded as waste. See Waste history.", false);
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            showResult(ex.getMessage(), true);
+            report(ex.getMessage(), true);
         }
-    }
-
-    private void showResult(String message, boolean error) {
-        refreshPage();
-        int type = error ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE;
-        JOptionPane.showMessageDialog(this, message, "Inventory Staff", type);
     }
 
     @SuppressWarnings("unchecked")
@@ -455,6 +616,11 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         btnDeliveriesDetails.setText("View details");
         btnDeliveriesDetails.setEnabled(false);
+        btnDeliveriesDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeliveriesDetailsActionPerformed(evt);
+            }
+        });
 
         lblDeliveriesShowing.setToolTipText("Filtered record count");
 
@@ -508,17 +674,27 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         txtDeliveriesSearch.setToolTipText("Search by food name, pickup ID, listing ID, or donor.");
 
-        lblDeliveriesSearch.setText("Search:");
         lblDeliveriesSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblDeliveriesSearch.setLabelFor(txtDeliveriesSearch);
+        lblDeliveriesSearch.setText("Search:");
 
         btnDeliveriesSearch.setText("Search");
+        btnDeliveriesSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeliveriesSearchActionPerformed(evt);
+            }
+        });
 
         btnDeliveriesClear.setText("Clear");
+        btnDeliveriesClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeliveriesClearActionPerformed(evt);
+            }
+        });
 
-        lblDeliveriesSort.setText("Sort by:");
         lblDeliveriesSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblDeliveriesSort.setLabelFor(cmbDeliveriesSort);
+        lblDeliveriesSort.setText("Sort by:");
 
         cmbDeliveriesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Latest delivered first", "Earliest delivered first" }));
 
@@ -574,6 +750,11 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         btnBatchesDetails.setText("View details");
         btnBatchesDetails.setEnabled(false);
+        btnBatchesDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBatchesDetailsActionPerformed(evt);
+            }
+        });
 
         lblBatchesShowing.setToolTipText("Filtered record count");
 
@@ -633,29 +814,39 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         txtBatchesSearch.setToolTipText("Search by food name, batch ID, or pickup ID.");
 
-        lblBatchesSearch.setText("Search:");
         lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblBatchesSearch.setLabelFor(txtBatchesSearch);
+        lblBatchesSearch.setText("Search:");
 
         btnBatchesSearch.setText("Search");
+        btnBatchesSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBatchesSearchActionPerformed(evt);
+            }
+        });
 
         btnBatchesClear.setText("Clear");
+        btnBatchesClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBatchesClearActionPerformed(evt);
+            }
+        });
 
-        lblBatchesSafety.setText("Safety:");
         lblBatchesSafety.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblBatchesSafety.setLabelFor(cmbBatchesSafety);
+        lblBatchesSafety.setText("Safety:");
 
         cmbBatchesSafety.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Clear", "Blocked" }));
 
-        lblBatchesExpiration.setText("Expiration:");
         lblBatchesExpiration.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblBatchesExpiration.setLabelFor(cmbBatchesExpiration);
+        lblBatchesExpiration.setText("Expiration:");
 
         cmbBatchesExpiration.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Not expired", "Expired" }));
 
-        lblBatchesSort.setText("Sort by:");
         lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblBatchesSort.setLabelFor(cmbBatchesSort);
+        lblBatchesSort.setText("Sort by:");
 
         cmbBatchesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
 
@@ -760,6 +951,11 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         btnRequestsDetails.setText("View details");
         btnRequestsDetails.setEnabled(false);
+        btnRequestsDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestsDetailsActionPerformed(evt);
+            }
+        });
 
         lblRequestsShowing.setToolTipText("Filtered record count");
 
@@ -795,23 +991,33 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         txtRequestsSearch.setToolTipText("Search by food name, request ID, batch ID, or program.");
 
-        lblRequestsSearch.setText("Search:");
         lblRequestsSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblRequestsSearch.setLabelFor(txtRequestsSearch);
+        lblRequestsSearch.setText("Search:");
 
         btnRequestsSearch.setText("Search");
+        btnRequestsSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestsSearchActionPerformed(evt);
+            }
+        });
 
         btnRequestsClear.setText("Clear");
+        btnRequestsClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestsClearActionPerformed(evt);
+            }
+        });
 
-        lblRequestsStatus.setText("Status:");
         lblRequestsStatus.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblRequestsStatus.setLabelFor(cmbRequestsStatus);
+        lblRequestsStatus.setText("Status:");
 
         cmbRequestsStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Pending", "Approved", "Rejected", "Completed" }));
 
-        lblRequestsSort.setText("Sort by:");
         lblRequestsSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblRequestsSort.setLabelFor(cmbRequestsSort);
+        lblRequestsSort.setText("Sort by:");
 
         cmbRequestsSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Recently updated", "Least recently updated" }));
 
@@ -889,17 +1095,27 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         txtWasteSearch.setToolTipText("Search by food name, waste ID, batch ID, or reason.");
 
-        lblWasteSearch.setText("Search:");
         lblWasteSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblWasteSearch.setLabelFor(txtWasteSearch);
+        lblWasteSearch.setText("Search:");
 
         btnWasteSearch.setText("Search");
+        btnWasteSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnWasteSearchActionPerformed(evt);
+            }
+        });
 
         btnWasteClear.setText("Clear");
+        btnWasteClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnWasteClearActionPerformed(evt);
+            }
+        });
 
-        lblWasteSort.setText("Sort by:");
         lblWasteSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         lblWasteSort.setLabelFor(cmbWasteSort);
+        lblWasteSort.setText("Sort by:");
 
         cmbWasteSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
 
@@ -943,6 +1159,11 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
 
         btnWasteDetails.setText("View details");
         btnWasteDetails.setEnabled(false);
+        btnWasteDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnWasteDetailsActionPerformed(evt);
+            }
+        });
 
         lblWasteShowing.setToolTipText("Filtered record count");
 
@@ -1030,6 +1251,78 @@ public final class InventoryStaffWorkAreaJPanel extends javax.swing.JPanel
         refreshPage();
         
     }//GEN-LAST:event_formComponentShown
+
+    private void btnDeliveriesSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeliveriesSearchActionPerformed
+        // TODO add your handling code here:
+        deliveries.search();
+        
+    }//GEN-LAST:event_btnDeliveriesSearchActionPerformed
+
+    private void btnDeliveriesClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeliveriesClearActionPerformed
+        // TODO add your handling code here:
+        deliveries.clear();
+        
+    }//GEN-LAST:event_btnDeliveriesClearActionPerformed
+
+    private void btnDeliveriesDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeliveriesDetailsActionPerformed
+        // TODO add your handling code here:
+        openDetails();
+        
+    }//GEN-LAST:event_btnDeliveriesDetailsActionPerformed
+
+    private void btnBatchesSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesSearchActionPerformed
+        // TODO add your handling code here:
+        batches.search();
+        
+    }//GEN-LAST:event_btnBatchesSearchActionPerformed
+
+    private void btnBatchesClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesClearActionPerformed
+        // TODO add your handling code here:
+        batches.clear();
+        
+    }//GEN-LAST:event_btnBatchesClearActionPerformed
+
+    private void btnBatchesDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesDetailsActionPerformed
+        // TODO add your handling code here:
+        openDetails();
+        
+    }//GEN-LAST:event_btnBatchesDetailsActionPerformed
+
+    private void btnRequestsSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestsSearchActionPerformed
+        // TODO add your handling code here:
+        requests.search();
+        
+    }//GEN-LAST:event_btnRequestsSearchActionPerformed
+
+    private void btnRequestsClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestsClearActionPerformed
+        // TODO add your handling code here:
+        requests.clear();
+        
+    }//GEN-LAST:event_btnRequestsClearActionPerformed
+
+    private void btnRequestsDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestsDetailsActionPerformed
+        // TODO add your handling code here:
+        openDetails();
+        
+    }//GEN-LAST:event_btnRequestsDetailsActionPerformed
+
+    private void btnWasteSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnWasteSearchActionPerformed
+        // TODO add your handling code here:
+        waste.search();
+        
+    }//GEN-LAST:event_btnWasteSearchActionPerformed
+
+    private void btnWasteClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnWasteClearActionPerformed
+        // TODO add your handling code here:
+        waste.clear();
+        
+    }//GEN-LAST:event_btnWasteClearActionPerformed
+
+    private void btnWasteDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnWasteDetailsActionPerformed
+        // TODO add your handling code here:
+        openDetails();
+        
+    }//GEN-LAST:event_btnWasteDetailsActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

@@ -61,6 +61,9 @@
             <Property name="text" type="java.lang.String" value="Back"/>
             <Property name="enabled" type="boolean" value="false"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnBackActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="lblTitle">
           <Properties>
@@ -107,12 +110,12 @@
                       </Group>
                       <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtPickupId" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtFood" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtDonor" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtDispatch" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtReceiptConfirmed" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtCreated" min="42" pref="76" max="32767" attributes="0"/>
+                          <Component id="txtPickupId" min="42" max="32767" attributes="0"/>
+                          <Component id="txtFood" min="42" max="32767" attributes="0"/>
+                          <Component id="txtDonor" min="42" max="32767" attributes="0"/>
+                          <Component id="txtDispatch" min="42" max="32767" attributes="0"/>
+                          <Component id="txtReceiptConfirmed" min="42" max="32767" attributes="0"/>
+                          <Component id="txtCreated" min="42" max="32767" attributes="0"/>
                       </Group>
                       <EmptySpace min="18" pref="18" max="18" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
@@ -125,12 +128,12 @@
                       </Group>
                       <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtListingId" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtQuantity" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtDriver" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtTripStatus" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtDelivered" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtUpdated" min="42" pref="76" max="32767" attributes="0"/>
+                          <Component id="txtListingId" min="42" max="32767" attributes="0"/>
+                          <Component id="txtQuantity" min="42" max="32767" attributes="0"/>
+                          <Component id="txtDriver" min="42" max="32767" attributes="0"/>
+                          <Component id="txtTripStatus" min="42" max="32767" attributes="0"/>
+                          <Component id="txtDelivered" min="42" max="32767" attributes="0"/>
+                          <Component id="txtUpdated" min="42" max="32767" attributes="0"/>
                       </Group>
                   </Group>
                   <Component id="lblPickupAddress" min="-2" max="-2" attributes="0"/>
@@ -185,8 +188,7 @@
                           <Component id="lblUpdated" min="-2" max="-2" attributes="0"/>
                           <Component id="txtUpdated" min="26" pref="26" max="26" attributes="0"/>
                       </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                      <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
                       <Component id="lblPickupAddress" min="-2" max="-2" attributes="0"/>
                       <EmptySpace min="4" pref="4" max="4" attributes="0"/>
                       <Component id="scrPickupAddress" min="-2" max="-2" attributes="0"/>
@@ -468,9 +470,7 @@
                 <DimensionLayout dim="1">
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Group type="102" attributes="0">
-                          <Group type="103" groupAlignment="2" attributes="0">
-                              <Component id="btnConfirmReceipt" min="30" pref="30" max="30" attributes="0"/>
-                          </Group>
+                          <Component id="btnConfirmReceipt" min="30" pref="30" max="30" attributes="0"/>
                           <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
                       </Group>
                   </Group>
@@ -482,6 +482,9 @@
                     <Property name="text" type="java.lang.String" value="Confirm receipt"/>
                     <Property name="enabled" type="boolean" value="false"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnConfirmReceiptActionPerformed"/>
+                  </Events>
                 </Component>
               </SubComponents>
             </Container>

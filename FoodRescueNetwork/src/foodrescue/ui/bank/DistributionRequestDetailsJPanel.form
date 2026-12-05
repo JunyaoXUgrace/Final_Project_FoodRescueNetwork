@@ -61,6 +61,9 @@
             <Property name="text" type="java.lang.String" value="Back"/>
             <Property name="enabled" type="boolean" value="false"/>
           </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnBackActionPerformed"/>
+          </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="lblTitle">
           <Properties>
@@ -105,10 +108,10 @@
                       </Group>
                       <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtRequestId" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtFood" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtRequested" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtUpdated" min="42" pref="76" max="32767" attributes="0"/>
+                          <Component id="txtRequestId" min="42" max="32767" attributes="0"/>
+                          <Component id="txtFood" min="42" max="32767" attributes="0"/>
+                          <Component id="txtRequested" min="42" max="32767" attributes="0"/>
+                          <Component id="txtUpdated" min="42" max="32767" attributes="0"/>
                       </Group>
                       <EmptySpace min="18" pref="18" max="18" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
@@ -118,9 +121,9 @@
                       </Group>
                       <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                       <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtBatchId" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtStatus" min="42" pref="76" max="32767" attributes="0"/>
-                          <Component id="txtCreated" min="42" pref="76" max="32767" attributes="0"/>
+                          <Component id="txtBatchId" min="42" max="32767" attributes="0"/>
+                          <Component id="txtStatus" min="42" max="32767" attributes="0"/>
+                          <Component id="txtCreated" min="42" max="32767" attributes="0"/>
                       </Group>
                   </Group>
                   <Component id="lblProgram" min="-2" max="-2" attributes="0"/>
@@ -159,8 +162,7 @@
                           <Component id="lblUpdated" min="-2" max="-2" attributes="0"/>
                           <Component id="txtUpdated" min="26" pref="26" max="26" attributes="0"/>
                       </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                      <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
                       <Component id="lblProgram" min="-2" max="-2" attributes="0"/>
                       <EmptySpace min="4" pref="4" max="4" attributes="0"/>
                       <Component id="scrProgram" min="-2" max="-2" attributes="0"/>
@@ -375,8 +377,8 @@
                           </Group>
                           <EmptySpace min="8" pref="8" max="8" attributes="0"/>
                           <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="txtCurrentAvailable" min="50" pref="170" max="32767" attributes="0"/>
-                              <Component id="scrNewDecisionNote" min="50" pref="170" max="32767" attributes="0"/>
+                              <Component id="txtCurrentAvailable" min="50" max="32767" attributes="0"/>
+                              <Component id="scrNewDecisionNote" min="50" max="32767" attributes="0"/>
                           </Group>
                       </Group>
                       <Group type="102" attributes="0">
@@ -452,12 +454,18 @@
                     <Property name="text" type="java.lang.String" value="Approve"/>
                     <Property name="enabled" type="boolean" value="false"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnApproveActionPerformed"/>
+                  </Events>
                 </Component>
                 <Component class="javax.swing.JButton" name="btnReject">
                   <Properties>
                     <Property name="text" type="java.lang.String" value="Reject / Release"/>
                     <Property name="enabled" type="boolean" value="false"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnRejectActionPerformed"/>
+                  </Events>
                 </Component>
               </SubComponents>
             </Container>
@@ -472,13 +480,9 @@
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
                       <Group type="102" attributes="0">
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="lblSafety" min="-2" max="-2" attributes="0"/>
-                          </Group>
+                          <Component id="lblSafety" min="-2" max="-2" attributes="0"/>
                           <EmptySpace min="8" pref="8" max="8" attributes="0"/>
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="txtSafety" min="50" pref="170" max="32767" attributes="0"/>
-                          </Group>
+                          <Component id="txtSafety" min="50" pref="170" max="32767" attributes="0"/>
                       </Group>
                       <Group type="102" attributes="0">
                           <Component id="btnConfirmDistribution" min="-2" max="-2" attributes="0"/>
@@ -494,9 +498,7 @@
                               <Component id="txtSafety" min="28" pref="28" max="28" attributes="0"/>
                           </Group>
                           <EmptySpace min="7" pref="7" max="7" attributes="0"/>
-                          <Group type="103" groupAlignment="2" attributes="0">
-                              <Component id="btnConfirmDistribution" min="30" pref="30" max="30" attributes="0"/>
-                          </Group>
+                          <Component id="btnConfirmDistribution" min="30" pref="30" max="30" attributes="0"/>
                           <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
                       </Group>
                   </Group>
@@ -521,6 +523,9 @@
                     <Property name="text" type="java.lang.String" value="Confirm distribution"/>
                     <Property name="enabled" type="boolean" value="false"/>
                   </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnConfirmDistributionActionPerformed"/>
+                  </Events>
                 </Component>
               </SubComponents>
             </Container>
