@@ -1,7 +1,14 @@
 package foodrescue.ui.health;
 
+import foodrescue.model.CityHealthDepartmentEnterprise;
 import foodrescue.model.EcoSystem;
+import foodrescue.model.Enterprise;
+import foodrescue.model.FoodDonorEnterprise;
 import foodrescue.model.UserAccount;
+import foodrescue.model.domain.FoodListing;
+import foodrescue.model.work.SafetyAlert;
+import foodrescue.model.work.WorkRequest;
+import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
@@ -13,6 +20,94 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         this.system = system;
         this.account = account;
         initComponents();
+        populateAlerts();
+        populateCategories();
+    }
+
+    private void populateAlerts() {
+        DefaultTableModel model = (DefaultTableModel) tblAlerts.getModel();
+        model.setRowCount(0);
+        for (WorkRequest request : account.getOrganization().getWorkQueue().getInboxFor(account)) {
+            if (request instanceof SafetyAlert) {
+                SafetyAlert alert = (SafetyAlert) request;
+                Object row[] = new Object[7];
+                row[0] = alert;
+                row[1] = alert.getListing().getId();
+                row[2] = alert.getListing().getName();
+                row[3] = alert.getListing().getDonor().getName();
+                row[4] = alert.getReason();
+                row[5] = alert.getStatus();
+                if (alert.getOutcome() == null) {
+                    row[6] = "-";
+                } else {
+                    row[6] = alert.getOutcome();
+                }
+                model.addRow(row);
+            }
+        }
+    }
+
+    private void populateCategories() {
+        DefaultTableModel model = (DefaultTableModel) tblCategories.getModel();
+        model.setRowCount(0);
+        CityHealthDepartmentEnterprise health = (CityHealthDepartmentEnterprise) account.getEnterprise();
+        for (String category : health.getSafetyPolicy().getProhibitedCategories()) {
+            Object row[] = new Object[2];
+            row[0] = category;
+            row[1] = countListings(category);
+            model.addRow(row);
+        }
+    }
+
+    private int countListings(String category) {
+        int count = 0;
+        for (Enterprise enterprise : account.getEnterprise().getNetwork().getEnterprises()) {
+            if (enterprise instanceof FoodDonorEnterprise) {
+                FoodDonorEnterprise donorEnterprise = (FoodDonorEnterprise) enterprise;
+                for (FoodListing listing : donorEnterprise.getListings()) {
+                    if (listing.getCategory().equalsIgnoreCase(category)) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    private void clearAlertDetails() {
+        lblAlertValue.setText("-");
+        lblAlertListingValue.setText("-");
+        txtResolution.setText("");
+    }
+
+    private void clearCategoryDetails() {
+        lblSelectedCategoryValue.setText("-");
+        txtCategory.setText("");
+    }
+
+    private void displaySelectedAlert() {
+        int selectedRow = tblAlerts.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        SafetyAlert selected = (SafetyAlert) tblAlerts.getModel().getValueAt(selectedRow, 0);
+        lblAlertValue.setText(selected.getId() + " - " + selected.getReason());
+        lblAlertListingValue.setText(selected.getListing().getId() + " - " + selected.getListing().getName());
+        if (selected.getResolution() == null) {
+            txtResolution.setText("");
+        } else {
+            txtResolution.setText(selected.getResolution());
+        }
+    }
+
+    private void displaySelectedCategory() {
+        int selectedRow = tblCategories.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        String selected = (String) tblCategories.getModel().getValueAt(selectedRow, 0);
+        lblSelectedCategoryValue.setText(selected);
+        txtCategory.setText(selected);
     }
 
     @SuppressWarnings("unchecked")
@@ -295,23 +390,26 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
-        // TODO add your handling code here:
+        populateAlerts();
+        populateCategories();
+        clearAlertDetails();
+        clearCategoryDetails();
     }//GEN-LAST:event_btnRefreshActionPerformed
 
     private void tblAlertsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblAlertsMouseClicked
-        // TODO add your handling code here:
+        displaySelectedAlert();
     }//GEN-LAST:event_tblAlertsMouseClicked
 
     private void tblAlertsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tblAlertsKeyReleased
-        // TODO add your handling code here:
+        displaySelectedAlert();
     }//GEN-LAST:event_tblAlertsKeyReleased
 
     private void tblCategoriesMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblCategoriesMouseClicked
-        // TODO add your handling code here:
+        displaySelectedCategory();
     }//GEN-LAST:event_tblCategoriesMouseClicked
 
     private void tblCategoriesKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tblCategoriesKeyReleased
-        // TODO add your handling code here:
+        displaySelectedCategory();
     }//GEN-LAST:event_tblCategoriesKeyReleased
 
     private void btnRejectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRejectActionPerformed
