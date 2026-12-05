@@ -17,6 +17,16 @@ import foodrescue.model.VolunteerLogisticsEnterprise;
 import foodrescue.model.CityHealthDepartmentEnterprise;
 import foodrescue.model.organization.*;
 import javax.swing.JOptionPane;
+import foodrescue.model.UserProfile;
+import javax.swing.JComboBox;
+import javax.swing.JTextField;
+import javax.swing.JPasswordField;
+import javax.swing.JPanel;
+import javax.swing.JLabel;
+import java.awt.GridLayout;
+import java.util.Arrays;
+import javax.swing.JCheckBox;
+
 
 // Primary Owner: Eda Imer.
 // Development TODO: Add the CRUD screens for organizations and user accounts within the signed-in enterprise.
@@ -185,6 +195,20 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
 
         return displayedOrganizations.get(modelRow);
     }
+    
+    // Retrieve the selected account using its model row index.
+    private UserAccount getSelectedAccount() {
+        int row = tblUserAccounts.getSelectedRow();
+
+        if (row == -1) {
+            throw new IllegalArgumentException(
+                    "Please select a user account first.");
+        }
+
+        int modelRow = tblUserAccounts.convertRowIndexToModel(row);
+
+        return displayedAccounts.get(modelRow);
+    }
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -282,12 +306,32 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         jScrollPane2.setViewportView(tblUserAccounts);
 
         btnAddUser.setText("Add User");
+        btnAddUser.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAddUserActionPerformed(evt);
+            }
+        });
 
         btnEditUser.setText("Edit User");
+        btnEditUser.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEditUserActionPerformed(evt);
+            }
+        });
 
         btnResetPassword.setText("Reset Password");
+        btnResetPassword.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnResetPasswordActionPerformed(evt);
+            }
+        });
 
         btnDeleteUser.setText("Delete User");
+        btnDeleteUser.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeleteUserActionPerformed(evt);
+            }
+        });
 
         btnManageProfile.setText("Manage Profile");
         btnManageProfile.addActionListener(new java.awt.event.ActionListener() {
@@ -551,6 +595,304 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                     JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btnDeleteOrganizationActionPerformed
+
+    private void btnAddUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddUserActionPerformed
+        // TODO add your handling code here:
+        // Ensure an organization exists before creating an account.
+        if (displayedOrganizations.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Create an organization before adding a user.");
+            return;
+        }
+
+        // Display organizations belonging to the current enterprise.
+        JComboBox<String> cmbOrganization = new JComboBox<>();
+
+        for (Organization org : displayedOrganizations) {
+            cmbOrganization.addItem(org.getName());
+        }
+
+        JComboBox<RoleType> cmbRole = new JComboBox<>();
+
+        // Update available roles whenever the selected organization changes.
+        Runnable updateRoles = () -> {
+            cmbRole.removeAllItems();
+
+            int index = cmbOrganization.getSelectedIndex();
+
+            if (index >= 0) {
+                Organization org = displayedOrganizations.get(index);
+
+                for (RoleType role : org.getSupportedRoles()) {
+                    cmbRole.addItem(role);
+                }
+            }
+        };
+
+        cmbOrganization.addActionListener(e -> updateRoles.run());
+        updateRoles.run();
+
+        // Create fields for the new account.
+        JTextField txtUsername = new JTextField();
+        JTextField txtName = new JTextField();
+        JTextField txtEmail = new JTextField();
+        JTextField txtPhone = new JTextField();
+        JPasswordField txtPassword = new JPasswordField();
+
+        JPanel panel = new JPanel(new GridLayout(0, 2, 8, 8));
+
+        panel.add(new JLabel("Organization:"));
+        panel.add(cmbOrganization);
+
+        panel.add(new JLabel("Role:"));
+        panel.add(cmbRole);
+
+        panel.add(new JLabel("Username:"));
+        panel.add(txtUsername);
+
+        panel.add(new JLabel("Full Name:"));
+        panel.add(txtName);
+
+        panel.add(new JLabel("Email:"));
+        panel.add(txtEmail);
+
+        panel.add(new JLabel("Phone:"));
+        panel.add(txtPhone);
+
+        panel.add(new JLabel("Password:"));
+        panel.add(txtPassword);
+
+        int result = JOptionPane.showConfirmDialog(
+                this,
+                panel,
+                "Add User Account",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+
+        char[] password = txtPassword.getPassword();
+
+        try {
+            if (result != JOptionPane.OK_OPTION) {
+                return;
+            }
+
+            Organization org = displayedOrganizations.get(
+                    cmbOrganization.getSelectedIndex());
+
+            RoleType role = (RoleType) cmbRole.getSelectedItem();
+
+            // Validate profile information using the shared model.
+            UserProfile profile = new UserProfile(
+                    txtName.getText(),
+                    txtEmail.getText(),
+                    txtPhone.getText());
+
+            // Create the account through the permission-checked service.
+            AdministrationService service = new AdministrationService(system);
+
+            service.createAccount(
+                    account,
+                    txtUsername.getText().trim(),
+                    password,
+                    profile,
+                    role,
+                    org);
+
+            populateUserAccounts();
+
+            JOptionPane.showMessageDialog(this,
+                    "User account created successfully.");
+
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Cannot Create User",
+                    JOptionPane.ERROR_MESSAGE);
+
+        } finally {
+            // Clear temporary password data for security.
+            Arrays.fill(password, '\0');
+            txtPassword.setText("");
+        }
+    }//GEN-LAST:event_btnAddUserActionPerformed
+
+    private void btnEditUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditUserActionPerformed
+        // TODO add your handling code here:
+        try {
+            UserAccount target = getSelectedAccount();
+            UserProfile currentProfile = target.getProfile();
+
+            // Display existing profile information for editing.
+            JTextField txtName = new JTextField(currentProfile.getName());
+            JTextField txtEmail = new JTextField(currentProfile.getEmail());
+            JTextField txtPhone = new JTextField(currentProfile.getPhone());
+
+            JCheckBox chkActive = new JCheckBox("Active", target.isActive());
+
+            JPanel panel = new JPanel(new GridLayout(0, 2, 8, 8));
+
+            // Account identity and organization remain unchanged.
+            panel.add(new JLabel("Username:"));
+            panel.add(new JLabel(target.getUsername()));
+
+            panel.add(new JLabel("Organization:"));
+            panel.add(new JLabel(target.getOrganization().getName()));
+
+            panel.add(new JLabel("Full Name:"));
+            panel.add(txtName);
+
+            panel.add(new JLabel("Email:"));
+            panel.add(txtEmail);
+
+            panel.add(new JLabel("Phone:"));
+            panel.add(txtPhone);
+
+            panel.add(new JLabel("Account Status:"));
+            panel.add(chkActive);
+
+            int result = JOptionPane.showConfirmDialog(
+                    this,
+                    panel,
+                    "Edit User Account",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if (result != JOptionPane.OK_OPTION) {
+                return;
+            }
+
+            // Validate the updated profile before saving any changes.
+            UserProfile updatedProfile = new UserProfile(
+                    txtName.getText(),
+                    txtEmail.getText(),
+                    txtPhone.getText());
+
+            AdministrationService service = new AdministrationService(system);
+
+            service.updateAccount(
+                    account,
+                    target,
+                    updatedProfile,
+                    chkActive.isSelected());
+
+            populateUserAccounts();
+
+            JOptionPane.showMessageDialog(this,
+                    "User account updated successfully.");
+
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Cannot Update User",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnEditUserActionPerformed
+
+    private void btnResetPasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetPasswordActionPerformed
+        // TODO add your handling code here:
+        try {
+            UserAccount target = getSelectedAccount();
+
+            // Request and confirm the new password.
+            JPasswordField txtPassword = new JPasswordField(20);
+            JPasswordField txtConfirmPassword = new JPasswordField(20);
+
+            JPanel panel = new JPanel(new GridLayout(0, 2, 8, 8));
+
+            panel.add(new JLabel("Username:"));
+            panel.add(new JLabel(target.getUsername()));
+
+            panel.add(new JLabel("New Password:"));
+            panel.add(txtPassword);
+
+            panel.add(new JLabel("Confirm Password:"));
+            panel.add(txtConfirmPassword);
+
+            int result = JOptionPane.showConfirmDialog(
+                    this,
+                    panel,
+                    "Reset Password",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+
+            char[] password = txtPassword.getPassword();
+            char[] confirmation = txtConfirmPassword.getPassword();
+
+            try {
+                if (result != JOptionPane.OK_OPTION) {
+                    return;
+                }
+
+                // Ensure both password entries match.
+                if (password.length == 0) {
+                    throw new IllegalArgumentException(
+                            "New password is required.");
+                }
+
+                if (!Arrays.equals(password, confirmation)) {
+                    throw new IllegalArgumentException(
+                            "Passwords do not match.");
+                }
+
+                // Reset the credential through the authorized service.
+                AdministrationService service = new AdministrationService(system);
+                service.resetPassword(account, target, password);
+
+                JOptionPane.showMessageDialog(this,
+                        "Password reset successfully.");
+
+            } finally {
+                // Clear temporary password data for security.
+                Arrays.fill(password, '\0');
+                Arrays.fill(confirmation, '\0');
+
+                txtPassword.setText("");
+                txtConfirmPassword.setText("");
+            }
+
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Cannot Reset Password",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnResetPasswordActionPerformed
+
+    private void btnDeleteUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteUserActionPerformed
+        // TODO add your handling code here:
+        try {
+            UserAccount target = getSelectedAccount();
+
+            // Confirm account deletion before modifying the system.
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "Are you sure you want to delete "
+                            + target.getDisplayName()
+                            + " (" + target.getUsername() + ")?",
+                    "Delete User Account",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            // Delete the account through the permission-checked service.
+            AdministrationService service = new AdministrationService(system);
+            service.deleteAccount(account, target);
+
+            populateUserAccounts();
+
+            JOptionPane.showMessageDialog(this,
+                    "User account deleted successfully.");
+
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Cannot Delete User",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }//GEN-LAST:event_btnDeleteUserActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
