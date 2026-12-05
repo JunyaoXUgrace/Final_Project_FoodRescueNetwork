@@ -7,6 +7,7 @@ import foodrescue.model.FoodDonorEnterprise;
 import foodrescue.model.Network;
 import foodrescue.model.domain.FoodListing;
 import foodrescue.model.domain.ModelValues;
+import foodrescue.model.domain.SafetyPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import foodrescue.model.RoleType;
@@ -158,6 +159,45 @@ public final class SafetyService {
         }
     }
 
+    public void addProhibitedCategory(UserAccount officer, String category) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            String name = ModelValues.text(category, "Category");
+            SafetyPolicy policy = policyFor(officer);
+            if (policy.isProhibited(name)) {
+                throw new IllegalStateException("This category is already on the prohibited list.");
+            }
+            policy.prohibit(name);
+        }
+    }
+
+    public void updateProhibitedCategory(UserAccount officer, String oldCategory, String newCategory) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            SafetyPolicy policy = policyFor(officer);
+            if (oldCategory == null || !policy.isProhibited(oldCategory)) {
+                throw new IllegalArgumentException("Choose a category from the prohibited list.");
+            }
+            String name = ModelValues.text(newCategory, "Category");
+            if (!name.equalsIgnoreCase(oldCategory.trim()) && policy.isProhibited(name)) {
+                throw new IllegalStateException("This category is already on the prohibited list.");
+            }
+            policy.allow(oldCategory);
+            policy.prohibit(name);
+        }
+    }
+
+    public void removeProhibitedCategory(UserAccount officer, String category) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            SafetyPolicy policy = policyFor(officer);
+            if (category == null || !policy.isProhibited(category)) {
+                throw new IllegalArgumentException("Choose a category from the prohibited list.");
+            }
+            policy.allow(category);
+        }
+    }
+
     private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
         InspectionRequest latest = null;
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
@@ -205,5 +245,12 @@ public final class SafetyService {
             }
         }
         return false;
+    }
+
+    private SafetyPolicy policyFor(UserAccount officer) {
+        if (!(officer.getEnterprise() instanceof CityHealthDepartmentEnterprise health)) {
+            throw new IllegalStateException("Only the City Health Department keeps a prohibited-food list.");
+        }
+        return health.getSafetyPolicy();
     }
 }
