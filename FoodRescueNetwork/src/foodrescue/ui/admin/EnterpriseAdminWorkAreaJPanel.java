@@ -2,12 +2,21 @@ package foodrescue.ui.admin;
 
 import foodrescue.model.EcoSystem;
 import foodrescue.model.UserAccount;
+import foodrescue.model.Organization;
+import foodrescue.model.RoleType;
+import foodrescue.service.AdministrationService;
+import javax.swing.table.DefaultTableModel;
+import java.util.ArrayList;
+import java.util.List;
+import foodrescue.model.RoleType;
 
 // Primary Owner: Eda Imer.
 // Development TODO: Add the CRUD screens for organizations and user accounts within the signed-in enterprise.
 public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
     private final UserAccount account;
+    private final List<Organization> displayedOrganizations = new ArrayList<>();
+    private final List<UserAccount> displayedAccounts = new ArrayList<>();
 
     public EnterpriseAdminWorkAreaJPanel() {
         this(null, null);
@@ -17,27 +26,301 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         this.system = system;
         this.account = account;
         initComponents();
+        populateEnterpriseInformation();
+        populateOrganizations();
+        populateUserAccounts();
     }
 
+    // Display the signed-in administrator's enterprise and network.
+    private void populateEnterpriseInformation() {
+        if (account == null || account.getEnterprise() == null) {
+            return;
+        }
+
+        lblEnterpriseName.setText(account.getEnterprise().getName());
+        lblNetworkName.setText(account.getEnterprise().getNetwork().getName());
+    }
+    
+    // Display operational organizations within the administrator's enterprise.
+    private void populateOrganizations() {
+        displayedOrganizations.clear();
+
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Organization", "Roles"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        if (system != null && account != null) {
+            AdministrationService service = new AdministrationService(system);
+
+            displayedOrganizations.addAll(
+                    service.visibleOrganizations(account, account.getEnterprise()));
+
+            for (Organization org : displayedOrganizations) {
+                model.addRow(new Object[]{
+                    org.getId(),
+                    org.getName(),
+                    org.getSupportedRoles().toString()
+                });
+            }
+        }
+
+        tblOrganizations.setModel(model);
+    }
+    
+    // Display operational user accounts within the administrator's enterprise.
+    private void populateUserAccounts() {
+        displayedAccounts.clear();
+
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Username", "Name", "Organization", "Role", "Active"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        if (system != null && account != null) {
+            AdministrationService service = new AdministrationService(system);
+
+            for (UserAccount user : service.visibleAccounts(account)) {
+                // Enterprise admins manage operational users, not other admins.
+                if (user.getRole().getType() == RoleType.ENTERPRISE_ADMIN) {
+                    continue;
+                }
+
+                displayedAccounts.add(user);
+
+                model.addRow(new Object[]{
+                    user.getUsername(),
+                    user.getDisplayName(),
+                    user.getOrganization().getName(),
+                    user.getRole().getType(),
+                    user.isActive() ? "Yes" : "No"
+                });
+            }
+        }
+
+        tblUserAccounts.setModel(model);
+    }
+    
     @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc=" Generated Code ">//GEN-BEGIN:initComponents
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
+
+        lblTitle = new javax.swing.JLabel();
+        lblEnterpriseTitle = new javax.swing.JLabel();
+        lblNetworkTitle = new javax.swing.JLabel();
+        lblEnterpriseName = new javax.swing.JLabel();
+        lblNetworkName = new javax.swing.JLabel();
+        lblManageOrganizations = new javax.swing.JLabel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblOrganizations = new javax.swing.JTable();
+        btnRefresh = new javax.swing.JButton();
+        btnAddOrganization = new javax.swing.JButton();
+        btnRenameOrganization = new javax.swing.JButton();
+        btnDeleteOrganization = new javax.swing.JButton();
+        lblManageUserAccounts = new javax.swing.JLabel();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblUserAccounts = new javax.swing.JTable();
+        btnAddUser = new javax.swing.JButton();
+        btnEditUser = new javax.swing.JButton();
+        btnResetPassword = new javax.swing.JButton();
+        btnDeleteUser = new javax.swing.JButton();
+        btnManageProfile = new javax.swing.JButton();
+
+        setBackground(new java.awt.Color(252, 232, 238));
+
+        lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
+        lblTitle.setText("Enterprise Administration");
+
+        lblEnterpriseTitle.setText("Enterprise:");
+
+        lblNetworkTitle.setText("Network:");
+
+        lblEnterpriseName.setText("-");
+
+        lblNetworkName.setText("-");
+
+        lblManageOrganizations.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblManageOrganizations.setText("Manage Organizations");
+
+        tblOrganizations.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null},
+                {null, null, null},
+                {null, null, null},
+                {null, null, null}
+            },
+            new String [] {
+                "ID", "Organization", "Roles"
+            }
+        ));
+        jScrollPane1.setViewportView(tblOrganizations);
+
+        btnRefresh.setText("Refresh");
+
+        btnAddOrganization.setText("Add Organization");
+
+        btnRenameOrganization.setText("Rename");
+
+        btnDeleteOrganization.setText("Delete");
+
+        lblManageUserAccounts.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblManageUserAccounts.setText("Manage User Accounts");
+
+        tblUserAccounts.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Username", "Name", "Organization", "Role", "Active"
+            }
+        ));
+        jScrollPane2.setViewportView(tblUserAccounts);
+
+        btnAddUser.setText("Add User");
+
+        btnEditUser.setText("Edit User");
+
+        btnResetPassword.setText("Reset Password");
+
+        btnDeleteUser.setText("Delete User");
+
+        btnManageProfile.setText("Manage Profile");
+        btnManageProfile.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnManageProfileActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(50, 50, 50)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(lblEnterpriseTitle)
+                                .addGap(18, 18, 18)
+                                .addComponent(lblEnterpriseName, javax.swing.GroupLayout.PREFERRED_SIZE, 148, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(lblNetworkTitle)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(lblNetworkName, javax.swing.GroupLayout.PREFERRED_SIZE, 106, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 123, Short.MAX_VALUE)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(btnManageProfile)
+                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                                .addComponent(btnRefresh)
+                                .addGap(20, 20, 20))))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(26, 26, 26)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblManageOrganizations)
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 548, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(lblManageUserAccounts)
+                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 551, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 58, Short.MAX_VALUE)))
+                .addGap(0, 0, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(122, 122, 122)
+                        .addComponent(btnAddOrganization)
+                        .addGap(26, 26, 26)
+                        .addComponent(btnRenameOrganization)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnDeleteOrganization))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(107, 107, 107)
+                        .addComponent(btnAddUser)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnEditUser)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(btnResetPassword)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(btnDeleteUser))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(201, 201, 201)
+                        .addComponent(lblTitle)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addGap(19, 19, 19)
+                .addComponent(lblTitle)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnRefresh, javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblEnterpriseTitle)
+                        .addComponent(lblEnterpriseName)))
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(lblNetworkTitle)
+                            .addComponent(lblNetworkName)))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(18, 18, 18)
+                        .addComponent(btnManageProfile)))
+                .addGap(24, 24, 24)
+                .addComponent(lblManageOrganizations)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 151, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnAddOrganization)
+                    .addComponent(btnRenameOrganization)
+                    .addComponent(btnDeleteOrganization))
+                .addGap(27, 27, 27)
+                .addComponent(lblManageUserAccounts)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 189, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnAddUser)
+                    .addComponent(btnEditUser)
+                    .addComponent(btnResetPassword)
+                    .addComponent(btnDeleteUser))
+                .addContainerGap(63, Short.MAX_VALUE))
         );
-    }
-    // </editor-fold>//GEN-END:initComponents
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnManageProfileActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnAddOrganization;
+    private javax.swing.JButton btnAddUser;
+    private javax.swing.JButton btnDeleteOrganization;
+    private javax.swing.JButton btnDeleteUser;
+    private javax.swing.JButton btnEditUser;
+    private javax.swing.JButton btnManageProfile;
+    private javax.swing.JButton btnRefresh;
+    private javax.swing.JButton btnRenameOrganization;
+    private javax.swing.JButton btnResetPassword;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JLabel lblEnterpriseName;
+    private javax.swing.JLabel lblEnterpriseTitle;
+    private javax.swing.JLabel lblManageOrganizations;
+    private javax.swing.JLabel lblManageUserAccounts;
+    private javax.swing.JLabel lblNetworkName;
+    private javax.swing.JLabel lblNetworkTitle;
+    private javax.swing.JLabel lblTitle;
+    private javax.swing.JTable tblOrganizations;
+    private javax.swing.JTable tblUserAccounts;
     // End of variables declaration//GEN-END:variables
 
 }
