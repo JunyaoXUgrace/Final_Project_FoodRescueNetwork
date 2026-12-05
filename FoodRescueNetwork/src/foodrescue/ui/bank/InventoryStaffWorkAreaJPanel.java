@@ -463,6 +463,7 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
+        java.awt.GridBagConstraints gridBagConstraints;
 
         pnlMenu = new javax.swing.JPanel();
         btnDeliveries = new javax.swing.JButton();
@@ -480,6 +481,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         scrDeliveries = new javax.swing.JScrollPane();
         tblDeliveries = new javax.swing.JTable();
         pnlDeliveriesFilters = new javax.swing.JPanel();
+        javax.swing.JScrollPane scrDeliveriesFilterLayout = new javax.swing.JScrollPane();
+        javax.swing.JPanel pnlDeliveriesFilterGrid = new javax.swing.JPanel();
         txtDeliveriesSearch = new javax.swing.JTextField();
         lblDeliveriesSearch = new javax.swing.JLabel();
         btnDeliveriesSearch = new javax.swing.JButton();
@@ -494,6 +497,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         scrBatches = new javax.swing.JScrollPane();
         tblBatches = new javax.swing.JTable();
         pnlBatchesFilters = new javax.swing.JPanel();
+        javax.swing.JScrollPane scrBatchesFilterLayout = new javax.swing.JScrollPane();
+        javax.swing.JPanel pnlBatchesFilterGrid = new javax.swing.JPanel();
         txtBatchesSearch = new javax.swing.JTextField();
         lblBatchesSearch = new javax.swing.JLabel();
         btnBatchesSearch = new javax.swing.JButton();
@@ -514,6 +519,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         btnRequestsDetails = new javax.swing.JButton();
         lblRequestsShowing = new javax.swing.JLabel();
         pnlRequestsFilters = new javax.swing.JPanel();
+        javax.swing.JScrollPane scrRequestsFilterLayout = new javax.swing.JScrollPane();
+        javax.swing.JPanel pnlRequestsFilterGrid = new javax.swing.JPanel();
         txtRequestsSearch = new javax.swing.JTextField();
         lblRequestsSearch = new javax.swing.JLabel();
         btnRequestsSearch = new javax.swing.JButton();
@@ -526,6 +533,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         scrWaste = new javax.swing.JScrollPane();
         tblWaste = new javax.swing.JTable();
         pnlWasteFilters = new javax.swing.JPanel();
+        javax.swing.JScrollPane scrWasteFilterLayout = new javax.swing.JScrollPane();
+        javax.swing.JPanel pnlWasteFilterGrid = new javax.swing.JPanel();
         txtWasteSearch = new javax.swing.JTextField();
         lblWasteSearch = new javax.swing.JLabel();
         btnWasteSearch = new javax.swing.JButton();
@@ -672,67 +681,91 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlDeliveries.add(scrDeliveries, java.awt.BorderLayout.CENTER);
 
-        txtDeliveriesSearch.setToolTipText("Search by food name, pickup ID, listing ID, or donor.");
+        pnlDeliveriesFilters.setLayout(new java.awt.BorderLayout());
 
-        lblDeliveriesSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        scrDeliveriesFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrDeliveriesFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        pnlDeliveriesFilterGrid.setLayout(new java.awt.GridBagLayout());
+
+        txtDeliveriesSearch.setToolTipText("Search by food name, pickup ID, listing ID, or donor.");
+        txtDeliveriesSearch.setMinimumSize(new java.awt.Dimension(280, 30));
+        txtDeliveriesSearch.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlDeliveriesFilterGrid.add(txtDeliveriesSearch, gridBagConstraints);
+
+        lblDeliveriesSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDeliveriesSearch.setLabelFor(txtDeliveriesSearch);
         lblDeliveriesSearch.setText("Search:");
+        lblDeliveriesSearch.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblDeliveriesSearch.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlDeliveriesFilterGrid.add(lblDeliveriesSearch, gridBagConstraints);
 
         btnDeliveriesSearch.setText("Search");
+        btnDeliveriesSearch.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnDeliveriesSearch.setPreferredSize(new java.awt.Dimension(85, 30));
         btnDeliveriesSearch.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnDeliveriesSearchActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlDeliveriesFilterGrid.add(btnDeliveriesSearch, gridBagConstraints);
 
         btnDeliveriesClear.setText("Clear");
+        btnDeliveriesClear.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnDeliveriesClear.setPreferredSize(new java.awt.Dimension(85, 30));
         btnDeliveriesClear.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnDeliveriesClearActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlDeliveriesFilterGrid.add(btnDeliveriesClear, gridBagConstraints);
 
-        lblDeliveriesSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblDeliveriesSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDeliveriesSort.setLabelFor(cmbDeliveriesSort);
         lblDeliveriesSort.setText("Sort by:");
+        lblDeliveriesSort.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblDeliveriesSort.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
+        pnlDeliveriesFilterGrid.add(lblDeliveriesSort, gridBagConstraints);
 
         cmbDeliveriesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Latest delivered first", "Earliest delivered first" }));
+        cmbDeliveriesSort.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbDeliveriesSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        pnlDeliveriesFilterGrid.add(cmbDeliveriesSort, gridBagConstraints);
 
-        javax.swing.GroupLayout pnlDeliveriesFiltersLayout = new javax.swing.GroupLayout(pnlDeliveriesFilters);
-        pnlDeliveriesFilters.setLayout(pnlDeliveriesFiltersLayout);
-        pnlDeliveriesFiltersLayout.setHorizontalGroup(
-            pnlDeliveriesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlDeliveriesFiltersLayout.createSequentialGroup()
-                .addGroup(pnlDeliveriesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(pnlDeliveriesFiltersLayout.createSequentialGroup()
-                        .addComponent(lblDeliveriesSearch, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(txtDeliveriesSearch, 64, 260, 260)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnDeliveriesSearch, 85, 85, 85)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnDeliveriesClear, 85, 85, 85))
-                    .addGroup(pnlDeliveriesFiltersLayout.createSequentialGroup()
-                        .addComponent(lblDeliveriesSort, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbDeliveriesSort, 217, 217, 217)))
-                .addGap(0, 315, Short.MAX_VALUE))
-        );
-        pnlDeliveriesFiltersLayout.setVerticalGroup(
-            pnlDeliveriesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlDeliveriesFiltersLayout.createSequentialGroup()
-                .addGap(3, 3, 3)
-                .addGroup(pnlDeliveriesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblDeliveriesSearch, 30, 30, 30)
-                    .addComponent(txtDeliveriesSearch, 30, 30, 30)
-                    .addComponent(btnDeliveriesSearch, 30, 30, 30)
-                    .addComponent(btnDeliveriesClear, 30, 30, 30))
-                .addGap(6, 6, 6)
-                .addGroup(pnlDeliveriesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblDeliveriesSort, 30, 30, 30)
-                    .addComponent(cmbDeliveriesSort, 30, 30, 30))
-                .addGap(12, 12, 12))
-        );
+        scrDeliveriesFilterLayout.setViewportView(pnlDeliveriesFilterGrid);
+
+        pnlDeliveriesFilters.add(scrDeliveriesFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlDeliveries.add(pnlDeliveriesFilters, java.awt.BorderLayout.PAGE_START);
 
@@ -812,93 +845,135 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlBatches.add(scrBatches, java.awt.BorderLayout.CENTER);
 
-        txtBatchesSearch.setToolTipText("Search by food name, batch ID, or pickup ID.");
+        pnlBatchesFilters.setLayout(new java.awt.BorderLayout());
 
-        lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        scrBatchesFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrBatchesFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        pnlBatchesFilterGrid.setLayout(new java.awt.GridBagLayout());
+
+        txtBatchesSearch.setToolTipText("Search by food name, batch ID, or pickup ID.");
+        txtBatchesSearch.setMinimumSize(new java.awt.Dimension(280, 30));
+        txtBatchesSearch.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(txtBatchesSearch, gridBagConstraints);
+
+        lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSearch.setLabelFor(txtBatchesSearch);
         lblBatchesSearch.setText("Search:");
+        lblBatchesSearch.setMinimumSize(new java.awt.Dimension(65, 30));
+        lblBatchesSearch.setPreferredSize(new java.awt.Dimension(65, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlBatchesFilterGrid.add(lblBatchesSearch, gridBagConstraints);
 
         btnBatchesSearch.setText("Search");
+        btnBatchesSearch.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnBatchesSearch.setPreferredSize(new java.awt.Dimension(85, 30));
         btnBatchesSearch.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBatchesSearchActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(btnBatchesSearch, gridBagConstraints);
 
         btnBatchesClear.setText("Clear");
+        btnBatchesClear.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnBatchesClear.setPreferredSize(new java.awt.Dimension(85, 30));
         btnBatchesClear.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBatchesClearActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(btnBatchesClear, gridBagConstraints);
 
-        lblBatchesSafety.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblBatchesSafety.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSafety.setLabelFor(cmbBatchesSafety);
         lblBatchesSafety.setText("Safety:");
+        lblBatchesSafety.setMinimumSize(new java.awt.Dimension(65, 30));
+        lblBatchesSafety.setPreferredSize(new java.awt.Dimension(65, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlBatchesFilterGrid.add(lblBatchesSafety, gridBagConstraints);
 
         cmbBatchesSafety.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Clear", "Blocked" }));
+        cmbBatchesSafety.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbBatchesSafety.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(cmbBatchesSafety, gridBagConstraints);
 
-        lblBatchesExpiration.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblBatchesExpiration.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesExpiration.setLabelFor(cmbBatchesExpiration);
         lblBatchesExpiration.setText("Expiration:");
+        lblBatchesExpiration.setMinimumSize(new java.awt.Dimension(65, 30));
+        lblBatchesExpiration.setPreferredSize(new java.awt.Dimension(65, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 3;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
+        pnlBatchesFilterGrid.add(lblBatchesExpiration, gridBagConstraints);
 
         cmbBatchesExpiration.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Not expired", "Expired" }));
+        cmbBatchesExpiration.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbBatchesExpiration.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 3;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        pnlBatchesFilterGrid.add(cmbBatchesExpiration, gridBagConstraints);
 
-        lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSort.setLabelFor(cmbBatchesSort);
         lblBatchesSort.setText("Sort by:");
+        lblBatchesSort.setMinimumSize(new java.awt.Dimension(65, 30));
+        lblBatchesSort.setPreferredSize(new java.awt.Dimension(65, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlBatchesFilterGrid.add(lblBatchesSort, gridBagConstraints);
 
         cmbBatchesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
+        cmbBatchesSort.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbBatchesSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(cmbBatchesSort, gridBagConstraints);
 
-        javax.swing.GroupLayout pnlBatchesFiltersLayout = new javax.swing.GroupLayout(pnlBatchesFilters);
-        pnlBatchesFilters.setLayout(pnlBatchesFiltersLayout);
-        pnlBatchesFiltersLayout.setHorizontalGroup(
-            pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
-                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
-                        .addComponent(lblBatchesSearch, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(txtBatchesSearch, 64, 260, 260)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnBatchesSearch, 85, 85, 85)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnBatchesClear, 85, 85, 85))
-                    .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
-                        .addComponent(lblBatchesSafety, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbBatchesSafety, 92, 155, 155)
-                        .addGap(16, 16, 16)
-                        .addComponent(lblBatchesExpiration, 79, 79, 79)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbBatchesExpiration, 114, 155, 155))
-                    .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
-                        .addComponent(lblBatchesSort, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbBatchesSort, 168, 178, 178)))
-                .addGap(0, 315, Short.MAX_VALUE))
-        );
-        pnlBatchesFiltersLayout.setVerticalGroup(
-            pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
-                .addGap(3, 3, 3)
-                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblBatchesSearch, 30, 30, 30)
-                    .addComponent(txtBatchesSearch, 30, 30, 30)
-                    .addComponent(btnBatchesSearch, 30, 30, 30)
-                    .addComponent(btnBatchesClear, 30, 30, 30))
-                .addGap(6, 6, 6)
-                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblBatchesSafety, 30, 30, 30)
-                    .addComponent(cmbBatchesSafety, 30, 30, 30)
-                    .addComponent(lblBatchesExpiration, 30, 30, 30)
-                    .addComponent(cmbBatchesExpiration, 30, 30, 30))
-                .addGap(6, 6, 6)
-                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblBatchesSort, 30, 30, 30)
-                    .addComponent(cmbBatchesSort, 30, 30, 30))
-                .addGap(12, 12, 12))
-        );
+        scrBatchesFilterLayout.setViewportView(pnlBatchesFilterGrid);
+
+        pnlBatchesFilters.add(scrBatchesFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlBatches.add(pnlBatchesFilters, java.awt.BorderLayout.PAGE_START);
 
@@ -989,79 +1064,113 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlRequests.add(pnlDecisionActions, java.awt.BorderLayout.PAGE_END);
 
-        txtRequestsSearch.setToolTipText("Search by food name, request ID, batch ID, or program.");
+        pnlRequestsFilters.setLayout(new java.awt.BorderLayout());
 
-        lblRequestsSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        scrRequestsFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrRequestsFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        pnlRequestsFilterGrid.setLayout(new java.awt.GridBagLayout());
+
+        txtRequestsSearch.setToolTipText("Search by food name, request ID, batch ID, or program.");
+        txtRequestsSearch.setMinimumSize(new java.awt.Dimension(280, 30));
+        txtRequestsSearch.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(txtRequestsSearch, gridBagConstraints);
+
+        lblRequestsSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsSearch.setLabelFor(txtRequestsSearch);
         lblRequestsSearch.setText("Search:");
+        lblRequestsSearch.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblRequestsSearch.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlRequestsFilterGrid.add(lblRequestsSearch, gridBagConstraints);
 
         btnRequestsSearch.setText("Search");
+        btnRequestsSearch.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnRequestsSearch.setPreferredSize(new java.awt.Dimension(85, 30));
         btnRequestsSearch.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnRequestsSearchActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(btnRequestsSearch, gridBagConstraints);
 
         btnRequestsClear.setText("Clear");
+        btnRequestsClear.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnRequestsClear.setPreferredSize(new java.awt.Dimension(85, 30));
         btnRequestsClear.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnRequestsClearActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(btnRequestsClear, gridBagConstraints);
 
-        lblRequestsStatus.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblRequestsStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsStatus.setLabelFor(cmbRequestsStatus);
         lblRequestsStatus.setText("Status:");
+        lblRequestsStatus.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblRequestsStatus.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlRequestsFilterGrid.add(lblRequestsStatus, gridBagConstraints);
 
         cmbRequestsStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Pending", "Approved", "Rejected", "Completed" }));
+        cmbRequestsStatus.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbRequestsStatus.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(cmbRequestsStatus, gridBagConstraints);
 
-        lblRequestsSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblRequestsSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsSort.setLabelFor(cmbRequestsSort);
         lblRequestsSort.setText("Sort by:");
+        lblRequestsSort.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblRequestsSort.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
+        pnlRequestsFilterGrid.add(lblRequestsSort, gridBagConstraints);
 
         cmbRequestsSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Recently updated", "Least recently updated" }));
+        cmbRequestsSort.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbRequestsSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        pnlRequestsFilterGrid.add(cmbRequestsSort, gridBagConstraints);
 
-        javax.swing.GroupLayout pnlRequestsFiltersLayout = new javax.swing.GroupLayout(pnlRequestsFilters);
-        pnlRequestsFilters.setLayout(pnlRequestsFiltersLayout);
-        pnlRequestsFiltersLayout.setHorizontalGroup(
-            pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
-                .addGroup(pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
-                        .addComponent(lblRequestsSearch, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(txtRequestsSearch, 64, 260, 260)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnRequestsSearch, 85, 85, 85)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnRequestsClear, 85, 85, 85))
-                    .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
-                        .addComponent(lblRequestsStatus, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbRequestsStatus, 100, 180, 180)
-                        .addGap(20, 20, 20)
-                        .addComponent(lblRequestsSort, 55, 55, 55)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbRequestsSort, 203, 203, 203)))
-                .addGap(0, 295, Short.MAX_VALUE))
-        );
-        pnlRequestsFiltersLayout.setVerticalGroup(
-            pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
-                .addGap(3, 3, 3)
-                .addGroup(pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblRequestsSearch, 30, 30, 30)
-                    .addComponent(txtRequestsSearch, 30, 30, 30)
-                    .addComponent(btnRequestsSearch, 30, 30, 30)
-                    .addComponent(btnRequestsClear, 30, 30, 30))
-                .addGap(6, 6, 6)
-                .addGroup(pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblRequestsStatus, 30, 30, 30)
-                    .addComponent(cmbRequestsStatus, 30, 30, 30)
-                    .addComponent(lblRequestsSort, 30, 30, 30)
-                    .addComponent(cmbRequestsSort, 30, 30, 30))
-                .addGap(12, 12, 12))
-        );
+        scrRequestsFilterLayout.setViewportView(pnlRequestsFilterGrid);
+
+        pnlRequestsFilters.add(scrRequestsFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlRequests.add(pnlRequestsFilters, java.awt.BorderLayout.PAGE_START);
 
@@ -1093,67 +1202,91 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlWaste.add(scrWaste, java.awt.BorderLayout.CENTER);
 
-        txtWasteSearch.setToolTipText("Search by food name, waste ID, batch ID, or reason.");
+        pnlWasteFilters.setLayout(new java.awt.BorderLayout());
 
-        lblWasteSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        scrWasteFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrWasteFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        pnlWasteFilterGrid.setLayout(new java.awt.GridBagLayout());
+
+        txtWasteSearch.setToolTipText("Search by food name, waste ID, batch ID, or reason.");
+        txtWasteSearch.setMinimumSize(new java.awt.Dimension(280, 30));
+        txtWasteSearch.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlWasteFilterGrid.add(txtWasteSearch, gridBagConstraints);
+
+        lblWasteSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblWasteSearch.setLabelFor(txtWasteSearch);
         lblWasteSearch.setText("Search:");
+        lblWasteSearch.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblWasteSearch.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlWasteFilterGrid.add(lblWasteSearch, gridBagConstraints);
 
         btnWasteSearch.setText("Search");
+        btnWasteSearch.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnWasteSearch.setPreferredSize(new java.awt.Dimension(85, 30));
         btnWasteSearch.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnWasteSearchActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlWasteFilterGrid.add(btnWasteSearch, gridBagConstraints);
 
         btnWasteClear.setText("Clear");
+        btnWasteClear.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnWasteClear.setPreferredSize(new java.awt.Dimension(85, 30));
         btnWasteClear.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnWasteClearActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlWasteFilterGrid.add(btnWasteClear, gridBagConstraints);
 
-        lblWasteSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblWasteSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblWasteSort.setLabelFor(cmbWasteSort);
         lblWasteSort.setText("Sort by:");
+        lblWasteSort.setMinimumSize(new java.awt.Dimension(50, 30));
+        lblWasteSort.setPreferredSize(new java.awt.Dimension(50, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
+        pnlWasteFilterGrid.add(lblWasteSort, gridBagConstraints);
 
         cmbWasteSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
+        cmbWasteSort.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbWasteSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        pnlWasteFilterGrid.add(cmbWasteSort, gridBagConstraints);
 
-        javax.swing.GroupLayout pnlWasteFiltersLayout = new javax.swing.GroupLayout(pnlWasteFilters);
-        pnlWasteFilters.setLayout(pnlWasteFiltersLayout);
-        pnlWasteFiltersLayout.setHorizontalGroup(
-            pnlWasteFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlWasteFiltersLayout.createSequentialGroup()
-                .addGroup(pnlWasteFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(pnlWasteFiltersLayout.createSequentialGroup()
-                        .addComponent(lblWasteSearch, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(txtWasteSearch, 64, 260, 260)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnWasteSearch, 85, 85, 85)
-                        .addGap(8, 8, 8)
-                        .addComponent(btnWasteClear, 85, 85, 85))
-                    .addGroup(pnlWasteFiltersLayout.createSequentialGroup()
-                        .addComponent(lblWasteSort, 64, 64, 64)
-                        .addGap(8, 8, 8)
-                        .addComponent(cmbWasteSort, 168, 178, 178)))
-                .addGap(0, 315, Short.MAX_VALUE))
-        );
-        pnlWasteFiltersLayout.setVerticalGroup(
-            pnlWasteFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlWasteFiltersLayout.createSequentialGroup()
-                .addGap(3, 3, 3)
-                .addGroup(pnlWasteFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblWasteSearch, 30, 30, 30)
-                    .addComponent(txtWasteSearch, 30, 30, 30)
-                    .addComponent(btnWasteSearch, 30, 30, 30)
-                    .addComponent(btnWasteClear, 30, 30, 30))
-                .addGap(6, 6, 6)
-                .addGroup(pnlWasteFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblWasteSort, 30, 30, 30)
-                    .addComponent(cmbWasteSort, 30, 30, 30))
-                .addGap(12, 12, 12))
-        );
+        scrWasteFilterLayout.setViewportView(pnlWasteFilterGrid);
+
+        pnlWasteFilters.add(scrWasteFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlWaste.add(pnlWasteFilters, java.awt.BorderLayout.PAGE_START);
 

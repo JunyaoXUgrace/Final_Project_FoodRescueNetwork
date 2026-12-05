@@ -1,9 +1,134 @@
 package foodrescue.ui;
 
+import foodrescue.model.RoleType;
+import foodrescue.model.UserAccount;
+import foodrescue.model.work.*;
+import foodrescue.util.BostonTime;
+import java.util.List;
+
 public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
+
+    private Runnable back;
 
     public WorkRequestDetailsJPanel() {
         initComponents();
+    }
+
+    public WorkRequestDetailsJPanel(UserAccount account, WorkRequest request,
+            boolean inbox, Runnable back) {
+        this();
+
+        if (request == null || !visibleRequests(account, inbox).contains(request)) {
+            throw new IllegalStateException("This request is no longer in this folder.");
+        }
+
+        this.back = back;
+        String food = foodName(request);
+        lblRole.setText(inbox ? "Inbox" : "Sent");
+        lblRecordHeading.setText(("—".equals(food) ? request.getType().toString() : food)
+                + " (" + request.getId() + ")");
+
+        txtRequestId.setText(request.getId());
+        txtType.setText(request.getType().toString());
+        txtRelatedId.setText(request.getSubjectId());
+        txtFood.setText(food);
+        txtSender.setText(request.getSenderUsername());
+        txtDestination.setText(request.getReceiverOrganization().getName());
+        txtStatus.setText(request.getStatus().toString());
+        txtCreated.setText(BostonTime.formatQueueTime(request.getCreatedAt()));
+        txtUpdated.setText(BostonTime.formatQueueTime(request.getUpdatedAt()));
+        txtCurrentRole.setText(account.getRole().getName());
+        txtNotes.setText(notes(request));
+        txtNotes.setCaretPosition(0);
+        btnBack.setEnabled(back != null);
+    }
+
+    // [Junyao] Drivers see their own assigned trips. Sent shows only requests this user sent.
+    static List<WorkRequest> visibleRequests(UserAccount account, boolean inbox) {
+        if (account == null || account.getOrganization() == null) {
+            return List.of();
+        }
+
+        if (!inbox) {
+            return account.getWorkQueue().getRequests().stream()
+                    .filter(r -> r.getSender() == account)
+                    .toList();
+        }
+
+        WorkQueue queue = account.getRole().getType() == RoleType.DRIVER
+                ? account.getWorkQueue() : account.getOrganization().getWorkQueue();
+        return queue.getInboxFor(account);
+    }
+
+    // [Junyao] Approvals and inspections refer to a donor
+    static String foodName(WorkRequest r) {
+        if (r instanceof ClaimRequest c) {
+            return c.getListing().getName();
+        }
+        if (r instanceof PickupRequest p) {
+            return p.getListing().getName();
+        }
+        if (r instanceof DistributionRequest d) {
+            return d.getBatch().getListing().getName();
+        }
+        if (r instanceof SafetyAlert a) {
+            return a.getListing().getName();
+        }
+        return "—";
+    }
+
+    private static String recorded(Object value) {
+        return value == null || value.toString().isBlank() ? "Not recorded" : value.toString();
+    }
+
+    private static String notes(WorkRequest r) {
+        if (r instanceof ClaimRequest c) {
+            var food = c.getListing();
+            return "Donor: " + food.getDonor().getName()
+                    + "\nClaimed by: " + c.getFoodBank().getName()
+                    + "\nQuantity claimed: " + food.getQuantityLbs().toPlainString() + " lb";
+        }
+
+        if (r instanceof PickupRequest p) {
+            String driver = p.getAssignedTo() == null
+                    ? "Unassigned" : p.getAssignedTo().getDisplayName();
+            return "Driver: " + driver
+                    + "\nTrip status: " + p.getStatus()
+                    + "\nReceipt confirmed: " + (p.isReceiptConfirmed() ? "Yes" : "No")
+                    + "\nPickup address: " + p.getListing().getDonor().getAddress()
+                    + "\nFailure reason: " + recorded(p.getFailureReason());
+        }
+
+        if (r instanceof DistributionRequest d) {
+            return "Program: " + d.getProgramName()
+                    + "\nRequested: " + d.getQuantityLbs().toPlainString() + " lb"
+                    + "\nDecision note: " + recorded(d.getDecisionNote());
+        }
+
+        if (r instanceof DonorApprovalRequest a) {
+            return "Donor: " + a.getDonor().getName()
+                    + "\nDecision reason: " + recorded(a.getDecisionReason());
+        }
+
+        if (r instanceof InspectionRequest i) {
+            return "Donor: " + i.getDonor().getName()
+                    + "\nResult: " + recorded(i.getResult())
+                    + "\nNotes: " + recorded(i.getNotes());
+        }
+
+        if (r instanceof SafetyAlert a) {
+            return "Reason: " + a.getReason()
+                    + "\nOutcome: " + recorded(a.getOutcome())
+                    + "\nResolution: " + recorded(a.getResolution());
+        }
+
+        return "No additional details.";
+    }
+
+    private void goBack() {
+        if (back != null) {
+            back.run();
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -46,6 +171,11 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
 
         btnBack.setText("Back");
         btnBack.setEnabled(false);
+        btnBack.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBackActionPerformed(evt);
+            }
+        });
 
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Work Request Details");
@@ -152,11 +282,11 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblCreated))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtRequestId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtRelatedId, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtSender, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtStatus, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtCreated, 42, 76, Short.MAX_VALUE))
+                    .addComponent(txtRequestId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtRelatedId, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtSender, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtStatus, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtCreated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblType)
@@ -166,11 +296,11 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(lblCurrentRole))
                 .addGap(8, 8, 8)
                 .addGroup(pnlRecordLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(txtType, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtFood, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtDestination, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtUpdated, 42, 76, Short.MAX_VALUE)
-                    .addComponent(txtCurrentRole, 42, 76, Short.MAX_VALUE)))
+                    .addComponent(txtType, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtFood, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtDestination, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtUpdated, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(txtCurrentRole, 42, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
             .addComponent(lblNotes)
             .addComponent(scrNotes, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
@@ -208,8 +338,7 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
                     .addComponent(txtCreated, 26, 26, 26)
                     .addComponent(lblCurrentRole)
                     .addComponent(txtCurrentRole, 26, 26, 26))
-                .addGap(5, 5, 5)
-                .addGap(5, 5, 5)
+                .addGap(10, 10, 10)
                 .addComponent(lblNotes)
                 .addGap(4, 4, 4)
                 .addComponent(scrNotes, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -220,6 +349,12 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
 
         add(scrRecord, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
+        // TODO add your handling code here:
+        goBack();
+        
+    }//GEN-LAST:event_btnBackActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
