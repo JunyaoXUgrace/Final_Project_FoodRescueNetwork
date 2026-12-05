@@ -618,10 +618,10 @@
                             </Property>
                             <Property name="text" type="java.lang.String" value="Search:"/>
                             <Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                             <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                           </Properties>
                           <Constraints>
@@ -676,10 +676,10 @@
                             </Property>
                             <Property name="text" type="java.lang.String" value="Safety:"/>
                             <Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                             <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                           </Properties>
                           <Constraints>
@@ -721,10 +721,10 @@
                             </Property>
                             <Property name="text" type="java.lang.String" value="Expiration:"/>
                             <Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                             <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                           </Properties>
                           <Constraints>
@@ -766,10 +766,10 @@
                             </Property>
                             <Property name="text" type="java.lang.String" value="Sort by:"/>
                             <Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                             <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                              <Dimension value="[65, 30]"/>
+                              <Dimension value="[68, 30]"/>
                             </Property>
                           </Properties>
                           <Constraints>

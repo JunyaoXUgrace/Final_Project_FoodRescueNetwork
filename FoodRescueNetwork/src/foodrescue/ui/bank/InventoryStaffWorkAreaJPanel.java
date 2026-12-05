@@ -865,8 +865,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSearch.setLabelFor(txtBatchesSearch);
         lblBatchesSearch.setText("Search:");
-        lblBatchesSearch.setMinimumSize(new java.awt.Dimension(65, 30));
-        lblBatchesSearch.setPreferredSize(new java.awt.Dimension(65, 30));
+        lblBatchesSearch.setMinimumSize(new java.awt.Dimension(68, 30));
+        lblBatchesSearch.setPreferredSize(new java.awt.Dimension(68, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -908,8 +908,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         lblBatchesSafety.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSafety.setLabelFor(cmbBatchesSafety);
         lblBatchesSafety.setText("Safety:");
-        lblBatchesSafety.setMinimumSize(new java.awt.Dimension(65, 30));
-        lblBatchesSafety.setPreferredSize(new java.awt.Dimension(65, 30));
+        lblBatchesSafety.setMinimumSize(new java.awt.Dimension(68, 30));
+        lblBatchesSafety.setPreferredSize(new java.awt.Dimension(68, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -930,8 +930,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         lblBatchesExpiration.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesExpiration.setLabelFor(cmbBatchesExpiration);
         lblBatchesExpiration.setText("Expiration:");
-        lblBatchesExpiration.setMinimumSize(new java.awt.Dimension(65, 30));
-        lblBatchesExpiration.setPreferredSize(new java.awt.Dimension(65, 30));
+        lblBatchesExpiration.setMinimumSize(new java.awt.Dimension(68, 30));
+        lblBatchesExpiration.setPreferredSize(new java.awt.Dimension(68, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 3;
@@ -952,8 +952,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSort.setLabelFor(cmbBatchesSort);
         lblBatchesSort.setText("Sort by:");
-        lblBatchesSort.setMinimumSize(new java.awt.Dimension(65, 30));
-        lblBatchesSort.setPreferredSize(new java.awt.Dimension(65, 30));
+        lblBatchesSort.setMinimumSize(new java.awt.Dimension(68, 30));
+        lblBatchesSort.setPreferredSize(new java.awt.Dimension(68, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
