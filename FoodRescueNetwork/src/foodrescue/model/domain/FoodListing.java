@@ -139,4 +139,9 @@ public final class FoodListing implements Serializable {
         }
         status = next;
     }
+
+    @Override
+    public String toString() {
+        return id;
+    }
 }

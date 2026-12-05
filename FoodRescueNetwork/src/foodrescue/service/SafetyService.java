@@ -15,6 +15,7 @@ import foodrescue.model.work.DonorApprovalRequest;
 import foodrescue.model.work.RequestStatus;
 import foodrescue.model.Organization;
 import foodrescue.model.work.InspectionRequest;
+import foodrescue.model.work.SafetyAlert;
 import foodrescue.model.work.WorkRequest;
 import foodrescue.model.domain.DonorProfile;
 
@@ -109,7 +110,55 @@ public final class SafetyService {
             return inspection;
         }
     }
-        private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
+    public void recordInspectionResult(UserAccount inspector, InspectionRequest inspection,
+            InspectionRequest.Result result, String notes) {
+        synchronized (system) {
+            ServiceAccess.require(system, inspector, RoleType.INSPECTOR);
+            if (inspection == null || !inspector.getOrganization().getWorkQueue().getInboxFor(inspector).contains(inspection)) {
+                throw new IllegalArgumentException("Choose an inspection from your inbox.");
+            }
+            if (inspection.getStatus() != RequestStatus.REQUESTED) {
+                throw new IllegalStateException("This inspection has already been completed.");
+            }
+            if (result == null) {
+                throw new IllegalArgumentException("Choose Pass or Fail.");
+            }
+            inspection.complete(result, notes);
+        }
+    }
+
+    public SafetyAlert issueSafetyAlert(UserAccount inspector, FoodListing listing, String reason) {
+        synchronized (system) {
+            ServiceAccess.require(system, inspector, RoleType.INSPECTOR);
+            if (listing == null || !isListedInNetwork(inspector.getEnterprise().getNetwork(), listing)) {
+                throw new IllegalArgumentException("Choose a food listing from this network.");
+            }
+            if (listing.isExpiredAt(Instant.now())) {
+                throw new IllegalStateException("This listing has already expired, so it can no longer be used.");
+            }
+            if (listing.getStatus() == FoodListing.Status.WITHDRAWN) {
+                throw new IllegalStateException("This listing has been withdrawn by the donor.");
+            }
+            if (hasOpenAlert(inspector, listing)) {
+                throw new IllegalStateException("This listing already has an open safety alert.");
+            }
+            Organization compliance = null;
+            for (Organization organization : inspector.getEnterprise().getOrganizations()) {
+                if (organization.supports(RoleType.COMPLIANCE_OFFICER)) {
+                    compliance = organization;
+                }
+            }
+            if (compliance == null) {
+                throw new IllegalStateException("This department has no Compliance organization.");
+            }
+            SafetyAlert alert = new SafetyAlert(system.nextId("REQ"), inspector, compliance, listing, reason);
+            new WorkRoutingService(system).submit(alert);
+            listing.setBlocked(true);
+            return alert;
+        }
+    }
+
+    private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
         InspectionRequest latest = null;
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
             for (WorkRequest request : organization.getWorkQueue().getRequests()) {
@@ -123,12 +172,34 @@ public final class SafetyService {
         }
         return latest != null && latest.getResult() == InspectionRequest.Result.FAIL;
     }
-        private boolean hasPendingInspection(UserAccount officer, DonorProfile donor) {
+    private boolean hasPendingInspection(UserAccount officer, DonorProfile donor) {
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
             for (WorkRequest request : organization.getWorkQueue().getRequests()) {
                 if (request instanceof InspectionRequest inspection
                         && inspection.getDonor() == donor
                         && inspection.getStatus() == RequestStatus.REQUESTED) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isListedInNetwork(Network network, FoodListing listing) {
+        for (Enterprise enterprise : network.getEnterprises()) {
+            if (enterprise instanceof FoodDonorEnterprise donor && donor.getListings().contains(listing)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasOpenAlert(UserAccount inspector, FoodListing listing) {
+        for (Organization organization : inspector.getEnterprise().getOrganizations()) {
+            for (WorkRequest request : organization.getWorkQueue().getRequests()) {
+                if (request instanceof SafetyAlert alert
+                        && alert.getListing() == listing
+                        && alert.getStatus() == RequestStatus.OPEN) {
                     return true;
                 }
             }
