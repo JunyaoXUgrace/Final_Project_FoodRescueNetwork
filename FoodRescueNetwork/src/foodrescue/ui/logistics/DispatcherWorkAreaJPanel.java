@@ -8,6 +8,8 @@ import foodrescue.ui.Dialogs;
 import java.util.List;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.model.domain.FoodListing;
+import foodrescue.model.work.PickupRequest;
 
 // Primary Owner: Neelaveni Ambati. Add this role’s feature panels here.
 // Route new business actions through LogisticsService using the signed-in system and account.
@@ -18,6 +20,8 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
     private final LogisticsService logistics;
     private List<DriverProfile> drivers = List.of();
     private List<UserAccount> unregistered = List.of();
+    private List<PickupRequest> pickups = List.of();
+    private List<DriverProfile> assignable = List.of();
 
     public DispatcherWorkAreaJPanel() {
         this(null, null);
@@ -40,8 +44,16 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
                 fillFormFromSelection();
             }
         });
-        refreshDrivers();
+        tblPickups.setModel(new DefaultTableModel(
+                new Object[]{"Pickup ID", "Food", "Lbs", "Pickup address", "Food bank", "Status"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
 
+        refreshDrivers();
+        refreshPickups();
         PhoneFieldSupport.install(txtPhone, lblPhoneError, this::updateButtons);
         updateButtons();
     }
@@ -89,6 +101,33 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         btnUpdateDriver.setEnabled(valid);
     }
 
+    private void refreshPickups() {
+        DefaultTableModel model = (DefaultTableModel) tblPickups.getModel();
+        model.setRowCount(0);
+        pickups = List.of();
+        assignable = List.of();
+        if (logistics == null) {
+            return;
+        }
+        try {
+            pickups = logistics.getRequestedPickups(account);
+            assignable = logistics.getAssignableDrivers(account);
+        } catch (RuntimeException ex) {
+            Dialogs.error(this, "Could not load pickups", ex.getMessage());
+            return;
+        }
+        for (PickupRequest pickup : pickups) {
+            FoodListing listing = pickup.getListing();
+            model.addRow(new Object[]{pickup.getId(), listing.getName(), listing.getQuantityLbs(),
+                listing.getDonor().getAddress(), pickup.getFoodBank().getName(), pickup.getStatus()});
+        }
+        String[] names = assignable.stream()
+                .map(driver -> driver.getAccount().getDisplayName() + " (" + driver.getPhone() + ")")
+                .toArray(String[]::new);
+        cmbAssignDriver.setModel(new DefaultComboBoxModel<>(names));
+
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -107,6 +146,10 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         jLabel2 = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
         lblPhoneError = new javax.swing.JLabel();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblPickups = new javax.swing.JTable();
+        cmbAssignDriver = new javax.swing.JComboBox<>();
+        btnAssign = new javax.swing.JButton();
 
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
 
@@ -141,7 +184,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         });
 
         chkAvailable.setSelected(true);
-        chkAvailable.setText("Avialable");
+        chkAvailable.setText("Available");
         chkAvailable.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 chkAvailableActionPerformed(evt);
@@ -174,42 +217,77 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
 
         jLabel3.setText("Phone:");
 
+        tblPickups.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
+        jScrollPane2.setViewportView(tblPickups);
+
+        cmbAssignDriver.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbAssignDriver.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbAssignDriverActionPerformed(evt);
+            }
+        });
+
+        btnAssign.setText("Assign Driver");
+        btnAssign.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAssignActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 464, Short.MAX_VALUE)
-                .addGap(115, 115, 115))
-            .addGroup(layout.createSequentialGroup()
-                .addGap(22, 22, 22)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(chkAvailable)
-                        .addGap(18, 18, 18)
-                        .addComponent(chkActive)
-                        .addGap(26, 26, 26)
-                        .addComponent(btnCreateDriver)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnUpdateDriver))
+                        .addComponent(cmbAssignDriver, javax.swing.GroupLayout.PREFERRED_SIZE, 137, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(btnAssign)
+                        .addGap(0, 0, Short.MAX_VALUE))
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(jLabel2)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(cmbDriverAccount, javax.swing.GroupLayout.PREFERRED_SIZE, 99, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(30, 30, 30)
-                        .addComponent(jLabel3)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblPhoneError)
-                            .addComponent(txtPhone))))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                            .addComponent(jScrollPane2, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 468, Short.MAX_VALUE)
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(chkAvailable)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(chkActive)
+                                        .addGap(26, 26, 26)
+                                        .addComponent(btnCreateDriver)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(btnUpdateDriver))
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(jLabel2)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(cmbDriverAccount, javax.swing.GroupLayout.PREFERRED_SIZE, 99, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(30, 30, 30)
+                                        .addComponent(jLabel3)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(lblPhoneError)))
+                                .addGap(64, 64, 64)))
+                        .addGap(564, 564, 564)
+                        .addComponent(txtPhone)
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 264, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 263, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(cmbDriverAccount, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -224,7 +302,13 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
                     .addComponent(chkActive)
                     .addComponent(btnCreateDriver)
                     .addComponent(btnUpdateDriver))
-                .addGap(10, 10, 10))
+                .addGap(18, 18, 18)
+                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 215, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(9, 9, 9)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(cmbAssignDriver, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnAssign))
+                .addGap(67, 67, 67))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -250,6 +334,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
             Dialogs.error(this, "Cannot update driver", ex.getMessage());
         }
         refreshDrivers();
+        refreshPickups();
     }//GEN-LAST:event_btnUpdateDriverActionPerformed
 
     private void btnCreateDriverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateDriverActionPerformed
@@ -260,11 +345,12 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         }
         try {
             logistics.createDriver(account, unregistered.get(index), txtPhone.getText(),
-        chkAvailable.isSelected(), chkActive.isSelected());
+                    chkAvailable.isSelected(), chkActive.isSelected());
         } catch (RuntimeException ex) {
             Dialogs.error(this, "Cannot create driver", ex.getMessage());
         }
         refreshDrivers();
+        refreshPickups();
 
     }//GEN-LAST:event_btnCreateDriverActionPerformed
 
@@ -276,12 +362,38 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         // TODO add your handling code here:
     }//GEN-LAST:event_cmbDriverAccountActionPerformed
 
+    private void cmbAssignDriverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbAssignDriverActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cmbAssignDriverActionPerformed
+
+    private void btnAssignActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAssignActionPerformed
+        int row = tblPickups.getSelectedRow();
+        int index = cmbAssignDriver.getSelectedIndex();
+        if (row < 0) {
+            Dialogs.warning(this, "Select a pickup", "Select a pickup in the table first.");
+            return;
+        }
+        if (index < 0) {
+            Dialogs.warning(this, "No driver available", "No active, available driver to assign.");
+            return;
+        }
+        try {
+            logistics.assignDriver(account, pickups.get(tblPickups.convertRowIndexToModel(row)),
+                    assignable.get(index));
+        } catch (RuntimeException ex) {
+            Dialogs.error(this, "Cannot assign driver", ex.getMessage());
+        }
+        refreshPickups();
+        refreshDrivers();    }//GEN-LAST:event_btnAssignActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnAssign;
     private javax.swing.JButton btnCreateDriver;
     private javax.swing.JButton btnUpdateDriver;
     private javax.swing.JCheckBox chkActive;
     private javax.swing.JCheckBox chkAvailable;
+    private javax.swing.JComboBox<String> cmbAssignDriver;
     private javax.swing.JComboBox<String> cmbDriverAccount;
     private javax.swing.JComboBox<String> jComboBox1;
     private javax.swing.JComboBox<String> jComboBox2;
@@ -289,8 +401,10 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JLabel lblPhoneError;
     private javax.swing.JTable tblDrivers;
+    private javax.swing.JTable tblPickups;
     private javax.swing.JTextField txtPhone;
     // End of variables declaration//GEN-END:variables
 
