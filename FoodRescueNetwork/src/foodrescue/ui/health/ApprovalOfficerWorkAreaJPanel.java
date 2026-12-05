@@ -47,7 +47,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         if (selectedRow < 0) {
             return;
         }
-        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
         lblDonorValue.setText(selected.getDonor().getName());
         lblAddressValue.setText(selected.getDonor().getAddress());
         lblStatusValue.setText(selected.getStatus().toString());
@@ -260,7 +260,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
         try {
             new SafetyService(system).requestInspection(account, selected);
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -277,7 +277,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
         if (txtReason.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter a decision reason.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
@@ -300,7 +300,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getValueAt(selectedRow, 0);
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
         if (txtReason.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter a decision reason.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
