@@ -9,6 +9,12 @@ import foodrescue.model.UserAccount;
 import foodrescue.model.UserProfile;
 import java.util.List;
 import java.util.Objects;
+import foodrescue.model.CityHealthDepartmentEnterprise;
+import foodrescue.model.EnterpriseType;
+import foodrescue.model.FoodBankEnterprise;
+import foodrescue.model.FoodDonorEnterprise;
+import foodrescue.model.VolunteerLogisticsEnterprise;
+import foodrescue.model.domain.DonorProfile;
 
 // Primary Owners: Neelaveni Ambati (System Admin) and Eda Imer (Enterprise Admin), in their respective scopes.
 // Development TODO: Keep future CRUD writes within the same account and organization boundaries.
@@ -91,6 +97,35 @@ public final class AdministrationService {
         }
     }
 
+    /**
+     * System Admin (Neelaveni Ambati). Builds the right typed enterprise so its
+     * organizations and role map are created with it. A Food Donor enterprise
+     * also needs its donor's pickup address.
+     */
+    public Enterprise createEnterprise(UserAccount actor, Network network, EnterpriseType type,
+            String name, String donorAddress) {
+        synchronized (system) {
+            ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
+            requireNetwork(network);
+            if (type == null) {
+                throw new IllegalArgumentException("Choose an enterprise type.");
+            }
+            requireUniqueEnterpriseName(network, name, null);
+            Enterprise enterprise = switch (type) {
+                case FOOD_DONOR ->
+                    new FoodDonorEnterprise(network, name,
+                    new DonorProfile(system.nextId("DONOR"), name, donorAddress));
+                case FOOD_BANK ->
+                    new FoodBankEnterprise(network, name);
+                case VOLUNTEER_LOGISTICS ->
+                    new VolunteerLogisticsEnterprise(network, name);
+                case CITY_HEALTH_DEPARTMENT ->
+                    new CityHealthDepartmentEnterprise(network, name);
+            };
+            return createEnterprise(actor, enterprise);
+        }
+    }
+    
     public <T extends Enterprise> T createEnterprise(UserAccount actor, T enterprise) {
         synchronized (system) {
             ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
@@ -105,6 +140,7 @@ public final class AdministrationService {
         synchronized (system) {
             ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
             requireEnterprise(enterprise);
+            requireUniqueEnterpriseName(enterprise.getNetwork(), name, enterprise);
             enterprise.rename(name);
         }
     }
@@ -229,11 +265,23 @@ public final class AdministrationService {
 
     private void requireUniqueNetworkName(String name, Network except) {
         if (name == null || name.isBlank()) {
-            return; // the model reports the blank name
+            return; 
         }
         for (Network other : system.getNetworks()) {
             if (other != except && other.getName().equalsIgnoreCase(name.strip())) {
                 throw new IllegalArgumentException("A network named \"" + other.getName() + "\" already exists.");
+            }
+        }
+    }
+    
+    private void requireUniqueEnterpriseName(Network network, String name, Enterprise except) {
+        if (name == null || name.isBlank()) {
+            return; 
+        }
+        for (Enterprise other : network.getEnterprises()) {
+            if (other != except && other.getName().equalsIgnoreCase(name.strip())) {
+                throw new IllegalArgumentException("An enterprise named \"" + other.getName()
+                        + "\" already exists in this network.");
             }
         }
     }
