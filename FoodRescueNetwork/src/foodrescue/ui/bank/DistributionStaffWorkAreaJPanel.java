@@ -10,56 +10,442 @@ import foodrescue.service.FoodBankService;
 import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import java.awt.CardLayout;
+import java.awt.Font;
+import java.awt.font.TextAttribute;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import javax.swing.JOptionPane;
-import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
+import java.util.Locale;
+import java.util.Map;
+import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
-// [Junyao Xu] Community Distribution requests food for a program and confirms its handoff.
-public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
-        implements ListSelectionListener {
+public final class DistributionStaffWorkAreaJPanel extends JPanel {
 
+    private final EcoSystem system;
     private final UserAccount account;
-    private FoodBankService service;
-    private SafetyService safety;
+    private final FoodBankService bank;
+    private final SafetyService safety;
+    private final TableRowSorter<TableModel> batchSorter;
+    private final TableRowSorter<TableModel> requestSorter;
+    private final Font batchFont;
+    private final Font requestFont;
 
-    private List<InventoryBatch> batches = new ArrayList<>();
-    private List<DistributionRequest> requests = new ArrayList<>();
+    private List<InventoryBatch> batches = List.of();
+    private List<DistributionRequest> requests = List.of();
+    private String page = "batches";
+    private String batchQuery = "";
+    private String requestQuery = "";
+    private JPanel details;
+    private boolean updating;
 
     public DistributionStaffWorkAreaJPanel() {
         this(null, null);
     }
 
     public DistributionStaffWorkAreaJPanel(EcoSystem system, UserAccount account) {
+        this.system = system;
         this.account = account;
-
-        if (system != null && account != null) {
-            service = new FoodBankService(system);
-            safety = new SafetyService(system);
-        }
-
+        bank = system == null || account == null ? null : new FoodBankService(system);
+        safety = bank == null ? null : new SafetyService(system);
         initComponents();
 
-        configureTable(tblBatches, 3, 4);
-        configureTable(tblRequests, 4, 7);
-        tblBatches.getSelectionModel().addListSelectionListener(this);
-        tblRequests.getSelectionModel().addListSelectionListener(this);
+        batchFont = btnBatches.getFont();
+        requestFont = btnRequests.getFont();
+        batchSorter = configureTable(tblBatches, 3, 4);
+        requestSorter = configureTable(tblRequests, 4, 7);
 
+        txtBatchesSearch.addActionListener(e -> search());
+        txtRequestsSearch.addActionListener(e -> search());
+        cmbBatchesCategory.addActionListener(e -> filterRows());
+        cmbRequestsStatus.addActionListener(e -> filterRows());
+        cmbBatchesSort.addActionListener(e -> sortBatches());
+        cmbRequestsSort.addActionListener(e -> sortRequests());
+
+        sortBatches();
+        sortRequests();
         showCard("batches");
+    }
+
+    private TableRowSorter<TableModel> configureTable(JTable table, int pounds, int date) {
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(table.getModel());
+        sorter.setComparator(pounds, Comparator.naturalOrder());
+        sorter.setComparator(date, Comparator.naturalOrder());
+        table.setRowSorter(sorter);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!updating && !e.getValueIsAdjusting()) {
+                updateButtons();
+            }
+        });
+
+        table.getColumnModel().getColumn(date).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                setText(value == null ? "" : BostonTime.formatQueueTime((Instant) value));
+            }
+        });
+        return sorter;
+    }
+
+    private void sortBatches() {
+        if (updating) {
+            return;
+        }
+        SortOrder order = cmbBatchesSort.getSelectedIndex() == 0
+                ? SortOrder.ASCENDING : SortOrder.DESCENDING;
+        batchSorter.setSortKeys(List.of(new RowSorter.SortKey(4, order)));
+    }
+
+    private void sortRequests() {
+        if (updating) {
+            return;
+        }
+        SortOrder order = cmbRequestsSort.getSelectedIndex() == 0
+                ? SortOrder.DESCENDING : SortOrder.ASCENDING;
+        requestSorter.setSortKeys(List.of(new RowSorter.SortKey(7, order)));
+    }
+
+    // [Junyao] Each page remembers the last search the user actually ran.
+    private void search() {
+        if (page.equals("batches")) {
+            batchQuery = txtBatchesSearch.getText().strip().toLowerCase(Locale.ROOT);
+        } else {
+            requestQuery = txtRequestsSearch.getText().strip().toLowerCase(Locale.ROOT);
+        }
+        filterRows();
+    }
+
+    private void clearSearch() {
+        boolean stock = page.equals("batches");
+        updating = true;
+        try {
+            if (stock) {
+                txtBatchesSearch.setText("");
+                cmbBatchesCategory.setSelectedIndex(0);
+                loadCategories();
+                cmbBatchesSort.setSelectedIndex(0);
+            } else {
+                txtRequestsSearch.setText("");
+                cmbRequestsStatus.setSelectedIndex(0);
+                cmbRequestsSort.setSelectedIndex(0);
+            }
+        } finally {
+            updating = false;
+        }
+
+        if (stock) {
+            sortBatches();
+        } else {
+            sortRequests();
+        }
+        search();
+    }
+
+    private static RowFilter<TableModel, Integer> filter(String query, JComboBox<String> box,
+            int filterColumn, int... searchColumns) {
+        String choice = box.getSelectedIndex() > 0 ? (String) box.getSelectedItem() : null;
+
+        return new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends TableModel, ? extends Integer> row) {
+                if (choice != null && !choice.equals(row.getStringValue(filterColumn))) {
+                    return false;
+                }
+                if (query.isEmpty()) {
+                    return true;
+                }
+
+                for (int column : searchColumns) {
+                    if (row.getStringValue(column).toLowerCase(Locale.ROOT).contains(query)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
+    }
+
+    private void filterRows() {
+        if (updating) {
+            return;
+        }
+        applyFilters(selected(tblBatches, batches), selected(tblRequests, requests));
+    }
+
+    private void applyFilters(InventoryBatch oldBatch, DistributionRequest oldRequest) {
+        updating = true;
+        try {
+            batchSorter.setRowFilter(filter(batchQuery, cmbBatchesCategory, 2, 0, 1, 2));
+            requestSorter.setRowFilter(filter(requestQuery, cmbRequestsStatus, 5, 0, 1, 2, 3));
+            restore(tblBatches, batches, oldBatch);
+            restore(tblRequests, requests, oldRequest);
+        } finally {
+            updating = false;
+        }
+
+        lblBatchesShowing.setText("Showing " + tblBatches.getRowCount() + " of "
+                + batches.size() + " available batches");
+        lblRequestsShowing.setText("Showing " + tblRequests.getRowCount() + " of "
+                + requests.size() + " distribution requests");
+        updateButtons();
+    }
+
+    // [Junyao] After a search or a header click, find the record behind the visible row.
+    private static <T> T selected(JTable table, List<T> records) {
+        int view = table.getSelectedRow();
+        if (view < 0) {
+            return null;
+        }
+
+        int model = table.convertRowIndexToModel(view);
+        return model >= 0 && model < records.size() ? records.get(model) : null;
+    }
+
+    private static <T> void restore(JTable table, List<T> records, T previous) {
+        table.clearSelection();
+        int model = previous == null ? -1 : records.indexOf(previous);
+        if (model >= 0) {
+            int view = table.convertRowIndexToView(model);
+            if (view >= 0) {
+                table.setRowSelectionInterval(view, view);
+            }
+        }
+    }
+
+    private void loadCategories() {
+        String previous = (String) cmbBatchesCategory.getSelectedItem();
+        DefaultComboBoxModel<String> choices = new DefaultComboBoxModel<>();
+        choices.addElement("All");
+        batches.stream()
+                .map(b -> b.getListing().getCategory())
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .forEach(choices::addElement);
+
+        // [Junyao] Keep the selected category if its last batch disappears during Refresh.
+        if (previous != null && choices.getIndexOf(previous) < 0) {
+            choices.addElement(previous);
+        }
+        cmbBatchesCategory.setModel(choices);
+        if (previous != null) {
+            cmbBatchesCategory.setSelectedItem(previous);
+        }
+    }
+
+    private void refreshPage() {
+        if (details != null) {
+            showCard(page);
+            return;
+        }
+
+        InventoryBatch oldBatch = selected(tblBatches, batches);
+        DistributionRequest oldRequest = selected(tblRequests, requests);
+        String message = "";
+
+        if (bank == null) {
+            message = "Sign in as Distribution Staff to view records.";
+        } else {
+            try {
+                batches = bank.getDistributableBatches(account);
+                requests = bank.getDistributionRequests(account);
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                batches = List.of();
+                requests = List.of();
+                message = ex.getMessage();
+            }
+        }
+
+        updating = true;
+        try {
+            DefaultTableModel stock = (DefaultTableModel) tblBatches.getModel();
+            DefaultTableModel orders = (DefaultTableModel) tblRequests.getModel();
+            stock.setRowCount(0);
+            orders.setRowCount(0);
+
+            for (InventoryBatch batch : batches) {
+                FoodListing food = batch.getListing();
+                stock.addRow(new Object[]{
+                    batch.getId(), food.getName(), food.getCategory(),
+                    batch.getAvailableLbs(), batch.getExpiresAt()
+                });
+            }
+
+            for (DistributionRequest r : requests) {
+                InventoryBatch batch = r.getBatch();
+                orders.addRow(new Object[]{
+                    r.getId(), r.getProgramName(), batch.getId(), batch.getListing().getName(),
+                    r.getQuantityLbs(), r.getStatus().toString(), r.getDecisionNote(), r.getUpdatedAt()
+                });
+            }
+            loadCategories();
+        } finally {
+            updating = false;
+        }
+
+        applyFilters(oldBatch, oldRequest);
+        status(message);
+    }
+
+    private void status(String message) {
+        String totals = "Available batches: " + batches.size()
+                + "     Distribution requests: " + requests.size();
+
+        if (message == null || message.isBlank()) {
+            lblStatus.setText(totals);
+            lblStatus.setToolTipText(totals);
+        } else {
+            String safe = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            lblStatus.setText("<html>" + safe + "<br>" + totals + "</html>");
+            lblStatus.setToolTipText(message + " | " + totals);
+        }
+    }
+
+    private void updateButtons() {
+        InventoryBatch batch = selected(tblBatches, batches);
+        DistributionRequest request = selected(tblRequests, requests);
+        btnBatchesDetails.setEnabled(batch != null);
+        btnRequestsDetails.setEnabled(request != null);
+
+        btnSubmitRequest.setEnabled(batch != null && batch.getAvailableLbs().signum() > 0
+                && safety.isUsable(account.getEnterprise().getNetwork(),
+                        batch.getListing(), Instant.now()));
+
+        btnConfirmDistribution.setEnabled(request != null && request.getStatus() == RequestStatus.APPROVED
+                && safety.isUsable(account.getEnterprise().getNetwork(),
+                        request.getBatch().getListing(), Instant.now()));
+    }
+
+    private static Font activeFont(Font font) {
+        return font.deriveFont(Map.of(TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD,
+                TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON));
+    }
+
+    private void showCard(String name) {
+        page = name;
+        if (details != null) {
+            pnlCards.remove(details);
+            details = null;
+        }
+
+        boolean stock = page.equals("batches");
+        btnBatches.setSelected(stock);
+        btnRequests.setSelected(!stock);
+        btnBatches.setFont(stock ? activeFont(batchFont) : batchFont);
+        btnRequests.setFont(stock ? requestFont : activeFont(requestFont));
+
+        pnlMenu.setVisible(true);
+        lblStatus.setVisible(true);
+        ((CardLayout) pnlCards.getLayout()).show(pnlCards, page);
+        refreshPage();
+        revalidate();
+        repaint();
+    }
+
+    private void openDetails() {
+        Runnable back = () -> showCard(page);
+        try {
+            if (page.equals("batches")) {
+                InventoryBatch batch = selected(tblBatches, batches);
+                if (batch == null) {
+                    return;
+                }
+                details = new InventoryBatchDetailsJPanel(system, account, batch, back, this::status);
+            } else {
+                DistributionRequest r = selected(tblRequests, requests);
+                if (r == null) {
+                    return;
+                }
+                details = new DistributionRequestDetailsJPanel(system, account, r, back, this::status);
+            }
+
+            pnlCards.add(details, "details");
+            pnlMenu.setVisible(false);
+            lblStatus.setVisible(false);
+            ((CardLayout) pnlCards.getLayout()).show(pnlCards, "details");
+            revalidate();
+            repaint();
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            refreshPage();
+            notice(ex.getMessage(), JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void notice(String message, int kind) {
+        status(message);
+        JOptionPane.showMessageDialog(this, message, "Distribution Staff", kind);
+    }
+
+    private void submitRequest() {
+        InventoryBatch batch = selected(tblBatches, batches);
+        if (!page.equals("batches") || details != null || batch == null) {
+            return;
+        }
+
+        String program = txtProgram.getText().strip();
+        if (program.isEmpty()) {
+            notice("Enter a program name.", JOptionPane.WARNING_MESSAGE);
+            txtProgram.requestFocusInWindow();
+            return;
+        }
+
+        BigDecimal pounds;
+        try {
+            pounds = new BigDecimal(txtPounds.getText().strip());
+        } catch (NumberFormatException ex) {
+            notice("Enter a number for pounds, such as 2.5.", JOptionPane.WARNING_MESSAGE);
+            txtPounds.requestFocusInWindow();
+            return;
+        }
+        if (pounds.signum() <= 0) {
+            notice("Pounds must be greater than zero.", JOptionPane.WARNING_MESSAGE);
+            txtPounds.requestFocusInWindow();
+            return;
+        }
+
+        try {
+            DistributionRequest r = bank.requestDistribution(account, batch, program, pounds);
+            txtProgram.setText("");
+            txtPounds.setText("");
+            showCard("requests");
+            notice(batch.getListing().getName() + " (" + r.getId() + "): Requested "
+                    + r.getQuantityLbs().toPlainString() + " lb for " + r.getProgramName()
+                    + ". Awaiting approval from Inventory Staff.", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            refreshPage();
+            notice(ex.getMessage(), JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void completeDistribution() {
+        DistributionRequest r = selected(tblRequests, requests);
+        if (!page.equals("requests") || details != null
+                || r == null || !btnConfirmDistribution.isEnabled()) {
+            return;
+        }
+
+        try {
+            // [Junyao] Check the request again before deducting the reserved pounds.
+            bank.deduct(account, r);
+            refreshPage();
+            notice(r.getBatch().getListing().getName() + " (" + r.getId() + "): Distributed "
+                    + r.getQuantityLbs().toPlainString() + " lb to " + r.getProgramName() + ".",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            refreshPage();
+            notice(ex.getMessage(), JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
+        java.awt.GridBagConstraints gridBagConstraints;
 
         pnlMenu = new javax.swing.JPanel();
         btnBatches = new javax.swing.JButton();
@@ -78,13 +464,39 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         txtPounds = new javax.swing.JTextField();
         filler5 = new javax.swing.Box.Filler(new java.awt.Dimension(20, 0), new java.awt.Dimension(20, 0), new java.awt.Dimension(20, 32767));
         btnSubmitRequest = new javax.swing.JButton();
+        btnBatchesDetails = new javax.swing.JButton();
+        lblBatchesShowing = new javax.swing.JLabel();
         scrBatches = new javax.swing.JScrollPane();
         tblBatches = new javax.swing.JTable();
+        pnlBatchesFilters = new javax.swing.JPanel();
+        javax.swing.JScrollPane scrBatchesFilterLayout = new javax.swing.JScrollPane();
+        javax.swing.JPanel pnlBatchesFilterGrid = new javax.swing.JPanel();
+        txtBatchesSearch = new javax.swing.JTextField();
+        lblBatchesSearch = new javax.swing.JLabel();
+        btnBatchesSearch = new javax.swing.JButton();
+        btnBatchesClear = new javax.swing.JButton();
+        lblBatchesCategory = new javax.swing.JLabel();
+        cmbBatchesCategory = new javax.swing.JComboBox<>();
+        lblBatchesSort = new javax.swing.JLabel();
+        cmbBatchesSort = new javax.swing.JComboBox<>();
         pnlRequests = new javax.swing.JPanel();
         scrRequests = new javax.swing.JScrollPane();
         tblRequests = new javax.swing.JTable();
         pnlDistributionActions = new javax.swing.JPanel();
         btnConfirmDistribution = new javax.swing.JButton();
+        btnRequestsDetails = new javax.swing.JButton();
+        lblRequestsShowing = new javax.swing.JLabel();
+        pnlRequestsFilters = new javax.swing.JPanel();
+        javax.swing.JScrollPane scrRequestsFilterLayout = new javax.swing.JScrollPane();
+        javax.swing.JPanel pnlRequestsFilterGrid = new javax.swing.JPanel();
+        txtRequestsSearch = new javax.swing.JTextField();
+        lblRequestsSearch = new javax.swing.JLabel();
+        btnRequestsSearch = new javax.swing.JButton();
+        btnRequestsClear = new javax.swing.JButton();
+        lblRequestsStatus = new javax.swing.JLabel();
+        cmbRequestsStatus = new javax.swing.JComboBox<>();
+        lblRequestsSort = new javax.swing.JLabel();
+        cmbRequestsSort = new javax.swing.JComboBox<>();
 
         addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -93,12 +505,12 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         });
         setLayout(new java.awt.BorderLayout());
 
-        pnlMenu.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 12, 0, 0));
-        pnlMenu.setPreferredSize(new java.awt.Dimension(836, 70));
-        pnlMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 8, 18));
+        pnlMenu.setBorder(javax.swing.BorderFactory.createEmptyBorder(7, 16, 0, 12));
+        pnlMenu.setPreferredSize(new java.awt.Dimension(836, 50));
+        pnlMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 4, 4));
 
         btnBatches.setText("Available batches");
-        btnBatches.setPreferredSize(new java.awt.Dimension(150, 30));
+        btnBatches.setPreferredSize(new java.awt.Dimension(158, 30));
         btnBatches.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBatchesActionPerformed(evt);
@@ -138,26 +550,15 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
 
         pnlBatches.setLayout(new java.awt.BorderLayout());
 
-        pnlSubmitActions.setPreferredSize(new java.awt.Dimension(836, 60));
-        pnlSubmitActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 0, 20));
-
         lblProgram.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
         lblProgram.setText("Program");
-        pnlSubmitActions.add(lblProgram);
-        pnlSubmitActions.add(filler2);
 
         txtProgram.setPreferredSize(new java.awt.Dimension(200, 30));
-        pnlSubmitActions.add(txtProgram);
-        pnlSubmitActions.add(filler3);
 
         lblPounds.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
         lblPounds.setText("Pounds");
-        pnlSubmitActions.add(lblPounds);
-        pnlSubmitActions.add(filler4);
 
         txtPounds.setPreferredSize(new java.awt.Dimension(90, 30));
-        pnlSubmitActions.add(txtPounds);
-        pnlSubmitActions.add(filler5);
 
         btnSubmitRequest.setText("Submit request");
         btnSubmitRequest.setPreferredSize(new java.awt.Dimension(120, 30));
@@ -166,7 +567,66 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
                 btnSubmitRequestActionPerformed(evt);
             }
         });
-        pnlSubmitActions.add(btnSubmitRequest);
+
+        btnBatchesDetails.setText("View details");
+        btnBatchesDetails.setEnabled(false);
+        btnBatchesDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBatchesDetailsActionPerformed(evt);
+            }
+        });
+
+        lblBatchesShowing.setToolTipText("Filtered record count");
+
+        javax.swing.GroupLayout pnlSubmitActionsLayout = new javax.swing.GroupLayout(pnlSubmitActions);
+        pnlSubmitActions.setLayout(pnlSubmitActionsLayout);
+        pnlSubmitActionsLayout.setHorizontalGroup(
+            pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(lblBatchesShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                .addGroup(pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                        .addComponent(lblProgram, 60, 60, 60)
+                        .addGap(0, 0, 0)
+                        .addComponent(filler2, 5, 5, 5)
+                        .addGap(0, 0, 0)
+                        .addComponent(txtProgram, 90, 200, 200)
+                        .addGap(0, 0, 0)
+                        .addComponent(filler3, 20, 20, 20)
+                        .addGap(0, 0, 0)
+                        .addComponent(lblPounds, 52, 52, 52)
+                        .addGap(0, 0, 0)
+                        .addComponent(filler4, 5, 5, 5)
+                        .addGap(0, 0, 0)
+                        .addComponent(txtPounds, 70, 90, 90)
+                        .addGap(0, 0, 0)
+                        .addComponent(filler5, 20, 20, 20))
+                    .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                        .addComponent(btnSubmitRequest, 144, 144, 144)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnBatchesDetails, 124, 124, 124)))
+                .addGap(0, 367, Short.MAX_VALUE))
+        );
+        pnlSubmitActionsLayout.setVerticalGroup(
+            pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addGroup(pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblProgram, 30, 30, 30)
+                    .addComponent(filler2, 0, 0, 0)
+                    .addComponent(txtProgram, 30, 30, 30)
+                    .addComponent(filler3, 0, 0, 0)
+                    .addComponent(lblPounds, 30, 30, 30)
+                    .addComponent(filler4, 0, 0, 0)
+                    .addComponent(txtPounds, 30, 30, 30)
+                    .addComponent(filler5, 0, 0, 0))
+                .addGap(6, 6, 6)
+                .addGroup(pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnSubmitRequest, 30, 30, 30)
+                    .addComponent(btnBatchesDetails, 30, 30, 30))
+                .addGap(6, 6, 6)
+                .addComponent(lblBatchesShowing, 16, 16, 16))
+        );
 
         pnlBatches.add(pnlSubmitActions, java.awt.BorderLayout.PAGE_END);
 
@@ -193,6 +653,116 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         scrBatches.setViewportView(tblBatches);
 
         pnlBatches.add(scrBatches, java.awt.BorderLayout.CENTER);
+
+        pnlBatchesFilters.setLayout(new java.awt.BorderLayout());
+
+        scrBatchesFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrBatchesFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        pnlBatchesFilterGrid.setLayout(new java.awt.GridBagLayout());
+
+        txtBatchesSearch.setToolTipText("Search by food name, batch ID, or category.");
+        txtBatchesSearch.setMinimumSize(new java.awt.Dimension(280, 30));
+        txtBatchesSearch.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(txtBatchesSearch, gridBagConstraints);
+
+        lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        lblBatchesSearch.setLabelFor(txtBatchesSearch);
+        lblBatchesSearch.setText("Search:");
+        lblBatchesSearch.setMinimumSize(new java.awt.Dimension(60, 30));
+        lblBatchesSearch.setPreferredSize(new java.awt.Dimension(60, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlBatchesFilterGrid.add(lblBatchesSearch, gridBagConstraints);
+
+        btnBatchesSearch.setText("Search");
+        btnBatchesSearch.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnBatchesSearch.setPreferredSize(new java.awt.Dimension(85, 30));
+        btnBatchesSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBatchesSearchActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(btnBatchesSearch, gridBagConstraints);
+
+        btnBatchesClear.setText("Clear");
+        btnBatchesClear.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnBatchesClear.setPreferredSize(new java.awt.Dimension(85, 30));
+        btnBatchesClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBatchesClearActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(btnBatchesClear, gridBagConstraints);
+
+        lblBatchesCategory.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        lblBatchesCategory.setLabelFor(cmbBatchesCategory);
+        lblBatchesCategory.setText("Category:");
+        lblBatchesCategory.setMinimumSize(new java.awt.Dimension(60, 30));
+        lblBatchesCategory.setPreferredSize(new java.awt.Dimension(60, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlBatchesFilterGrid.add(lblBatchesCategory, gridBagConstraints);
+
+        cmbBatchesCategory.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All" }));
+        cmbBatchesCategory.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbBatchesCategory.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlBatchesFilterGrid.add(cmbBatchesCategory, gridBagConstraints);
+
+        lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        lblBatchesSort.setLabelFor(cmbBatchesSort);
+        lblBatchesSort.setText("Sort by:");
+        lblBatchesSort.setMinimumSize(new java.awt.Dimension(60, 30));
+        lblBatchesSort.setPreferredSize(new java.awt.Dimension(60, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
+        pnlBatchesFilterGrid.add(lblBatchesSort, gridBagConstraints);
+
+        cmbBatchesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Expires soonest", "Expires latest" }));
+        cmbBatchesSort.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbBatchesSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        pnlBatchesFilterGrid.add(cmbBatchesSort, gridBagConstraints);
+
+        scrBatchesFilterLayout.setViewportView(pnlBatchesFilterGrid);
+
+        pnlBatchesFilters.add(scrBatchesFilterLayout, java.awt.BorderLayout.CENTER);
+
+        pnlBatches.add(pnlBatchesFilters, java.awt.BorderLayout.PAGE_START);
 
         pnlCards.add(pnlBatches, "batches");
 
@@ -222,9 +792,6 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
 
         pnlRequests.add(scrRequests, java.awt.BorderLayout.CENTER);
 
-        pnlDistributionActions.setPreferredSize(new java.awt.Dimension(830, 60));
-        pnlDistributionActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 0, 20));
-
         btnConfirmDistribution.setText("Confirm distribution");
         btnConfirmDistribution.setPreferredSize(new java.awt.Dimension(180, 30));
         btnConfirmDistribution.addActionListener(new java.awt.event.ActionListener() {
@@ -232,189 +799,155 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
                 btnConfirmDistributionActionPerformed(evt);
             }
         });
-        pnlDistributionActions.add(btnConfirmDistribution);
+
+        btnRequestsDetails.setText("View details");
+        btnRequestsDetails.setEnabled(false);
+        btnRequestsDetails.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestsDetailsActionPerformed(evt);
+            }
+        });
+
+        lblRequestsShowing.setToolTipText("Filtered record count");
+
+        javax.swing.GroupLayout pnlDistributionActionsLayout = new javax.swing.GroupLayout(pnlDistributionActions);
+        pnlDistributionActions.setLayout(pnlDistributionActionsLayout);
+        pnlDistributionActionsLayout.setHorizontalGroup(
+            pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlDistributionActionsLayout.createSequentialGroup()
+                .addComponent(btnConfirmDistribution, 180, 180, 180)
+                .addGap(8, 8, 8)
+                .addComponent(btnRequestsDetails, 124, 124, 124)
+                .addGap(0, 507, Short.MAX_VALUE))
+            .addComponent(lblRequestsShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        pnlDistributionActionsLayout.setVerticalGroup(
+            pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlDistributionActionsLayout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addGroup(pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnConfirmDistribution, 30, 30, 30)
+                    .addComponent(btnRequestsDetails, 30, 30, 30))
+                .addGap(6, 6, 6)
+                .addComponent(lblRequestsShowing, 16, 16, 16))
+        );
 
         pnlRequests.add(pnlDistributionActions, java.awt.BorderLayout.PAGE_END);
+
+        pnlRequestsFilters.setLayout(new java.awt.BorderLayout());
+
+        scrRequestsFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrRequestsFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        pnlRequestsFilterGrid.setLayout(new java.awt.GridBagLayout());
+
+        txtRequestsSearch.setToolTipText("Search by food name, request ID, batch ID, or program.");
+        txtRequestsSearch.setMinimumSize(new java.awt.Dimension(280, 30));
+        txtRequestsSearch.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(txtRequestsSearch, gridBagConstraints);
+
+        lblRequestsSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        lblRequestsSearch.setLabelFor(txtRequestsSearch);
+        lblRequestsSearch.setText("Search:");
+        lblRequestsSearch.setMinimumSize(new java.awt.Dimension(60, 30));
+        lblRequestsSearch.setPreferredSize(new java.awt.Dimension(60, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlRequestsFilterGrid.add(lblRequestsSearch, gridBagConstraints);
+
+        btnRequestsSearch.setText("Search");
+        btnRequestsSearch.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnRequestsSearch.setPreferredSize(new java.awt.Dimension(85, 30));
+        btnRequestsSearch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestsSearchActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(btnRequestsSearch, gridBagConstraints);
+
+        btnRequestsClear.setText("Clear");
+        btnRequestsClear.setMinimumSize(new java.awt.Dimension(85, 30));
+        btnRequestsClear.setPreferredSize(new java.awt.Dimension(85, 30));
+        btnRequestsClear.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRequestsClearActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(btnRequestsClear, gridBagConstraints);
+
+        lblRequestsStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        lblRequestsStatus.setLabelFor(cmbRequestsStatus);
+        lblRequestsStatus.setText("Status:");
+        lblRequestsStatus.setMinimumSize(new java.awt.Dimension(60, 30));
+        lblRequestsStatus.setPreferredSize(new java.awt.Dimension(60, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlRequestsFilterGrid.add(lblRequestsStatus, gridBagConstraints);
+
+        cmbRequestsStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Pending", "Approved", "Rejected", "Completed" }));
+        cmbRequestsStatus.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbRequestsStatus.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        pnlRequestsFilterGrid.add(cmbRequestsStatus, gridBagConstraints);
+
+        lblRequestsSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        lblRequestsSort.setLabelFor(cmbRequestsSort);
+        lblRequestsSort.setText("Sort by:");
+        lblRequestsSort.setMinimumSize(new java.awt.Dimension(60, 30));
+        lblRequestsSort.setPreferredSize(new java.awt.Dimension(60, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
+        pnlRequestsFilterGrid.add(lblRequestsSort, gridBagConstraints);
+
+        cmbRequestsSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Recently updated", "Least recently updated" }));
+        cmbRequestsSort.setMinimumSize(new java.awt.Dimension(280, 30));
+        cmbRequestsSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        pnlRequestsFilterGrid.add(cmbRequestsSort, gridBagConstraints);
+
+        scrRequestsFilterLayout.setViewportView(pnlRequestsFilterGrid);
+
+        pnlRequestsFilters.add(scrRequestsFilterLayout, java.awt.BorderLayout.CENTER);
+
+        pnlRequests.add(pnlRequestsFilters, java.awt.BorderLayout.PAGE_START);
 
         pnlCards.add(pnlRequests, "requests");
 
         add(pnlCards, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
-
-    private void configureTable(JTable table, int poundsColumn, int timeColumn) {
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-
-        TableRowSorter<?> sorter = (TableRowSorter<?>) table.getRowSorter();
-        sorter.setComparator(poundsColumn, Comparator.naturalOrder());
-        sorter.setComparator(timeColumn, Comparator.naturalOrder());
-
-        DefaultTableCellRenderer timeDisplay = new DefaultTableCellRenderer() {
-            @Override
-            protected void setValue(Object value) {
-                setText(value == null ? "" : BostonTime.formatQueueTime((Instant) value));
-            }
-        };
-        table.getColumnModel().getColumn(timeColumn).setCellRenderer(timeDisplay);
-    }
-
-    private void showCard(String name) {
-        CardLayout layout = (CardLayout) pnlCards.getLayout();
-        layout.show(pnlCards, name);
-        refreshPage();
-    }
-
-    private DefaultTableModel clearTable(JTable table) {
-        table.clearSelection();
-        table.getSelectionModel().setAnchorSelectionIndex(-1);
-        table.getSelectionModel().setLeadSelectionIndex(-1);
-
-        DefaultTableModel model = (DefaultTableModel) table.getModel();
-        model.setRowCount(0);
-        return model;
-    }
-
-    private void refreshPage() {
-        DefaultTableModel stockRows = clearTable(tblBatches);
-        DefaultTableModel requestRows = clearTable(tblRequests);
-
-        if (service == null) {
-            lblStatus.setText("Sign in as Distribution Staff to view records.");
-            updateButtons();
-            return;
-        }
-
-        try {
-            batches = service.getDistributableBatches(account);
-            requests = service.getDistributionRequests(account);
-
-            for (InventoryBatch batch : batches) {
-                FoodListing food = batch.getListing();
-                stockRows.addRow(new Object[]{
-                    batch.getId(),
-                    food.getName(),
-                    food.getCategory(),
-                    batch.getAvailableLbs(),
-                    batch.getExpiresAt()
-                });
-            }
-
-            for (DistributionRequest request : requests) {
-                InventoryBatch batch = request.getBatch();
-                requestRows.addRow(new Object[]{
-                    request.getId(),
-                    request.getProgramName(),
-                    batch.getId(),
-                    batch.getListing().getName(),
-                    request.getQuantityLbs(),
-                    request.getStatus().toString(),
-                    request.getDecisionNote(),
-                    request.getUpdatedAt()
-                });
-            }
-
-            lblStatus.setText("Available batches: " + batches.size()
-                    + "          Distribution requests: " + requests.size());
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            clearTable(tblBatches);
-            clearTable(tblRequests);
-            lblStatus.setText("Could not load distribution records: " + ex.getMessage());
-        }
-
-        updateButtons();
-    }
-
-    // [Junyao Xu] Match the selected row to its original record after sorting.
-    private int selectedRow(JTable table) {
-        int row = table.getSelectedRow();
-        return row < 0 ? -1 : table.convertRowIndexToModel(row);
-    }
-
-    @Override
-    public void valueChanged(ListSelectionEvent event) {
-        if (!event.getValueIsAdjusting()) {
-            updateButtons();
-        }
-    }
-
-    private void updateButtons() {
-        btnSubmitRequest.setEnabled(selectedRow(tblBatches) >= 0);
-
-        int row = selectedRow(tblRequests);
-        boolean canComplete = false;
-
-        if (row >= 0) {
-            DistributionRequest request = requests.get(row);
-            FoodListing food = request.getBatch().getListing();
-
-            canComplete = request.getStatus() == RequestStatus.APPROVED
-                    && safety.isUsable(account.getEnterprise().getNetwork(), food, Instant.now());
-        }
-
-        btnConfirmDistribution.setEnabled(canComplete);
-    }
-
-    private void submitRequest() {
-        int row = selectedRow(tblBatches);
-        if (row < 0) {
-            return;
-        }
-
-        String program = txtProgram.getText().trim();
-        String amount = txtPounds.getText().trim();
-
-        if (program.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Enter a program name.");
-            txtProgram.requestFocusInWindow();
-            return;
-        }
-
-        if (!amount.matches("[0-9]*\\.?[0-9]+")) {
-            JOptionPane.showMessageDialog(this, "Enter the quantity in pounds, for example 2.5.");
-            txtPounds.requestFocusInWindow();
-            return;
-        }
-
-        try {
-            BigDecimal pounds = new BigDecimal(amount);
-            DistributionRequest request = service.requestDistribution(
-                    account, batches.get(row), program, pounds);
-
-            txtProgram.setText("");
-            txtPounds.setText("");
-            showCard("requests");
-
-            JOptionPane.showMessageDialog(this,
-                    "Request " + request.getId() + " was sent to Food Intake.");
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            showError(ex.getMessage());
-        }
-    }
-
-    // [Junyao Xu] The approved request already has its pounds reserved for this program.
-    private void completeDistribution() {
-        int row = selectedRow(tblRequests);
-        if (row < 0) {
-            return;
-        }
-
-        DistributionRequest request = requests.get(row);
-
-        try {
-            service.deduct(account, request);
-            refreshPage();
-
-            JOptionPane.showMessageDialog(this, "Distributed " + request.getQuantityLbs()
-                    + " lb to " + request.getProgramName() + ".");
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            showError(ex.getMessage());
-        }
-    }
-
-    private void showError(String message) {
-        refreshPage();
-        JOptionPane.showMessageDialog(this, message, "Distribution Staff",
-                JOptionPane.ERROR_MESSAGE);
-    }
     
     private void btnBatchesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesActionPerformed
         // TODO add your handling code here:
@@ -452,32 +985,89 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         
     }//GEN-LAST:event_formComponentShown
 
+    private void btnBatchesSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesSearchActionPerformed
+        // TODO add your handling code here:
+        search();
+        
+    }//GEN-LAST:event_btnBatchesSearchActionPerformed
+
+    private void btnBatchesClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesClearActionPerformed
+        // TODO add your handling code here:
+        clearSearch();
+        
+    }//GEN-LAST:event_btnBatchesClearActionPerformed
+
+    private void btnBatchesDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBatchesDetailsActionPerformed
+        // TODO add your handling code here:
+        openDetails();
+        
+    }//GEN-LAST:event_btnBatchesDetailsActionPerformed
+
+    private void btnRequestsSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestsSearchActionPerformed
+        // TODO add your handling code here:
+        search();
+        
+    }//GEN-LAST:event_btnRequestsSearchActionPerformed
+
+    private void btnRequestsClearActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestsClearActionPerformed
+        // TODO add your handling code here:
+        clearSearch();
+    }//GEN-LAST:event_btnRequestsClearActionPerformed
+
+    private void btnRequestsDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequestsDetailsActionPerformed
+        // TODO add your handling code here:
+        openDetails();
+        
+    }//GEN-LAST:event_btnRequestsDetailsActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBatches;
+    private javax.swing.JButton btnBatchesClear;
+    private javax.swing.JButton btnBatchesDetails;
+    private javax.swing.JButton btnBatchesSearch;
     private javax.swing.JButton btnConfirmDistribution;
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnRequests;
+    private javax.swing.JButton btnRequestsClear;
+    private javax.swing.JButton btnRequestsDetails;
+    private javax.swing.JButton btnRequestsSearch;
     private javax.swing.JButton btnSubmitRequest;
+    private javax.swing.JComboBox<String> cmbBatchesCategory;
+    private javax.swing.JComboBox<String> cmbBatchesSort;
+    private javax.swing.JComboBox<String> cmbRequestsSort;
+    private javax.swing.JComboBox<String> cmbRequestsStatus;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
+    private javax.swing.JLabel lblBatchesCategory;
+    private javax.swing.JLabel lblBatchesSearch;
+    private javax.swing.JLabel lblBatchesShowing;
+    private javax.swing.JLabel lblBatchesSort;
     private javax.swing.JLabel lblPounds;
     private javax.swing.JLabel lblProgram;
+    private javax.swing.JLabel lblRequestsSearch;
+    private javax.swing.JLabel lblRequestsShowing;
+    private javax.swing.JLabel lblRequestsSort;
+    private javax.swing.JLabel lblRequestsStatus;
     private javax.swing.JLabel lblStatus;
     private javax.swing.JPanel pnlBatches;
+    private javax.swing.JPanel pnlBatchesFilters;
     private javax.swing.JPanel pnlCards;
     private javax.swing.JPanel pnlDistributionActions;
     private javax.swing.JPanel pnlMenu;
     private javax.swing.JPanel pnlRequests;
+    private javax.swing.JPanel pnlRequestsFilters;
     private javax.swing.JPanel pnlSubmitActions;
     private javax.swing.JScrollPane scrBatches;
     private javax.swing.JScrollPane scrRequests;
     private javax.swing.JTable tblBatches;
     private javax.swing.JTable tblRequests;
+    private javax.swing.JTextField txtBatchesSearch;
     private javax.swing.JTextField txtPounds;
     private javax.swing.JTextField txtProgram;
+    private javax.swing.JTextField txtRequestsSearch;
     // End of variables declaration//GEN-END:variables
 
 }
