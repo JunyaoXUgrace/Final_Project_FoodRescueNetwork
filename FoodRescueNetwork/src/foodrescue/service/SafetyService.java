@@ -143,6 +143,9 @@ public final class SafetyService {
             if (hasOpenAlert(inspector, listing)) {
                 throw new IllegalStateException("This listing already has an open safety alert.");
             }
+            if (listing.isBlocked()) {
+                throw new IllegalStateException("This listing was rejected by Compliance and stays blocked.");
+            }
             Organization compliance = null;
             for (Organization organization : inspector.getEnterprise().getOrganizations()) {
                 if (organization.supports(RoleType.COMPLIANCE_OFFICER)) {
@@ -195,6 +198,33 @@ public final class SafetyService {
                 throw new IllegalArgumentException("Choose a category from the prohibited list.");
             }
             policy.allow(category);
+        }
+    }
+
+    public void resolveSafetyAlert(UserAccount officer, SafetyAlert alert, SafetyAlert.Outcome outcome, String resolution) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            if (alert == null || !officer.getOrganization().getWorkQueue().getInboxFor(officer).contains(alert)) {
+                throw new IllegalArgumentException("Choose a safety alert from your inbox.");
+            }
+            if (alert.getStatus() != RequestStatus.OPEN) {
+                throw new IllegalStateException("This alert has already been resolved.");
+            }
+            if (outcome == null) {
+                throw new IllegalArgumentException("Choose Release or Reject.");
+            }
+            FoodListing listing = alert.getListing();
+            if (outcome == SafetyAlert.Outcome.RELEASE && listing.isExpiredAt(Instant.now())) {
+                throw new IllegalStateException("This food has expired, so it can't be released. Reject the alert instead.");
+            }
+            alert.resolve(outcome, resolution);
+            if (outcome == SafetyAlert.Outcome.RELEASE) {
+                if (!hasOpenAlert(officer, listing)) {
+                    listing.setBlocked(false);
+                }
+            } else {
+                listing.setBlocked(true);
+            }
         }
     }
 
