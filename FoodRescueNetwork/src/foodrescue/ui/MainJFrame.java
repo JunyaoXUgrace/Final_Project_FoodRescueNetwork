@@ -1,6 +1,6 @@
 package foodrescue.ui;
 
-import foodrescue.config.ConfigureSystem;
+import foodrescue.config.SharedDemoData;
 import foodrescue.model.EcoSystem;
 import foodrescue.persistence.EcoSystemStore;
 import foodrescue.persistence.FileEcoSystemStore;
@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.swing.*;
 
-/** Shared Component — Ownership TBD. One local session owns all four enterprise work areas. */
+/** Shared Component. One local session owns all four enterprise work areas. */
 public final class MainJFrame extends JFrame {
     private EcoSystem system;
     private MainJPanel workspace;
@@ -64,7 +64,7 @@ public final class MainJFrame extends JFrame {
         });
         status("Opening Food Rescue Network…");
         setVisible(true);
-        background(() -> store.load().orElseGet(ConfigureSystem::create), this::showWorkspace, error -> {
+        background(() -> store.load().orElseGet(SharedDemoData::create), this::showWorkspace, error -> {
             status("The local session could not be opened.");
             Dialogs.error(this, "Cannot open session", file + "\n" + error.getMessage());
         });
