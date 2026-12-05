@@ -78,13 +78,35 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         txtPounds = new javax.swing.JTextField();
         filler5 = new javax.swing.Box.Filler(new java.awt.Dimension(20, 0), new java.awt.Dimension(20, 0), new java.awt.Dimension(20, 32767));
         btnSubmitRequest = new javax.swing.JButton();
+        btnBatchesDetails = new javax.swing.JButton();
+        lblBatchesShowing = new javax.swing.JLabel();
         scrBatches = new javax.swing.JScrollPane();
         tblBatches = new javax.swing.JTable();
+        pnlBatchesFilters = new javax.swing.JPanel();
+        txtBatchesSearch = new javax.swing.JTextField();
+        lblBatchesSearch = new javax.swing.JLabel();
+        btnBatchesSearch = new javax.swing.JButton();
+        btnBatchesClear = new javax.swing.JButton();
+        lblBatchesCategory = new javax.swing.JLabel();
+        cmbBatchesCategory = new javax.swing.JComboBox<>();
+        lblBatchesSort = new javax.swing.JLabel();
+        cmbBatchesSort = new javax.swing.JComboBox<>();
         pnlRequests = new javax.swing.JPanel();
         scrRequests = new javax.swing.JScrollPane();
         tblRequests = new javax.swing.JTable();
         pnlDistributionActions = new javax.swing.JPanel();
         btnConfirmDistribution = new javax.swing.JButton();
+        btnRequestsDetails = new javax.swing.JButton();
+        lblRequestsShowing = new javax.swing.JLabel();
+        pnlRequestsFilters = new javax.swing.JPanel();
+        txtRequestsSearch = new javax.swing.JTextField();
+        lblRequestsSearch = new javax.swing.JLabel();
+        btnRequestsSearch = new javax.swing.JButton();
+        btnRequestsClear = new javax.swing.JButton();
+        lblRequestsStatus = new javax.swing.JLabel();
+        cmbRequestsStatus = new javax.swing.JComboBox<>();
+        lblRequestsSort = new javax.swing.JLabel();
+        cmbRequestsSort = new javax.swing.JComboBox<>();
 
         addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -93,12 +115,12 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         });
         setLayout(new java.awt.BorderLayout());
 
-        pnlMenu.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 12, 0, 0));
-        pnlMenu.setPreferredSize(new java.awt.Dimension(836, 70));
-        pnlMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 8, 18));
+        pnlMenu.setBorder(javax.swing.BorderFactory.createEmptyBorder(7, 16, 0, 12));
+        pnlMenu.setPreferredSize(new java.awt.Dimension(836, 50));
+        pnlMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 4, 4));
 
         btnBatches.setText("Available batches");
-        btnBatches.setPreferredSize(new java.awt.Dimension(150, 30));
+        btnBatches.setPreferredSize(new java.awt.Dimension(158, 30));
         btnBatches.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBatchesActionPerformed(evt);
@@ -138,26 +160,15 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
 
         pnlBatches.setLayout(new java.awt.BorderLayout());
 
-        pnlSubmitActions.setPreferredSize(new java.awt.Dimension(836, 60));
-        pnlSubmitActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 0, 20));
-
         lblProgram.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
         lblProgram.setText("Program");
-        pnlSubmitActions.add(lblProgram);
-        pnlSubmitActions.add(filler2);
 
         txtProgram.setPreferredSize(new java.awt.Dimension(200, 30));
-        pnlSubmitActions.add(txtProgram);
-        pnlSubmitActions.add(filler3);
 
         lblPounds.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
         lblPounds.setText("Pounds");
-        pnlSubmitActions.add(lblPounds);
-        pnlSubmitActions.add(filler4);
 
         txtPounds.setPreferredSize(new java.awt.Dimension(90, 30));
-        pnlSubmitActions.add(txtPounds);
-        pnlSubmitActions.add(filler5);
 
         btnSubmitRequest.setText("Submit request");
         btnSubmitRequest.setPreferredSize(new java.awt.Dimension(120, 30));
@@ -166,7 +177,60 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
                 btnSubmitRequestActionPerformed(evt);
             }
         });
-        pnlSubmitActions.add(btnSubmitRequest);
+
+        btnBatchesDetails.setText("View details");
+        btnBatchesDetails.setEnabled(false);
+
+        lblBatchesShowing.setToolTipText("Filtered record count");
+
+        javax.swing.GroupLayout pnlSubmitActionsLayout = new javax.swing.GroupLayout(pnlSubmitActions);
+        pnlSubmitActions.setLayout(pnlSubmitActionsLayout);
+        pnlSubmitActionsLayout.setHorizontalGroup(
+            pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                .addComponent(lblProgram, 60, 60, 60)
+                .addGap(0, 0, 0)
+                .addComponent(filler2, 5, 5, 5)
+                .addGap(0, 0, 0)
+                .addComponent(txtProgram, 90, 200, 200)
+                .addGap(0, 0, 0)
+                .addComponent(filler3, 20, 20, 20)
+                .addGap(0, 0, 0)
+                .addComponent(lblPounds, 52, 52, 52)
+                .addGap(0, 0, 0)
+                .addComponent(filler4, 5, 5, 5)
+                .addGap(0, 0, 0)
+                .addComponent(txtPounds, 70, 90, 90)
+                .addGap(0, 0, 0)
+                .addComponent(filler5, 20, 20, 20)
+                .addGap(0, 387, Short.MAX_VALUE))
+            .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                .addComponent(btnSubmitRequest, 144, 144, 144)
+                .addGap(8, 8, 8)
+                .addComponent(btnBatchesDetails, 124, 124, 124)
+                .addGap(0, 0, Short.MAX_VALUE))
+            .addComponent(lblBatchesShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        pnlSubmitActionsLayout.setVerticalGroup(
+            pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlSubmitActionsLayout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addGroup(pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblProgram, 30, 30, 30)
+                    .addComponent(filler2, 0, 0, 0)
+                    .addComponent(txtProgram, 30, 30, 30)
+                    .addComponent(filler3, 0, 0, 0)
+                    .addComponent(lblPounds, 30, 30, 30)
+                    .addComponent(filler4, 0, 0, 0)
+                    .addComponent(txtPounds, 30, 30, 30)
+                    .addComponent(filler5, 0, 0, 0))
+                .addGap(6, 6, 6)
+                .addGroup(pnlSubmitActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnSubmitRequest, 30, 30, 30)
+                    .addComponent(btnBatchesDetails, 30, 30, 30))
+                .addGap(6, 6, 6)
+                .addComponent(lblBatchesShowing, 16, 16, 16))
+        );
 
         pnlBatches.add(pnlSubmitActions, java.awt.BorderLayout.PAGE_END);
 
@@ -193,6 +257,72 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
         scrBatches.setViewportView(tblBatches);
 
         pnlBatches.add(scrBatches, java.awt.BorderLayout.CENTER);
+
+        txtBatchesSearch.setToolTipText("Search by food name, batch ID, or category.");
+
+        lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblBatchesSearch.setLabelFor(txtBatchesSearch);
+        lblBatchesSearch.setText("Search:");
+
+        btnBatchesSearch.setText("Search");
+
+        btnBatchesClear.setText("Clear");
+
+        lblBatchesCategory.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblBatchesCategory.setLabelFor(cmbBatchesCategory);
+        lblBatchesCategory.setText("Category:");
+
+        cmbBatchesCategory.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All" }));
+
+        lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblBatchesSort.setLabelFor(cmbBatchesSort);
+        lblBatchesSort.setText("Sort by:");
+
+        cmbBatchesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Expires soonest", "Expires latest" }));
+
+        javax.swing.GroupLayout pnlBatchesFiltersLayout = new javax.swing.GroupLayout(pnlBatchesFilters);
+        pnlBatchesFilters.setLayout(pnlBatchesFiltersLayout);
+        pnlBatchesFiltersLayout.setHorizontalGroup(
+            pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
+                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
+                        .addComponent(lblBatchesSearch, 64, 64, 64)
+                        .addGap(8, 8, 8)
+                        .addComponent(txtBatchesSearch, 64, 260, 260)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnBatchesSearch, 85, 85, 85)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnBatchesClear, 85, 85, 85))
+                    .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
+                        .addComponent(lblBatchesCategory, 64, 64, 64)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbBatchesCategory, 80, 180, 180)
+                        .addGap(20, 20, 20)
+                        .addComponent(lblBatchesSort, 55, 55, 55)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbBatchesSort, 168, 183, 183)))
+                .addGap(0, 316, Short.MAX_VALUE))
+        );
+        pnlBatchesFiltersLayout.setVerticalGroup(
+            pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlBatchesFiltersLayout.createSequentialGroup()
+                .addGap(3, 3, 3)
+                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblBatchesSearch, 30, 30, 30)
+                    .addComponent(txtBatchesSearch, 30, 30, 30)
+                    .addComponent(btnBatchesSearch, 30, 30, 30)
+                    .addComponent(btnBatchesClear, 30, 30, 30))
+                .addGap(6, 6, 6)
+                .addGroup(pnlBatchesFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblBatchesCategory, 30, 30, 30)
+                    .addComponent(cmbBatchesCategory, 30, 30, 30)
+                    .addComponent(lblBatchesSort, 30, 30, 30)
+                    .addComponent(cmbBatchesSort, 30, 30, 30))
+                .addGap(12, 12, 12))
+        );
+
+        pnlBatches.add(pnlBatchesFilters, java.awt.BorderLayout.PAGE_START);
 
         pnlCards.add(pnlBatches, "batches");
 
@@ -222,9 +352,6 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
 
         pnlRequests.add(scrRequests, java.awt.BorderLayout.CENTER);
 
-        pnlDistributionActions.setPreferredSize(new java.awt.Dimension(830, 60));
-        pnlDistributionActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 0, 20));
-
         btnConfirmDistribution.setText("Confirm distribution");
         btnConfirmDistribution.setPreferredSize(new java.awt.Dimension(180, 30));
         btnConfirmDistribution.addActionListener(new java.awt.event.ActionListener() {
@@ -232,9 +359,101 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
                 btnConfirmDistributionActionPerformed(evt);
             }
         });
-        pnlDistributionActions.add(btnConfirmDistribution);
+
+        btnRequestsDetails.setText("View details");
+        btnRequestsDetails.setEnabled(false);
+
+        lblRequestsShowing.setToolTipText("Filtered record count");
+
+        javax.swing.GroupLayout pnlDistributionActionsLayout = new javax.swing.GroupLayout(pnlDistributionActions);
+        pnlDistributionActions.setLayout(pnlDistributionActionsLayout);
+        pnlDistributionActionsLayout.setHorizontalGroup(
+            pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlDistributionActionsLayout.createSequentialGroup()
+                .addComponent(btnConfirmDistribution, 180, 180, 180)
+                .addGap(8, 8, 8)
+                .addComponent(btnRequestsDetails, 124, 124, 124)
+                .addGap(0, 507, Short.MAX_VALUE))
+            .addComponent(lblRequestsShowing, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        pnlDistributionActionsLayout.setVerticalGroup(
+            pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlDistributionActionsLayout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addGroup(pnlDistributionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnConfirmDistribution, 30, 30, 30)
+                    .addComponent(btnRequestsDetails, 30, 30, 30))
+                .addGap(6, 6, 6)
+                .addComponent(lblRequestsShowing, 16, 16, 16))
+        );
 
         pnlRequests.add(pnlDistributionActions, java.awt.BorderLayout.PAGE_END);
+
+        txtRequestsSearch.setToolTipText("Search by food name, request ID, batch ID, or program.");
+
+        lblRequestsSearch.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblRequestsSearch.setLabelFor(txtRequestsSearch);
+        lblRequestsSearch.setText("Search:");
+
+        btnRequestsSearch.setText("Search");
+
+        btnRequestsClear.setText("Clear");
+
+        lblRequestsStatus.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblRequestsStatus.setLabelFor(cmbRequestsStatus);
+        lblRequestsStatus.setText("Status:");
+
+        cmbRequestsStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Pending", "Approved", "Rejected", "Completed" }));
+
+        lblRequestsSort.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblRequestsSort.setLabelFor(cmbRequestsSort);
+        lblRequestsSort.setText("Sort by:");
+
+        cmbRequestsSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Recently updated", "Least recently updated" }));
+
+        javax.swing.GroupLayout pnlRequestsFiltersLayout = new javax.swing.GroupLayout(pnlRequestsFilters);
+        pnlRequestsFilters.setLayout(pnlRequestsFiltersLayout);
+        pnlRequestsFiltersLayout.setHorizontalGroup(
+            pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
+                .addGroup(pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
+                        .addComponent(lblRequestsSearch, 64, 64, 64)
+                        .addGap(8, 8, 8)
+                        .addComponent(txtRequestsSearch, 64, 260, 260)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnRequestsSearch, 85, 85, 85)
+                        .addGap(8, 8, 8)
+                        .addComponent(btnRequestsClear, 85, 85, 85))
+                    .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
+                        .addComponent(lblRequestsStatus, 64, 64, 64)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbRequestsStatus, 100, 180, 180)
+                        .addGap(20, 20, 20)
+                        .addComponent(lblRequestsSort, 55, 55, 55)
+                        .addGap(8, 8, 8)
+                        .addComponent(cmbRequestsSort, 203, 203, 203)))
+                .addGap(0, 296, Short.MAX_VALUE))
+        );
+        pnlRequestsFiltersLayout.setVerticalGroup(
+            pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlRequestsFiltersLayout.createSequentialGroup()
+                .addGap(3, 3, 3)
+                .addGroup(pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblRequestsSearch, 30, 30, 30)
+                    .addComponent(txtRequestsSearch, 30, 30, 30)
+                    .addComponent(btnRequestsSearch, 30, 30, 30)
+                    .addComponent(btnRequestsClear, 30, 30, 30))
+                .addGap(6, 6, 6)
+                .addGroup(pnlRequestsFiltersLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblRequestsStatus, 30, 30, 30)
+                    .addComponent(cmbRequestsStatus, 30, 30, 30)
+                    .addComponent(lblRequestsSort, 30, 30, 30)
+                    .addComponent(cmbRequestsSort, 30, 30, 30))
+                .addGap(12, 12, 12))
+        );
+
+        pnlRequests.add(pnlRequestsFilters, java.awt.BorderLayout.PAGE_START);
 
         pnlCards.add(pnlRequests, "requests");
 
@@ -455,29 +674,51 @@ public final class DistributionStaffWorkAreaJPanel extends javax.swing.JPanel
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBatches;
+    private javax.swing.JButton btnBatchesClear;
+    private javax.swing.JButton btnBatchesDetails;
+    private javax.swing.JButton btnBatchesSearch;
     private javax.swing.JButton btnConfirmDistribution;
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnRequests;
+    private javax.swing.JButton btnRequestsClear;
+    private javax.swing.JButton btnRequestsDetails;
+    private javax.swing.JButton btnRequestsSearch;
     private javax.swing.JButton btnSubmitRequest;
+    private javax.swing.JComboBox<String> cmbBatchesCategory;
+    private javax.swing.JComboBox<String> cmbBatchesSort;
+    private javax.swing.JComboBox<String> cmbRequestsSort;
+    private javax.swing.JComboBox<String> cmbRequestsStatus;
     private javax.swing.Box.Filler filler2;
     private javax.swing.Box.Filler filler3;
     private javax.swing.Box.Filler filler4;
     private javax.swing.Box.Filler filler5;
+    private javax.swing.JLabel lblBatchesCategory;
+    private javax.swing.JLabel lblBatchesSearch;
+    private javax.swing.JLabel lblBatchesShowing;
+    private javax.swing.JLabel lblBatchesSort;
     private javax.swing.JLabel lblPounds;
     private javax.swing.JLabel lblProgram;
+    private javax.swing.JLabel lblRequestsSearch;
+    private javax.swing.JLabel lblRequestsShowing;
+    private javax.swing.JLabel lblRequestsSort;
+    private javax.swing.JLabel lblRequestsStatus;
     private javax.swing.JLabel lblStatus;
     private javax.swing.JPanel pnlBatches;
+    private javax.swing.JPanel pnlBatchesFilters;
     private javax.swing.JPanel pnlCards;
     private javax.swing.JPanel pnlDistributionActions;
     private javax.swing.JPanel pnlMenu;
     private javax.swing.JPanel pnlRequests;
+    private javax.swing.JPanel pnlRequestsFilters;
     private javax.swing.JPanel pnlSubmitActions;
     private javax.swing.JScrollPane scrBatches;
     private javax.swing.JScrollPane scrRequests;
     private javax.swing.JTable tblBatches;
     private javax.swing.JTable tblRequests;
+    private javax.swing.JTextField txtBatchesSearch;
     private javax.swing.JTextField txtPounds;
     private javax.swing.JTextField txtProgram;
+    private javax.swing.JTextField txtRequestsSearch;
     // End of variables declaration//GEN-END:variables
 
 }

@@ -16,13 +16,17 @@
     <AuxValue name="FormSettings_variablesModifier" type="java.lang.Integer" value="2"/>
     <AuxValue name="designerSize" type="java.awt.Dimension" value="-84,-19,0,5,115,114,0,18,106,97,118,97,46,97,119,116,46,68,105,109,101,110,115,105,111,110,65,-114,-39,-41,-84,95,68,20,2,0,2,73,0,6,104,101,105,103,104,116,73,0,5,119,105,100,116,104,120,112,0,0,2,-59,0,0,3,70"/>
   </AuxValues>
-
   <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
   <SubComponents>
     <Container class="javax.swing.JPanel" name="pnlMenu">
       <Properties>
+        <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+          <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
+            <EmptyBorder top="7" left="16" bottom="0" right="12"/>
+          </Border>
+        </Property>
         <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-          <Dimension value="[836, 70]"/>
+          <Dimension value="[836, 80]"/>
         </Property>
       </Properties>
       <Constraints>
@@ -30,18 +34,17 @@
           <BorderConstraints direction="First"/>
         </Constraint>
       </Constraints>
-
       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
         <Property name="alignment" type="int" value="3"/>
-        <Property name="horizontalGap" type="int" value="20"/>
-        <Property name="verticalGap" type="int" value="18"/>
+        <Property name="horizontalGap" type="int" value="4"/>
+        <Property name="verticalGap" type="int" value="4"/>
       </Layout>
       <SubComponents>
         <Component class="javax.swing.JButton" name="btnAvailable">
           <Properties>
             <Property name="text" type="java.lang.String" value="Available listings"/>
             <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-              <Dimension value="[150, 30]"/>
+              <Dimension value="[156, 30]"/>
             </Property>
           </Properties>
           <Events>
@@ -118,7 +121,6 @@
           <BorderConstraints direction="Center"/>
         </Constraint>
       </Constraints>
-
       <Layout class="org.netbeans.modules.form.compat2.layouts.DesignCardLayout"/>
       <SubComponents>
         <Container class="javax.swing.JPanel" name="pnlAvailable">
@@ -127,25 +129,44 @@
               <CardConstraints cardName="available"/>
             </Constraint>
           </Constraints>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
             <Container class="javax.swing.JPanel" name="pnlClaimActions">
-              <Properties>
-                <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                  <Dimension value="[836, 48]"/>
-                </Property>
-              </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
                   <BorderConstraints direction="Last"/>
                 </Constraint>
               </Constraints>
-
-              <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
-                <Property name="alignment" type="int" value="3"/>
-                <Property name="horizontalGap" type="int" value="0"/>
-                <Property name="verticalGap" type="int" value="15"/>
+              <Layout>
+                <DimensionLayout dim="0">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <Component id="btnClaim" min="180" pref="180" max="180" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="btnAvailableDetails" min="124" pref="124" max="124" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblAvailableShowing" min="0" pref="-1" max="32767" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+                <DimensionLayout dim="1">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="btnClaim" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="btnAvailableDetails" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblAvailableShowing" min="16" pref="16" max="16" attributes="0"/>
+                      </Group>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
               </Layout>
               <SubComponents>
                 <Component class="javax.swing.JButton" name="btnClaim">
@@ -159,6 +180,195 @@
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnClaimActionPerformed"/>
                   </Events>
                 </Component>
+                <Component class="javax.swing.JButton" name="btnAvailableDetails">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="View details"/>
+                    <Property name="enabled" type="boolean" value="false"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblAvailableShowing">
+                  <Properties>
+                    <Property name="toolTipText" type="java.lang.String" value="Filtered record count"/>
+                  </Properties>
+                </Component>
+              </SubComponents>
+            </Container>
+            <Container class="javax.swing.JPanel" name="pnlAvailableFilters">
+              <Properties>
+                <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                  <Dimension value="[836, 82]"/>
+                </Property>
+              </Properties>
+              <Constraints>
+                <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
+                  <BorderConstraints direction="First"/>
+                </Constraint>
+              </Constraints>
+              <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
+                <Property name="columns" type="int" value="1"/>
+                <Property name="rows" type="int" value="2"/>
+              </Layout>
+              <SubComponents>
+                <Container class="javax.swing.JPanel" name="pnlAvailableSearch">
+                  <Layout>
+                    <DimensionLayout dim="0">
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Group type="102" attributes="0">
+                          <Component id="lblAvailableSearch" min="64" pref="64" max="64" attributes="0"/>
+                          <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                          <Component id="txtAvailableSearch" min="64" pref="260" max="260" attributes="0"/>
+                          <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                          <Component id="btnAvailableSearch" min="85" pref="85" max="85" attributes="0"/>
+                          <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                          <Component id="btnAvailableClear" min="85" pref="85" max="85" attributes="0"/>
+                          <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                        </Group>
+                      </Group>
+                    </DimensionLayout>
+                    <DimensionLayout dim="1">
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Group type="102" attributes="0">
+                          <EmptySpace min="3" pref="3" max="3" attributes="0"/>
+                          <Group type="103" attributes="0" groupAlignment="0">
+                            <Component id="lblAvailableSearch" min="30" pref="30" max="30" attributes="0"/>
+                            <Component id="txtAvailableSearch" min="30" pref="30" max="30" attributes="0"/>
+                            <Component id="btnAvailableSearch" min="30" pref="30" max="30" attributes="0"/>
+                            <Component id="btnAvailableClear" min="30" pref="30" max="30" attributes="0"/>
+                          </Group>
+                        </Group>
+                      </Group>
+                    </DimensionLayout>
+                  </Layout>
+                  <SubComponents>
+                    <Component class="javax.swing.JLabel" name="lblAvailableSearch">
+                      <Properties>
+                        <Property name="horizontalAlignment" type="int" value="4"/>
+                        <Property name="text" type="java.lang.String" value="Search:"/>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[59, 30]"/>
+                        </Property>
+                        <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                          <ComponentRef name="txtAvailableSearch"/>
+                        </Property>
+                      </Properties>
+                    </Component>
+                    <Component class="javax.swing.JTextField" name="txtAvailableSearch">
+                      <Properties>
+                        <Property name="toolTipText" type="java.lang.String" value="Search by food name, Listing ID or donor"/>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[260, 30]"/>
+                        </Property>
+                      </Properties>
+                    </Component>
+                    <Component class="javax.swing.JButton" name="btnAvailableSearch">
+                      <Properties>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[85, 30]"/>
+                        </Property>
+                        <Property name="text" type="java.lang.String" value="Search"/>
+                      </Properties>
+                    </Component>
+                    <Component class="javax.swing.JButton" name="btnAvailableClear">
+                      <Properties>
+                        <Property name="text" type="java.lang.String" value="Clear"/>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[85, 30]"/>
+                        </Property>
+                      </Properties>
+                    </Component>
+                  </SubComponents>
+                </Container>
+                <Container class="javax.swing.JPanel" name="pnlAvailableOptions">
+                  <Layout>
+                    <DimensionLayout dim="0">
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Group type="102" attributes="0">
+                          <Component id="lblAvailableCategory" min="64" pref="64" max="64" attributes="0"/>
+                          <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                          <Component id="cmbAvailableCategory" min="100" pref="180" max="180" attributes="0"/>
+                          <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                          <Component id="lblAvailableSort" min="72" pref="72" max="72" attributes="0"/>
+                          <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                          <Component id="cmbAvailableSort" min="168" pref="178" max="178" attributes="0"/>
+                          <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                        </Group>
+                      </Group>
+                    </DimensionLayout>
+                    <DimensionLayout dim="1">
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Group type="102" attributes="0">
+                          <EmptySpace min="3" pref="3" max="3" attributes="0"/>
+                          <Group type="103" attributes="0" groupAlignment="0">
+                            <Component id="lblAvailableCategory" min="30" pref="30" max="30" attributes="0"/>
+                            <Component id="cmbAvailableCategory" min="30" pref="30" max="30" attributes="0"/>
+                            <Component id="lblAvailableSort" min="30" pref="30" max="30" attributes="0"/>
+                            <Component id="cmbAvailableSort" min="30" pref="30" max="30" attributes="0"/>
+                          </Group>
+                        </Group>
+                      </Group>
+                    </DimensionLayout>
+                  </Layout>
+                  <SubComponents>
+                    <Component class="javax.swing.JLabel" name="lblAvailableCategory">
+                      <Properties>
+                        <Property name="horizontalAlignment" type="int" value="4"/>
+                        <Property name="text" type="java.lang.String" value="Category:"/>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[59, 30]"/>
+                        </Property>
+                        <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                          <ComponentRef name="cmbAvailableCategory"/>
+                        </Property>
+                      </Properties>
+                    </Component>
+                    <Component class="javax.swing.JComboBox" name="cmbAvailableCategory">
+                      <Properties>
+                        <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                          <StringArray count="1">
+                            <StringItem index="0" value="All"/>
+                          </StringArray>
+                        </Property>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[180, 30]"/>
+                        </Property>
+                      </Properties>
+                      <AuxValues>
+                        <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                      </AuxValues>
+                    </Component>
+                    <Component class="javax.swing.JLabel" name="lblAvailableSort">
+                      <Properties>
+                        <Property name="horizontalAlignment" type="int" value="4"/>
+                        <Property name="text" type="java.lang.String" value="Sort by:"/>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[72, 30]"/>
+                        </Property>
+                        <Property name="requestFocusEnabled" type="boolean" value="false"/>
+                        <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                          <ComponentRef name="cmbAvailableSort"/>
+                        </Property>
+                      </Properties>
+                    </Component>
+                    <Component class="javax.swing.JComboBox" name="cmbAvailableSort">
+                      <Properties>
+                        <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                          <StringArray count="4">
+                            <StringItem index="0" value="Newest first"/>
+                            <StringItem index="1" value="Oldest first"/>
+                            <StringItem index="2" value="Food name (A-Z)"/>
+                            <StringItem index="3" value="Food name (Z-A)"/>
+                          </StringArray>
+                        </Property>
+                        <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+                          <Dimension value="[178, 30]"/>
+                        </Property>
+                      </Properties>
+                      <AuxValues>
+                        <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                      </AuxValues>
+                    </Component>
+                  </SubComponents>
+                </Container>
               </SubComponents>
             </Container>
             <Container class="javax.swing.JScrollPane" name="scrAvailable">
@@ -170,7 +380,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTable" name="tblAvailable">
@@ -202,25 +411,55 @@
               <CardConstraints cardName="claimed"/>
             </Constraint>
           </Constraints>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
             <Container class="javax.swing.JPanel" name="pnlPickupActions">
-              <Properties>
-                <Property name="preferredSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
-                  <Dimension value="[836, 60]"/>
-                </Property>
-              </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
                   <BorderConstraints direction="Last"/>
                 </Constraint>
               </Constraints>
-
-              <Layout class="org.netbeans.modules.form.compat2.layouts.DesignFlowLayout">
-                <Property name="alignment" type="int" value="3"/>
-                <Property name="horizontalGap" type="int" value="10"/>
-                <Property name="verticalGap" type="int" value="10"/>
+              <Layout>
+                <DimensionLayout dim="0">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <Component id="lblDispatch" min="104" pref="104" max="104" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbDispatch" min="296" pref="336" max="336" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="btnRequestPickup" min="146" pref="146" max="146" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="btnClaimedDetails" min="124" pref="124" max="124" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblClaimedShowing" min="0" pref="-1" max="32767" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+                <DimensionLayout dim="1">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblDispatch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbDispatch" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="btnRequestPickup" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="btnClaimedDetails" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblClaimedShowing" min="16" pref="16" max="16" attributes="0"/>
+                      </Group>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
               </Layout>
               <SubComponents>
                 <Component class="javax.swing.JLabel" name="lblDispatch">
@@ -262,6 +501,17 @@
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnRequestPickupActionPerformed"/>
                   </Events>
                 </Component>
+                <Component class="javax.swing.JButton" name="btnClaimedDetails">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="View details"/>
+                    <Property name="enabled" type="boolean" value="false"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblClaimedShowing">
+                  <Properties>
+                    <Property name="toolTipText" type="java.lang.String" value="Filtered record count"/>
+                  </Properties>
+                </Component>
               </SubComponents>
             </Container>
             <Container class="javax.swing.JScrollPane" name="scrClaimed">
@@ -273,7 +523,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTable" name="tblClaimed">
@@ -297,6 +546,174 @@
                 </Component>
               </SubComponents>
             </Container>
+            <Container class="javax.swing.JPanel" name="pnlClaimedFilters">
+              <Constraints>
+                <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
+                  <BorderConstraints direction="First"/>
+                </Constraint>
+              </Constraints>
+              <Layout>
+                <DimensionLayout dim="0">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <Component id="lblClaimedSearch" min="87" pref="87" max="87" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="txtClaimedSearch" min="64" pref="260" max="260" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="btnClaimedSearch" min="85" pref="85" max="85" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="btnClaimedClear" min="85" pref="85" max="85" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblClaimedPreparation" min="87" pref="87" max="87" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbClaimedPreparation" min="166" pref="178" max="178" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblClaimedTripStatus" min="87" pref="87" max="87" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbClaimedTripStatus" min="150" pref="155" max="155" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblClaimedSort" min="87" pref="87" max="87" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbClaimedSort" min="189" pref="189" max="189" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+                <DimensionLayout dim="1">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <EmptySpace min="3" pref="3" max="3" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblClaimedSearch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="txtClaimedSearch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="btnClaimedSearch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="btnClaimedClear" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblClaimedPreparation" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbClaimedPreparation" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblClaimedTripStatus" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbClaimedTripStatus" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblClaimedSort" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbClaimedSort" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+              </Layout>
+              <SubComponents>
+                <Component class="javax.swing.JTextField" name="txtClaimedSearch">
+                  <Properties>
+                    <Property name="toolTipText" type="java.lang.String" value="Search by food name, listing ID, or donor."/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblClaimedSearch">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Search:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="txtClaimedSearch"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JButton" name="btnClaimedSearch">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Search"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JButton" name="btnClaimedClear">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Clear"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblClaimedPreparation">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Preparation:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="cmbClaimedPreparation"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JComboBox" name="cmbClaimedPreparation">
+                  <Properties>
+                    <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                      <StringArray count="3">
+                        <StringItem index="0" value="All"/>
+                        <StringItem index="1" value="Claimed"/>
+                        <StringItem index="2" value="Ready for pickup"/>
+                      </StringArray>
+                    </Property>
+                  </Properties>
+                  <AuxValues>
+                    <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                  </AuxValues>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblClaimedTripStatus">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Trip status:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="cmbClaimedTripStatus"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JComboBox" name="cmbClaimedTripStatus">
+                  <Properties>
+                    <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                      <StringArray count="7">
+                        <StringItem index="0" value="All"/>
+                        <StringItem index="1" value="Not requested"/>
+                        <StringItem index="2" value="Requested"/>
+                        <StringItem index="3" value="Assigned"/>
+                        <StringItem index="4" value="Picked Up"/>
+                        <StringItem index="5" value="Delivered"/>
+                        <StringItem index="6" value="Failed"/>
+                      </StringArray>
+                    </Property>
+                  </Properties>
+                  <AuxValues>
+                    <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                  </AuxValues>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblClaimedSort">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Sort by:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="cmbClaimedSort"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JComboBox" name="cmbClaimedSort">
+                  <Properties>
+                    <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                      <StringArray count="2">
+                        <StringItem index="0" value="Newest claimed first"/>
+                        <StringItem index="1" value="Oldest claimed first"/>
+                      </StringArray>
+                    </Property>
+                  </Properties>
+                  <AuxValues>
+                    <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                  </AuxValues>
+                </Component>
+              </SubComponents>
+            </Container>
           </SubComponents>
         </Container>
         <Container class="javax.swing.JPanel" name="pnlHistory">
@@ -305,7 +722,6 @@
               <CardConstraints cardName="history"/>
             </Constraint>
           </Constraints>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
             <Container class="javax.swing.JScrollPane" name="scrHistory">
@@ -317,7 +733,6 @@
                   <BorderConstraints direction="Center"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTable" name="tblHistory">
@@ -391,6 +806,216 @@
                     <Property name="tableHeader" type="javax.swing.table.JTableHeader" editor="org.netbeans.modules.form.editors2.JTableHeaderEditor">
                       <TableHeader reorderingAllowed="true" resizingAllowed="true"/>
                     </Property>
+                  </Properties>
+                </Component>
+              </SubComponents>
+            </Container>
+            <Container class="javax.swing.JPanel" name="pnlHistoryFilters">
+              <Constraints>
+                <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
+                  <BorderConstraints direction="First"/>
+                </Constraint>
+              </Constraints>
+              <Layout>
+                <DimensionLayout dim="0">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <Component id="lblHistorySearch" min="75" pref="75" max="75" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="txtHistorySearch" min="64" pref="260" max="260" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="btnHistorySearch" min="85" pref="85" max="85" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="btnHistoryClear" min="85" pref="85" max="85" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblHistoryTripStatus" min="75" pref="75" max="75" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbHistoryTripStatus" min="112" pref="150" max="150" attributes="0"/>
+                      <EmptySpace min="16" pref="16" max="16" attributes="0"/>
+                      <Component id="lblHistoryReceipt" min="123" pref="123" max="123" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbHistoryReceipt" min="72" pref="118" max="118" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblHistorySort" min="75" pref="75" max="75" attributes="0"/>
+                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                      <Component id="cmbHistorySort" min="168" pref="178" max="178" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+                <DimensionLayout dim="1">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <EmptySpace min="3" pref="3" max="3" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblHistorySearch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="txtHistorySearch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="btnHistorySearch" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="btnHistoryClear" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblHistoryTripStatus" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbHistoryTripStatus" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="lblHistoryReceipt" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbHistoryReceipt" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblHistorySort" min="30" pref="30" max="30" attributes="0"/>
+                        <Component id="cmbHistorySort" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+              </Layout>
+              <SubComponents>
+                <Component class="javax.swing.JTextField" name="txtHistorySearch">
+                  <Properties>
+                    <Property name="toolTipText" type="java.lang.String" value="Search by food name, request ID, listing ID, driver, or dispatch office."/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblHistorySearch">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Search:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="txtHistorySearch"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JButton" name="btnHistorySearch">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Search"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JButton" name="btnHistoryClear">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Clear"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblHistoryTripStatus">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Trip status:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="cmbHistoryTripStatus"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JComboBox" name="cmbHistoryTripStatus">
+                  <Properties>
+                    <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                      <StringArray count="6">
+                        <StringItem index="0" value="All"/>
+                        <StringItem index="1" value="Requested"/>
+                        <StringItem index="2" value="Assigned"/>
+                        <StringItem index="3" value="Picked Up"/>
+                        <StringItem index="4" value="Delivered"/>
+                        <StringItem index="5" value="Failed"/>
+                      </StringArray>
+                    </Property>
+                  </Properties>
+                  <AuxValues>
+                    <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                  </AuxValues>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblHistoryReceipt">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Receipt confirmed:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="cmbHistoryReceipt"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JComboBox" name="cmbHistoryReceipt">
+                  <Properties>
+                    <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                      <StringArray count="3">
+                        <StringItem index="0" value="All"/>
+                        <StringItem index="1" value="Yes"/>
+                        <StringItem index="2" value="No"/>
+                      </StringArray>
+                    </Property>
+                  </Properties>
+                  <AuxValues>
+                    <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                  </AuxValues>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblHistorySort">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Sort by:"/>
+                    <Property name="horizontalAlignment" type="int" value="4"/>
+                    <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
+                      <ComponentRef name="cmbHistorySort"/>
+                    </Property>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JComboBox" name="cmbHistorySort">
+                  <Properties>
+                    <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+                      <StringArray count="2">
+                        <StringItem index="0" value="Newest first"/>
+                        <StringItem index="1" value="Oldest first"/>
+                      </StringArray>
+                    </Property>
+                  </Properties>
+                  <AuxValues>
+                    <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+                  </AuxValues>
+                </Component>
+              </SubComponents>
+            </Container>
+            <Container class="javax.swing.JPanel" name="pnlHistoryActions">
+              <Constraints>
+                <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
+                  <BorderConstraints direction="Last"/>
+                </Constraint>
+              </Constraints>
+              <Layout>
+                <DimensionLayout dim="0">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <Component id="btnHistoryDetails" min="124" pref="124" max="124" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="lblHistoryShowing" min="0" pref="-1" max="32767" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+                <DimensionLayout dim="1">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Group type="102" attributes="0">
+                      <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="btnHistoryDetails" min="30" pref="30" max="30" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="6" pref="6" max="6" attributes="0"/>
+                      <Group type="103" attributes="0" groupAlignment="0">
+                        <Component id="lblHistoryShowing" min="16" pref="16" max="16" attributes="0"/>
+                      </Group>
+                    </Group>
+                  </Group>
+                </DimensionLayout>
+              </Layout>
+              <SubComponents>
+                <Component class="javax.swing.JButton" name="btnHistoryDetails">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="View details"/>
+                    <Property name="enabled" type="boolean" value="false"/>
+                  </Properties>
+                </Component>
+                <Component class="javax.swing.JLabel" name="lblHistoryShowing">
+                  <Properties>
+                    <Property name="toolTipText" type="java.lang.String" value="Filtered record count"/>
                   </Properties>
                 </Component>
               </SubComponents>
