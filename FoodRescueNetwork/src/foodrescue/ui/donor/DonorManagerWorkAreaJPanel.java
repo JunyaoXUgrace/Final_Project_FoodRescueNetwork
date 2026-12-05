@@ -50,8 +50,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         if (account.getEnterprise() instanceof FoodDonorEnterprise donor) {
             lblDonorNameValue.setText(donor.getDonorProfile().getName());
             lblNetworkValue.setText(donor.getNetwork().getName());
-            lblApprovalStatusValue.setText(
-                    donor.getDonorProfile().getApprovalStatus().toString());
+            lblApprovalStatusValue.setText(donor.getDonorProfile().getApprovalStatus().toString());
+            // Displays donor enterprise information and the signed-in manager's name.
+            lblManagerName.setText(account.getDisplayName());
         }
     }
     
@@ -156,6 +157,8 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         jScrollPane2 = new javax.swing.JScrollPane();
         tblReport = new javax.swing.JTable();
         btnManageProfile = new javax.swing.JButton();
+        lblManagerNameTitle = new javax.swing.JLabel();
+        lblManagerName = new javax.swing.JLabel();
 
         setBackground(new java.awt.Color(252, 232, 238));
 
@@ -278,6 +281,10 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
 
+        lblManagerNameTitle.setText("Manager Name:");
+
+        lblManagerName.setText("-");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -306,31 +313,40 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                             .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 567, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
                                 .addGroup(layout.createSequentialGroup()
-                                    .addGap(16, 16, 16)
-                                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                        .addGroup(layout.createSequentialGroup()
-                                            .addComponent(lblNetwork)
-                                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                            .addComponent(lblNetworkValue, javax.swing.GroupLayout.PREFERRED_SIZE, 159, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                        .addGroup(layout.createSequentialGroup()
-                                            .addComponent(lblDonorName)
-                                            .addGap(18, 18, 18)
-                                            .addComponent(lblDonorNameValue, javax.swing.GroupLayout.PREFERRED_SIZE, 182, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                        .addGroup(layout.createSequentialGroup()
-                                            .addComponent(lblApprovalStatus)
-                                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                            .addComponent(lblApprovalStatusValue, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                                        .addComponent(btnSubmitApplication))
-                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(btnManageProfile))
-                                .addGroup(layout.createSequentialGroup()
                                     .addComponent(cmbSearchBy, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                     .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 216, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addGap(18, 18, 18)
                                     .addComponent(btnSearch)
                                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                    .addComponent(btnReset))))))
+                                    .addComponent(btnReset))
+                                .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
+                                    .addGap(16, 16, 16)
+                                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                        .addGroup(layout.createSequentialGroup()
+                                            .addComponent(lblManagerNameTitle)
+                                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                            .addComponent(lblManagerName, javax.swing.GroupLayout.PREFERRED_SIZE, 111, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                            .addGap(0, 0, Short.MAX_VALUE))
+                                        .addGroup(layout.createSequentialGroup()
+                                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                                .addGroup(layout.createSequentialGroup()
+                                                    .addComponent(lblNetwork)
+                                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                                    .addComponent(lblNetworkValue, javax.swing.GroupLayout.PREFERRED_SIZE, 159, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                                .addGroup(layout.createSequentialGroup()
+                                                    .addComponent(lblDonorName)
+                                                    .addGap(18, 18, 18)
+                                                    .addComponent(lblDonorNameValue, javax.swing.GroupLayout.PREFERRED_SIZE, 182, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                                .addGroup(layout.createSequentialGroup()
+                                                    .addComponent(lblApprovalStatus)
+                                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                                    .addComponent(lblApprovalStatusValue, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                            .addComponent(btnManageProfile)))))
+                            .addGroup(layout.createSequentialGroup()
+                                .addGap(369, 369, 369)
+                                .addComponent(btnSubmitApplication)))))
                 .addContainerGap(29, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
@@ -351,9 +367,12 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblApprovalStatus)
                     .addComponent(lblApprovalStatusValue))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(btnSubmitApplication)
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnSubmitApplication)
+                    .addComponent(lblManagerNameTitle)
+                    .addComponent(lblManagerName))
+                .addGap(30, 30, 30)
                 .addComponent(lblFoodListings)
                 .addGap(18, 18, 18)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
@@ -728,6 +747,8 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JLabel lblDonorName;
     private javax.swing.JLabel lblDonorNameValue;
     private javax.swing.JLabel lblFoodListings;
+    private javax.swing.JLabel lblManagerName;
+    private javax.swing.JLabel lblManagerNameTitle;
     private javax.swing.JLabel lblMonthlyReports;
     private javax.swing.JLabel lblNetwork;
     private javax.swing.JLabel lblNetworkValue;
