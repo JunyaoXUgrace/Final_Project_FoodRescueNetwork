@@ -558,9 +558,9 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
 
         model.addRow(new Object[]{"Total Claimed Donations", totalClaimed});
         model.addRow(new Object[]{"Awaiting Preparation", awaitingPreparation});
-        model.addRow(new Object[]{"Ready for Pickup", readyForPickup});
+        model.addRow(new Object[]{"Donations Marked Ready", readyForPickup});
         model.addRow(new Object[]{"Total Claimed Food (lbs)", totalClaimedLbs});
-        model.addRow(new Object[]{"Ready for Pickup Food (lbs)", readyLbs});
+        model.addRow(new Object[]{"Food Marked Ready (lbs)", readyLbs});
         model.addRow(new Object[]{"Excluded Undated Listings (All Months)", undatedListings});
 
         tblMonthlyReports.setModel(model);
