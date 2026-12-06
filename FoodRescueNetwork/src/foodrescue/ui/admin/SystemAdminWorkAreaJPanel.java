@@ -43,11 +43,13 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Primary Owner: Neelaveni Ambati. System Administration: networks, enterprises and the system report.
- * Every action goes through AdministrationService or NetworkReportingService; this class only shows
- * the results and reports errors.
+ * Primary Owner: Neelaveni Ambati. System Administration: networks, enterprises
+ * and the system report. Every action goes through AdministrationService or
+ * NetworkReportingService; this class only shows the results and reports
+ * errors.
  */
 public final class SystemAdminWorkAreaJPanel extends JPanel {
+
     // One place to change the look. The team can agree on a final palette later.
     private static final Color HEADER_BACKGROUND = new Color(0xE6EBFA);
     private static final Color HEADING = new Color(0x2F3E8F);
@@ -97,7 +99,6 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------ layout
-
     private void buildScreen() {
         setLayout(new BorderLayout());
         add(buildHeader(), BorderLayout.NORTH);
@@ -107,7 +108,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         tabs.addTab("Enterprises", buildEnterprisesTab());
         tabs.addTab("System Report", buildReportTab());
         tabs.addChangeListener(e -> {
-            if (tabs.getSelectedIndex() == 2) refreshReport();
+            if (tabs.getSelectedIndex() == 2) {
+                refreshReport();
+            }
         });
         add(tabs, BorderLayout.CENTER);
 
@@ -159,7 +162,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         tab.add(form, BorderLayout.SOUTH);
 
         tblNetworks.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) fillNetworkForm();
+            if (!e.getValueIsAdjusting()) {
+                fillNetworkForm();
+            }
         });
         return tab;
     }
@@ -188,13 +193,26 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(4, 6, 4, 6);
         c.anchor = GridBagConstraints.WEST;
-        c.gridx = 0; c.gridy = 0; form.add(new JLabel("Type:"), c);
-        c.gridx = 1; form.add(cmbEnterpriseType, c);
-        c.gridx = 2; form.add(new JLabel("Name:"), c);
-        c.gridx = 3; form.add(txtEnterpriseName, c);
-        c.gridx = 0; c.gridy = 1; form.add(new JLabel("Pickup address:"), c);
-        c.gridx = 1; c.gridwidth = 3; c.fill = GridBagConstraints.HORIZONTAL; form.add(txtDonorAddress, c);
-        c.gridx = 0; c.gridy = 2; c.gridwidth = 4; c.fill = GridBagConstraints.NONE;
+        c.gridx = 0;
+        c.gridy = 0;
+        form.add(new JLabel("Type:"), c);
+        c.gridx = 1;
+        form.add(cmbEnterpriseType, c);
+        c.gridx = 2;
+        form.add(new JLabel("Name:"), c);
+        c.gridx = 3;
+        form.add(txtEnterpriseName, c);
+        c.gridx = 0;
+        c.gridy = 1;
+        form.add(new JLabel("Pickup address:"), c);
+        c.gridx = 1;
+        c.gridwidth = 3;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        form.add(txtDonorAddress, c);
+        c.gridx = 0;
+        c.gridy = 2;
+        c.gridwidth = 4;
+        c.fill = GridBagConstraints.NONE;
         JLabel hint = mutedLabel("The pickup address is only needed for a Food Donor enterprise; drivers collect food there.");
         form.add(hint, c);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
@@ -202,12 +220,19 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         buttons.add(button("Rename Selected", e -> renameEnterprise()));
         buttons.add(button("Delete Selected", e -> deleteEnterprise()));
         buttons.add(button("Refresh", e -> refreshAll()));
-        c.gridy = 3; form.add(buttons, c);
-        c.gridx = 4; c.gridy = 0; c.gridwidth = 1; c.weightx = 1; form.add(Box.createHorizontalGlue(), c); // keeps the form left-aligned
+        c.gridy = 3;
+        form.add(buttons, c);
+        c.gridx = 4;
+        c.gridy = 0;
+        c.gridwidth = 1;
+        c.weightx = 1;
+        form.add(Box.createHorizontalGlue(), c); // keeps the form left-aligned
         tab.add(form, BorderLayout.SOUTH);
 
         tblEnterprises.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) fillEnterpriseForm();
+            if (!e.getValueIsAdjusting()) {
+                fillEnterpriseForm();
+            }
         });
         updateAddressField();
         return tab;
@@ -232,7 +257,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         JPanel cards = new JPanel(new GridLayout(1, 5, 10, 0));
         String[] captions = {"Food donated (lbs)", "Food delivered (lbs)", "Food distributed (lbs)",
             "Food discarded (lbs)", "Completed pickups"};
-        for (int i = 0; i < captions.length; i++) cards.add(card(cardValues[i], captions[i]));
+        for (int i = 0; i < captions.length; i++) {
+            cards.add(card(cardValues[i], captions[i]));
+        }
         cards.setAlignmentX(Component.LEFT_ALIGNMENT);
         cards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
         body.add(cards);
@@ -266,7 +293,6 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------ data
-
     private void refreshAll() {
         refreshNetworks();
         refreshEnterprises();
@@ -279,7 +305,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         DefaultTableModel model = (DefaultTableModel) tblNetworks.getModel();
         model.setRowCount(0);
         networks = List.of();
-        if (admin == null) return;
+        if (admin == null) {
+            return;
+        }
         try {
             networks = admin.visibleNetworks(account);
         } catch (RuntimeException ex) {
@@ -291,12 +319,18 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         }
         lblNetworkCount.setText(networks.size() + (networks.size() == 1 ? " network" : " networks"));
         int keep = previous == null ? -1 : networks.indexOf(previous);
-        if (keep >= 0) tblNetworks.setRowSelectionInterval(keep, keep);
+        if (keep >= 0) {
+            tblNetworks.setRowSelectionInterval(keep, keep);
+        }
 
         cmbNetwork.removeAllItems();
-        for (Network network : networks) cmbNetwork.addItem(network.getName() + " (" + network.getId() + ")");
+        for (Network network : networks) {
+            cmbNetwork.addItem(network.getName() + " (" + network.getId() + ")");
+        }
         int index = shown == null ? 0 : Math.max(0, networks.indexOf(shown));
-        if (!networks.isEmpty()) cmbNetwork.setSelectedIndex(Math.min(index, networks.size() - 1));
+        if (!networks.isEmpty()) {
+            cmbNetwork.setSelectedIndex(Math.min(index, networks.size() - 1));
+        }
     }
 
     private void refreshEnterprises() {
@@ -324,7 +358,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     }
 
     private void refreshReport() {
-        if (system == null) return;
+        if (system == null) {
+            return;
+        }
         Summary summary = reports.summarize(system);
         cardValues[0].setText(lbs(summary.donatedLbs()));
         cardValues[1].setText(lbs(summary.deliveredLbs()));
@@ -347,7 +383,6 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------ network actions
-
     private Network selectedNetworkQuiet() {
         int row = tblNetworks.getSelectedRow();
         return row < 0 || row >= networks.size() ? null : networks.get(tblNetworks.convertRowIndexToModel(row));
@@ -355,13 +390,17 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private Network selectedNetwork() {
         Network network = selectedNetworkQuiet();
-        if (network == null) Dialogs.warning(this, "Select a network", "Select a network in the table first.");
+        if (network == null) {
+            Dialogs.warning(this, "Select a network", "Select a network in the table first.");
+        }
         return network;
     }
 
     private void fillNetworkForm() {
         Network network = selectedNetworkQuiet();
-        if (network != null) txtNetworkName.setText(network.getName());
+        if (network != null) {
+            txtNetworkName.setText(network.getName());
+        }
     }
 
     private void addNetwork() {
@@ -378,7 +417,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private void renameNetwork() {
         Network network = selectedNetwork();
-        if (network == null) return;
+        if (network == null) {
+            return;
+        }
         try {
             admin.renameNetwork(account, network, txtNetworkName.getText());
             setStatus("Renamed the network to " + network.getName() + ".");
@@ -390,8 +431,12 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private void deleteNetwork() {
         Network network = selectedNetwork();
-        if (network == null) return;
-        if (!confirm("Delete network " + network.getName() + "?")) return;
+        if (network == null) {
+            return;
+        }
+        if (!confirm("Delete network " + network.getName() + "?")) {
+            return;
+        }
         try {
             admin.deleteNetwork(account, network);
             txtNetworkName.setText("");
@@ -403,7 +448,6 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------ enterprise actions
-
     private Network shownNetwork() {
         int index = cmbNetwork.getSelectedIndex();
         return index < 0 || index >= networks.size() ? null : networks.get(index);
@@ -424,14 +468,34 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private void fillEnterpriseForm() {
         Enterprise enterprise = selectedEnterpriseQuiet();
-        if (enterprise != null) txtEnterpriseName.setText(enterprise.getName());
+
+        if (enterprise == null) {
+            txtEnterpriseName.setText("");
+            txtDonorAddress.setText("");
+            updateAddressField();
+            return;
+        }
+
+        txtEnterpriseName.setText(enterprise.getName());
+
+        if (enterprise instanceof FoodDonorEnterprise donor) {
+            cmbEnterpriseType.setSelectedItem(typeLabel(enterprise.getType()));
+            txtDonorAddress.setEnabled(true);
+            txtDonorAddress.setText(donor.getDonorProfile().getAddress());
+        } else {
+            cmbEnterpriseType.setSelectedItem(typeLabel(enterprise.getType()));
+            txtDonorAddress.setText("");
+            txtDonorAddress.setEnabled(false);
+        }
     }
 
     private void updateAddressField() {
         int index = cmbEnterpriseType.getSelectedIndex();
         boolean donor = index >= 0 && EnterpriseType.values()[index] == EnterpriseType.FOOD_DONOR;
         txtDonorAddress.setEnabled(donor);
-        if (!donor) txtDonorAddress.setText("");
+        if (!donor) {
+            txtDonorAddress.setText("");
+        }
     }
 
     private void addEnterprise() {
@@ -456,20 +520,31 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private void renameEnterprise() {
         Enterprise enterprise = selectedEnterprise();
-        if (enterprise == null) return;
+        if (enterprise == null) {
+            return;
+        }
         try {
             admin.renameEnterprise(account, enterprise, txtEnterpriseName.getText());
-            setStatus("Renamed the enterprise to " + enterprise.getName() + ".");
+
+            if (enterprise instanceof FoodDonorEnterprise) {
+                admin.updateDonorAddress(account, enterprise, txtDonorAddress.getText());
+            }
+
+            setStatus("Updated enterprise details for " + enterprise.getName() + ".");
         } catch (RuntimeException ex) {
-            Dialogs.error(this, "Cannot rename enterprise", ex.getMessage());
+            Dialogs.error(this, "Cannot update enterprise", ex.getMessage());
         }
         refreshAll();
     }
 
     private void deleteEnterprise() {
         Enterprise enterprise = selectedEnterprise();
-        if (enterprise == null) return;
-        if (!confirm("Delete enterprise " + enterprise.getName() + "?")) return;
+        if (enterprise == null) {
+            return;
+        }
+        if (!confirm("Delete enterprise " + enterprise.getName() + "?")) {
+            return;
+        }
         try {
             admin.deleteEnterprise(account, enterprise);
             txtEnterpriseName.setText("");
@@ -481,7 +556,6 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------ small helpers
-
     private boolean confirm(String question) {
         return JOptionPane.showConfirmDialog(this, question, "Confirm delete", JOptionPane.YES_NO_OPTION)
                 == JOptionPane.YES_OPTION;
@@ -496,7 +570,9 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         String[] words = type.name().toLowerCase().split("_");
         StringBuilder label = new StringBuilder();
         for (String word : words) {
-            if (label.length() > 0) label.append(' ');
+            if (label.length() > 0) {
+                label.append(' ');
+            }
             label.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
         }
         return label.toString();
@@ -534,7 +610,10 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private static JTable readOnlyTable(String... columns) {
         JTable table = new JTable(new DefaultTableModel(columns, 0) {
-            @Override public boolean isCellEditable(int row, int column) { return false; }
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
         });
         table.setRowHeight(24);
         table.setFillsViewportHeight(true);

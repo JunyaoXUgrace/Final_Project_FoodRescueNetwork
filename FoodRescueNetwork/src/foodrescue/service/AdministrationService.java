@@ -125,7 +125,7 @@ public final class AdministrationService {
             return createEnterprise(actor, enterprise);
         }
     }
-    
+
     public <T extends Enterprise> T createEnterprise(UserAccount actor, T enterprise) {
         synchronized (system) {
             ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
@@ -142,6 +142,19 @@ public final class AdministrationService {
             requireEnterprise(enterprise);
             requireUniqueEnterpriseName(enterprise.getNetwork(), name, enterprise);
             enterprise.rename(name);
+        }
+    }
+
+    public void updateDonorAddress(UserAccount actor, Enterprise enterprise, String address) {
+        synchronized (system) {
+            ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
+            requireEnterprise(enterprise);
+
+            if (!(enterprise instanceof FoodDonorEnterprise donor)) {
+                throw new IllegalArgumentException("Pickup address can only be updated for Food Donor enterprises.");
+            }
+
+            donor.getDonorProfile().updateAddress(address);
         }
     }
 
@@ -265,7 +278,7 @@ public final class AdministrationService {
 
     private void requireUniqueNetworkName(String name, Network except) {
         if (name == null || name.isBlank()) {
-            return; 
+            return;
         }
         for (Network other : system.getNetworks()) {
             if (other != except && other.getName().equalsIgnoreCase(name.strip())) {
@@ -273,10 +286,10 @@ public final class AdministrationService {
             }
         }
     }
-    
+
     private void requireUniqueEnterpriseName(Network network, String name, Enterprise except) {
         if (name == null || name.isBlank()) {
-            return; 
+            return;
         }
         for (Enterprise other : network.getEnterprises()) {
             if (other != except && other.getName().equalsIgnoreCase(name.strip())) {
