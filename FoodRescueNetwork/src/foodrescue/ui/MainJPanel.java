@@ -6,7 +6,7 @@ import foodrescue.model.UserAccount;
 import foodrescue.service.AuthenticationService;
 import java.awt.CardLayout;
 import java.util.Arrays;
-import java.util.Optional;
+import foodrescue.service.AuthenticationService.SignInResult;
 import java.util.concurrent.ExecutionException;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -55,10 +55,11 @@ public final class MainJPanel extends JPanel {
         signIn.setEnabled(false);
         username.setEnabled(false);
         password.setEnabled(false);
-        new SwingWorker<Optional<UserAccount>, Void>() {
-            @Override protected Optional<UserAccount> doInBackground() {
+        new SwingWorker<SignInResult, Void>() {
+            @Override
+            protected SignInResult doInBackground() {
                 try {
-                    return authentication.authenticate(name, secret);
+                    return authentication.signIn(name, secret);
                 } finally {
                     Arrays.fill(secret, '\0');
                 }
@@ -69,11 +70,14 @@ public final class MainJPanel extends JPanel {
                 username.setEnabled(true);
                 password.setEnabled(true);
                 try {
-                    Optional<UserAccount> result = get();
-                    if (result.isPresent()) {
-                        openArea(result.get());
+                    SignInResult result = get();
+                    if (result instanceof SignInResult.SignedIn success) {
+                        openArea(success.account());
                     } else {
-                        Dialogs.warning(MainJPanel.this, "Sign-in failed", "Check your username and password.");
+                        String message = result == SignInResult.Failure.DEACTIVATED
+                                ? "This account is deactivated. Contact your administrator."
+                                : "Check your username and password.";
+                        Dialogs.warning(MainJPanel.this, "Sign-in failed", message);
                         password.requestFocusInWindow();
                     }
                 } catch (InterruptedException e) {

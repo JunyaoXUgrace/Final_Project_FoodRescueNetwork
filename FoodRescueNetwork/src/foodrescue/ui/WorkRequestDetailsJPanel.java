@@ -93,7 +93,7 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
             String driver = p.getAssignedTo() == null
                     ? "Unassigned" : p.getAssignedTo().getDisplayName();
             return "Driver: " + driver
-                    + "\nTrip status: " + p.getStatus()
+                    + "\nQuantity: " + p.getListing().getQuantityLbs().toPlainString() + " lb"
                     + "\nReceipt confirmed: " + (p.isReceiptConfirmed() ? "Yes" : "No")
                     + "\nPickup address: " + p.getListing().getDonor().getAddress()
                     + "\nFailure reason: " + recorded(p.getFailureReason());
@@ -253,7 +253,7 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
         txtCreated.setEditable(false);
 
         lblCurrentRole.setLabelFor(txtCurrentRole);
-        lblCurrentRole.setText("Current role");
+        lblCurrentRole.setText("Viewed as");
 
         txtCurrentRole.setEditable(false);
 

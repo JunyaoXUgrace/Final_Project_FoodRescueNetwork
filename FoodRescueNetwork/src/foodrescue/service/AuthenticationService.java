@@ -12,10 +12,33 @@ public final class AuthenticationService {
         this.system = Objects.requireNonNull(system);
     }
 
-    /** The caller owns the char array and should clear it after this call. */
+    public sealed interface SignInResult {
+
+        record SignedIn(UserAccount account) implements SignInResult {
+
+        }
+
+        enum Failure implements SignInResult {
+            INVALID_CREDENTIALS, DEACTIVATED
+        }
+    }
+
+    // The caller owns the char array and should clear it after this call.
     public Optional<UserAccount> authenticate(String username, char[] password) {
-        return system.findAccount(username)
-                .filter(UserAccount::isActive)
-                .filter(account -> account.verifiesPassword(password));
+        SignInResult result = signIn(username, password);
+        return result instanceof SignInResult.SignedIn success
+                ? Optional.of(success.account()) : Optional.empty();
+    }
+
+    // Only report deactivation after the supplied password has been verified.
+    public SignInResult signIn(String username, char[] password) {
+        UserAccount account = system.findAccount(username).orElse(null);
+        if (account == null || !account.verifiesPassword(password)) {
+            return SignInResult.Failure.INVALID_CREDENTIALS;
+        }
+        if (!account.isActive()) {
+            return SignInResult.Failure.DEACTIVATED;
+        }
+        return new SignInResult.SignedIn(account);
     }
 }
