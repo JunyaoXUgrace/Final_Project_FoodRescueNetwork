@@ -664,57 +664,68 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         panel.add(new JLabel("Password:"));
         panel.add(txtPassword);
 
-        int result = JOptionPane.showConfirmDialog(
-                this,
-                panel,
-                "Add User Account",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE);
+        // Allow the administrator to correct invalid inputs without losing entered details.
+        while (true) {
+            int result = JOptionPane.showConfirmDialog(
+                    this,
+                    panel,
+                    "Add User Account",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
 
-        char[] password = txtPassword.getPassword();
+            char[] password = txtPassword.getPassword();
 
-        try {
-            if (result != JOptionPane.OK_OPTION) {
-                return;
+            try {
+                if (result != JOptionPane.OK_OPTION) {
+                    return;
+                }
+
+                Organization org = displayedOrganizations.get(
+                        cmbOrganization.getSelectedIndex());
+
+                RoleType role = (RoleType) cmbRole.getSelectedItem();
+
+                // Validate profile information using the shared model.
+                UserProfile profile = new UserProfile(
+                        txtName.getText(),
+                        txtEmail.getText(),
+                        txtPhone.getText());
+
+                // Create the account through the permission-checked service.
+                AdministrationService service = new AdministrationService(system);
+
+                service.createAccount(
+                        account,
+                        txtUsername.getText().trim(),
+                        password,
+                        profile,
+                        role,
+                        org);
+
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(this,
+                        ex.getMessage()
+                        + "\n\nYour entered information has been retained."
+                        + "\nPlease reenter your password for security.",
+                        "Cannot Create User",
+                        JOptionPane.ERROR_MESSAGE);
+
+                // Reopen the dialog so the administrator can correct the input.
+                continue;
+
+            } finally {
+                // Clear temporary password data after every attempt.
+                Arrays.fill(password, '\0');
+                txtPassword.setText("");
             }
-
-            Organization org = displayedOrganizations.get(
-                    cmbOrganization.getSelectedIndex());
-
-            RoleType role = (RoleType) cmbRole.getSelectedItem();
-
-            // Validate profile information using the shared model.
-            UserProfile profile = new UserProfile(
-                    txtName.getText(),
-                    txtEmail.getText(),
-                    txtPhone.getText());
-
-            // Create the account through the permission-checked service.
-            AdministrationService service = new AdministrationService(system);
-
-            service.createAccount(
-                    account,
-                    txtUsername.getText().trim(),
-                    password,
-                    profile,
-                    role,
-                    org);
 
             populateUserAccounts();
 
             JOptionPane.showMessageDialog(this,
                     "User account created successfully.");
 
-        } catch (RuntimeException ex) {
-            JOptionPane.showMessageDialog(this,
-                    ex.getMessage(),
-                    "Cannot Create User",
-                    JOptionPane.ERROR_MESSAGE);
-
-        } finally {
-            // Clear temporary password data for security.
-            Arrays.fill(password, '\0');
-            txtPassword.setText("");
+            // Exit the retry loop after successful account creation.
+            return;
         }
     }//GEN-LAST:event_btnAddUserActionPerformed
 
