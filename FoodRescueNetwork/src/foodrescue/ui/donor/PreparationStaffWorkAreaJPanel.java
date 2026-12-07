@@ -17,7 +17,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.math.BigDecimal;
 
-// Primary Owner: Eda Imer. 
+// Primary Owner: Eda Imer.
 // Preparation Staff dashboard for managing claimed donations,
 // viewing pickup details, and marking donations ready for pickup.
 // Business operations are handled through DonationService.
@@ -25,7 +25,7 @@ import java.math.BigDecimal;
 public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
     private final UserAccount account;
-    
+
     // Track the listings displayed in the donations table.
     private final List<FoodListing> displayedListings = new ArrayList<>();
 
@@ -55,7 +55,7 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
             lblNetwork.setText(donor.getNetwork().getName());
         }
     }
-    
+
     // Display claimed donations belonging to the staff member's enterprise.
     private void populateClaimedDonations() {
         displayedListings.clear();
@@ -117,7 +117,7 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
 
         tblClaimedDonations.setModel(model);
     }
-    
+
        // Retrieve the donation selected by the staff member.
     private FoodListing getSelectedListing() {
         int selectedRow = tblClaimedDonations.getSelectedRow();
@@ -131,7 +131,7 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         int modelRow = tblClaimedDonations.convertRowIndexToModel(selectedRow);
         return displayedListings.get(modelRow);
     }
-    
+
     // Find existing pickup requests for the selected donation.
     private List<PickupRequest> findPickupRequests(FoodListing listing) {
         List<PickupRequest> pickups = new ArrayList<>();
@@ -156,7 +156,7 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
 
         return pickups;
     }
-    
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -386,7 +386,6 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
-        // TODO add your handling code here:
         // Filter claimed donations using the selected search criteria.
         populateClaimedDonations();
 
@@ -408,7 +407,6 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnSearchActionPerformed
 
     private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
-        // TODO add your handling code here:
         // Clear search criteria and restore all claimed donations.
         txtSearch.setText("");
         cmbSearchType.setSelectedIndex(0);
@@ -416,7 +414,6 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnResetActionPerformed
 
     private void btnMarkforPickupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMarkforPickupActionPerformed
-        // TODO add your handling code here:
         // Mark the selected donation ready through the donation service.
         FoodListing listing = getSelectedListing();
 
@@ -442,7 +439,6 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnMarkforPickupActionPerformed
 
     private void btnViewPickupDetailsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewPickupDetailsActionPerformed
-        // TODO add your handling code here:
         // Display donation and logistics information for the selected listing.
         FoodListing listing = getSelectedListing();
 
@@ -484,7 +480,6 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnViewPickupDetailsActionPerformed
 
     private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
-        // TODO add your handling code here:
         // Open the staff profile editor and refresh the displayed name.
         if (DonorProfileDialog.showDialog(this, account)) {
             populateStaffInformation();
@@ -492,7 +487,6 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnManageProfileActionPerformed
 
     private void btnGenerateReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateReportActionPerformed
-        // TODO add your handling code here:
         // Generate a monthly summary of claimed and ready donations.
         if (account == null || !(account.getEnterprise()
                 instanceof FoodDonorEnterprise donor)) {

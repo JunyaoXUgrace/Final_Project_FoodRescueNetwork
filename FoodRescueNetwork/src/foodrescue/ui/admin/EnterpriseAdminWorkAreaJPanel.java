@@ -29,7 +29,7 @@ import javax.swing.JCheckBox;
 
 
 // Primary Owner: Eda Imer.
-// Development TODO: Add the CRUD screens for organizations and user accounts within the signed-in enterprise.
+// Manages organizations and user accounts within the signed-in enterprise.
 public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     private final EcoSystem system;
     private final UserAccount account;
@@ -58,7 +58,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         lblEnterpriseName.setText(account.getEnterprise().getName());
         lblNetworkName.setText(account.getEnterprise().getNetwork().getName());
     }
-    
+
     // Display operational organizations within the administrator's enterprise.
     private void populateOrganizations() {
         displayedOrganizations.clear();
@@ -88,7 +88,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
 
         tblOrganizations.setModel(model);
     }
-    
+
     // Display operational user accounts within the administrator's enterprise.
     private void populateUserAccounts() {
         displayedAccounts.clear();
@@ -124,7 +124,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
 
         tblUserAccounts.setModel(model);
     }
-    
+
     // Return the organization types supported by the current enterprise.
     private String[] getOrganizationTypes() {
         Enterprise enterprise = account.getEnterprise();
@@ -147,7 +147,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
 
         return new String[0];
     }
-    
+
     // Create the selected organization with its predefined operational roles.
     private Organization createOrganizationByType(String type) {
         Enterprise enterprise = account.getEnterprise();
@@ -181,7 +181,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                 throw new IllegalArgumentException("Invalid organization type.");
         };
     }
-    
+
     // Retrieve the selected organization using its model row index.
     private Organization getSelectedOrganization() {
         int row = tblOrganizations.getSelectedRow();
@@ -195,7 +195,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
 
         return displayedOrganizations.get(modelRow);
     }
-    
+
     // Retrieve the selected account using its model row index.
     private UserAccount getSelectedAccount() {
         int row = tblUserAccounts.getSelectedRow();
@@ -440,7 +440,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
-        // TODO add your handling code here:
         // Reuse the shared profile dialog for the signed-in administrator.
         if (DonorProfileDialog.showDialog(this, account)) {
             populateEnterpriseInformation();
@@ -449,7 +448,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnManageProfileActionPerformed
 
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
-        // TODO add your handling code here:
         // Reload the enterprise information and both management tables.
         populateEnterpriseInformation();
         populateOrganizations();
@@ -457,7 +455,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnRefreshActionPerformed
 
     private void btnAddOrganizationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddOrganizationActionPerformed
-        // TODO add your handling code here:
         // Allow the administrator to select a supported organization type.
         String[] types = getOrganizationTypes();
 
@@ -520,7 +517,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnAddOrganizationActionPerformed
 
     private void btnRenameOrganizationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRenameOrganizationActionPerformed
-        // TODO add your handling code here:
             try {
                 Organization org = getSelectedOrganization();
 
@@ -565,7 +561,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnRenameOrganizationActionPerformed
 
     private void btnDeleteOrganizationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteOrganizationActionPerformed
-        // TODO add your handling code here:
         try {
             Organization org = getSelectedOrganization();
 
@@ -599,7 +594,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnDeleteOrganizationActionPerformed
 
     private void btnAddUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddUserActionPerformed
-        // TODO add your handling code here:
         // Ensure an organization exists before creating an account.
         if (displayedOrganizations.isEmpty()) {
             JOptionPane.showMessageDialog(this,
@@ -702,7 +696,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                         role,
                         org);
 
-            } catch (RuntimeException ex) {
+            } catch (IllegalArgumentException | IllegalStateException ex) {
                 JOptionPane.showMessageDialog(this,
                         ex.getMessage()
                         + "\n\nYour entered information has been retained."
@@ -730,7 +724,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnAddUserActionPerformed
 
     private void btnEditUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditUserActionPerformed
-        // TODO add your handling code here:
         try {
             UserAccount target = getSelectedAccount();
             UserProfile currentProfile = target.getProfile();
@@ -802,7 +795,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnEditUserActionPerformed
 
     private void btnResetPasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetPasswordActionPerformed
-        // TODO add your handling code here:
         try {
             UserAccount target = getSelectedAccount();
 
@@ -872,7 +864,6 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnResetPasswordActionPerformed
 
     private void btnDeleteUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteUserActionPerformed
-        // TODO add your handling code here:
         try {
             UserAccount target = getSelectedAccount();
 

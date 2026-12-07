@@ -400,7 +400,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSubmitApplicationActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSubmitApplicationActionPerformed
-        // TODO add your handling code here:
         // Submit the donor application through the donation service.
     try {
         DonationService donationService = new DonationService(system);
@@ -416,7 +415,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnSubmitApplicationActionPerformed
 
     private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
-        // TODO add your handling code here:
         // Filters listings using the selected search method.
         String keyword = txtSearch.getText().trim();
         String searchBy = cmbSearchBy.getSelectedItem().toString();
@@ -445,7 +443,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnSearchActionPerformed
 
     private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
-        // TODO add your handling code here:
         // Clears the search and restores all donor listings.
         txtSearch.setText("");
         cmbSearchBy.setSelectedItem("Name");
@@ -453,7 +450,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnResetActionPerformed
 
     private void btnCreateListingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateListingActionPerformed
-        // TODO add your handling code here:
         // Prevent unapproved donors from publishing food listings.
         populateDonorInformation();
 
@@ -513,7 +509,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnCreateListingActionPerformed
 
     private void btnEditListingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditListingActionPerformed
-        // TODO add your handling code here:
                 FoodListing listing = getSelectedListing();
 
         if (listing == null) {
@@ -592,7 +587,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnEditListingActionPerformed
 
     private void btnWithdrawListingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnWithdrawListingActionPerformed
-        // TODO add your handling code here:
                 FoodListing listing = getSelectedListing();
 
         if (listing == null) {
@@ -636,7 +630,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnWithdrawListingActionPerformed
 
     private void btnGenerateReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateReportActionPerformed
-        // TODO add your handling code here:
         // Generate a monthly summary of the donor's food listings.
         if (!(account.getEnterprise() instanceof FoodDonorEnterprise donor)) {
             return;
@@ -721,7 +714,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnGenerateReportActionPerformed
 
     private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
-        // TODO add your handling code here:
         // Open the profile dialog and refresh information after saving.
         if (DonorProfileDialog.showDialog(this, account)) {
             populateDonorInformation();
