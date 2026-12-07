@@ -314,7 +314,7 @@
                 <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
                   <ComponentRef name="txtCurrentRole"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Current role"/>
+                <Property name="text" type="java.lang.String" value="Viewed as"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JTextField" name="txtCurrentRole">
