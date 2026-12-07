@@ -410,7 +410,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     private Network selectedNetwork() {
         Network network = selectedNetworkQuiet();
         if (network == null) {
-            Dialogs.warning(this, "Select a network", "Select a network in the table first.");
+            Dialogs.error(this, "Select a network", "Select a network in the table first.");
         }
         return network;
     }
@@ -480,7 +480,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     private Enterprise selectedEnterprise() {
         Enterprise enterprise = selectedEnterpriseQuiet();
         if (enterprise == null) {
-            Dialogs.warning(this, "Select an enterprise", "Select an enterprise in the table first.");
+            Dialogs.error(this, "Select an enterprise", "Select an enterprise in the table first.");
         }
         return enterprise;
     }
@@ -520,7 +520,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     private void addEnterprise() {
         Network network = shownNetwork();
         if (network == null) {
-            Dialogs.warning(this, "Choose a network", "Choose the network that will hold the new enterprise.");
+            Dialogs.error(this, "Choose a network", "Choose the network that will hold the new enterprise.");
             return;
         }
         try {
