@@ -370,8 +370,6 @@ public final class EnterpriseAdminsJPanel extends JPanel {
         try {
             requireMatchingPasswords(password);
             admin.resetPassword(account, member, password);
-            System.out.println("Password reset for: " + member.getUsername());
-            System.out.println("New password verifies: " + member.verifiesPassword(password));
             txtPassword.setText("");
             txtConfirm.setText("");
             setStatus("Reset the password for " + member.getUsername() + ".");

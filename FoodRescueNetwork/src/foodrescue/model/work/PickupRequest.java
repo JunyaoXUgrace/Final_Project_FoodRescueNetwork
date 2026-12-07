@@ -14,8 +14,7 @@ import java.util.Objects;
  * Primary Owner: Neelaveni Ambati for dispatch and trip state. Collaboration:
  * Eda Imer supplies the ready listing, Junyao Xu requests pickup and confirms
  * receipt, and Sonal Gabburi supplies safety holds. All queues track this one
- * instance. TODO: Connect authorized driver updates and Food Bank receipt
- * screens to their services.
+ * instance. 
  */
 public final class PickupRequest extends WorkRequest {
 

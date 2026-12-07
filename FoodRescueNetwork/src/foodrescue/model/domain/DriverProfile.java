@@ -8,7 +8,6 @@ import java.util.Objects;
 
 // Primary Owner: Neelaveni Ambati (Volunteer Logistics).
 // Shared dependency: Dispatcher assignments link this profile to an individual Driver login.
-// Development TODO: Add the driver management form on the Logistics branch.
 /** Driver contact details paired with the individual driver login. */
 public final class DriverProfile implements Serializable {
     private static final long serialVersionUID = 1L;
