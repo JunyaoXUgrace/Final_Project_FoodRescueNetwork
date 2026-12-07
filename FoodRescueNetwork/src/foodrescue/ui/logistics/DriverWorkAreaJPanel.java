@@ -92,6 +92,8 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
         btnReportFailure = new javax.swing.JButton();
         txtFailureReason = new javax.swing.JTextField();
         jLabel1 = new javax.swing.JLabel();
+        btnManageProfile = new javax.swing.JButton();
+        jLabel2 = new javax.swing.JLabel();
 
         tblTrips.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -135,31 +137,54 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
 
         jLabel1.setText("Failure reason:");
 
+        btnManageProfile.setText("Manage Profile");
+        btnManageProfile.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnManageProfileActionPerformed(evt);
+            }
+        });
+
+        jLabel2.setText("Driver ");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
+                .addGap(20, 20, 20)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(btnPickedUp)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnDelivered))
+                        .addComponent(jLabel2)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(btnManageProfile)
+                        .addGap(229, 229, 229))
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(jLabel1)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(txtFailureReason, javax.swing.GroupLayout.PREFERRED_SIZE, 194, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(btnReportFailure)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 605, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 207, Short.MAX_VALUE))
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(btnPickedUp)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(btnDelivered))
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(jLabel1)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(txtFailureReason, javax.swing.GroupLayout.PREFERRED_SIZE, 194, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(btnReportFailure)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 203, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 605, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(0, 187, Short.MAX_VALUE))))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
+                .addGap(25, 25, 25)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnManageProfile)
+                    .addComponent(jLabel2))
+                .addGap(18, 18, 18)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 309, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
@@ -170,7 +195,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
                     .addComponent(jLabel1)
                     .addComponent(txtFailureReason, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnReportFailure))
-                .addContainerGap(86, Short.MAX_VALUE))
+                .addContainerGap(20, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -188,16 +213,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnPickedUpActionPerformed
 
     private void txtFailureReasonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFailureReasonActionPerformed
-        PickupRequest pickup = selectedTrip();
-        if (pickup == null) {
-            return;
-        }
-        try {
-            logistics.reportFailure(account, pickup, txtFailureReason.getText());
-            txtFailureReason.setText("");
-        } catch (RuntimeException ex) {
-            Dialogs.error(this, "Cannot report failure", ex.getMessage());
-        }
+        reportFailure();
         refreshTable();    }//GEN-LAST:event_txtFailureReasonActionPerformed
 
     private void btnDeliveredActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeliveredActionPerformed
@@ -217,12 +233,18 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
         reportFailure();
     }//GEN-LAST:event_btnReportFailureActionPerformed
 
+    private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
+        foodrescue.ui.donor.DonorProfileDialog.showDialog(this, account);
+    }//GEN-LAST:event_btnManageProfileActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnDelivered;
+    private javax.swing.JButton btnManageProfile;
     private javax.swing.JButton btnPickedUp;
     private javax.swing.JButton btnReportFailure;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JTable tblTrips;
     private javax.swing.JTextField txtFailureReason;
