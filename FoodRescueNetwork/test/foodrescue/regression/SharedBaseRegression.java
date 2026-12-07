@@ -66,6 +66,8 @@ public final class SharedBaseRegression {
         System.out.println("PASS  Receipt, reservations, release and one-time deduction");
         ReportingChecks.run(ConfigureSystem.create());
         System.out.println("PASS  System report counts each transaction once");
+        InvalidActionChecks.run(ConfigureSystem.create());
+        System.out.println("PASS  Duplicate, blocked and expired claims, distribution limits and donor name sync");
         FakerChecks.run();
         System.out.println("PASS  Bundled Java Faker and regex generation");
         AdminChecks.run(ConfigureSystem.create());
