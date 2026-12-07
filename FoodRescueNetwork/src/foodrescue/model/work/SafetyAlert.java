@@ -57,4 +57,9 @@ public final class SafetyAlert extends WorkRequest {
         this.outcome = outcome;
         this.resolution = resolutionNote;
     }
+
+    @Override
+    public String toString() {
+        return getId();
+    }
 }
