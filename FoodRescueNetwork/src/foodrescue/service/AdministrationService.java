@@ -142,7 +142,7 @@ public final class AdministrationService {
             ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
             requireEnterprise(enterprise);
             requireUniqueEnterpriseName(enterprise.getNetwork(), name, enterprise);
-            enterprise.rename(name);
+            renameWithDonor(enterprise, name);
         }
     }
 
@@ -178,8 +178,7 @@ public final class AdministrationService {
                 validAddress = ModelValues.text(address, "Pickup address");
             }
 
-            // All validation passed. Now apply both changes.
-            enterprise.rename(validName);
+            renameWithDonor(enterprise, validName);
 
             if (donorProfile != null) {
                 donorProfile.updateAddress(validAddress);
@@ -255,6 +254,14 @@ public final class AdministrationService {
             requireManagedAccount(actor, target);
             system.removeAccount(target);
         }
+    }
+
+    private static void renameWithDonor(Enterprise enterprise, String newName) {
+        if (enterprise instanceof FoodDonorEnterprise donor
+                && donor.getDonorProfile().getName().equals(enterprise.getName())) {
+            donor.getDonorProfile().rename(newName);
+        }
+        enterprise.rename(newName);
     }
 
     private void requireAdmin(UserAccount actor) {
