@@ -119,7 +119,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
         for (PickupRequest pickup : pickups) {
             FoodListing listing = pickup.getListing();
             model.addRow(new Object[]{pickup.getId(), listing.getName(), listing.getQuantityLbs(),
-                listing.getDonor().getAddress(), pickup.getFoodBank().getName(), pickup.getStatus()});
+                pickup.getPickupAddress(), pickup.getFoodBank().getName(), pickup.getStatus()});
         }
         String[] names = assignable.stream()
                 .map(driver -> driver.getAccount().getDisplayName() + " (" + driver.getPhone() + ")")

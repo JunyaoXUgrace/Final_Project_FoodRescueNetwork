@@ -17,8 +17,10 @@ import foodrescue.service.WorkRoutingService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import static foodrescue.regression.Checks.*;
+import foodrescue.model.domain.DonorProfile;
 
 final class RoutingChecks {
+
     private final EcoSystem system;
     private final UserAccount bank;
     private final UserAccount manager;
@@ -46,6 +48,7 @@ final class RoutingChecks {
 
     static void run(EcoSystem system) {
         RoutingChecks checks = new RoutingChecks(system);
+        checks.pickupAddressSnapshot();
         checks.assignmentAndVisibility();
         checks.collidingId();
     }
@@ -62,6 +65,28 @@ final class RoutingChecks {
                 && bank.getWorkQueue().find(claim.getId()).orElseThrow() == listing.getClaim(),
                 "Food Bank and Donor Management reference the same confirmed claim");
         return new PickupRequest(system.nextId("REQ"), bank, dispatcher.getOrganization(), listing);
+    }
+
+    private void pickupAddressSnapshot() {
+        FoodDonorEnterprise donor = (FoodDonorEnterprise) manager.getEnterprise();
+        DonorProfile profile = donor.getDonorProfile();
+
+        String originalAddress = profile.getAddress();
+        PickupRequest pickup = claimedPickup();
+
+        try {
+            profile.updateAddress("Updated Test Address");
+
+            that(pickup.getPickupAddress().equals(originalAddress),
+                    "Existing pickup keeps its original donor address after profile update");
+
+            PickupRequest newPickup = claimedPickup();
+
+            that(newPickup.getPickupAddress().equals("Updated Test Address"),
+                    "New pickup captures the donor's updated address");
+        } finally {
+            profile.updateAddress(originalAddress);
+        }
     }
 
     private void assignmentAndVisibility() {

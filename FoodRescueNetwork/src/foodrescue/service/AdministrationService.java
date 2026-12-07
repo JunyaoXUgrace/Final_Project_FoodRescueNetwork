@@ -15,6 +15,7 @@ import foodrescue.model.FoodBankEnterprise;
 import foodrescue.model.FoodDonorEnterprise;
 import foodrescue.model.VolunteerLogisticsEnterprise;
 import foodrescue.model.domain.DonorProfile;
+import foodrescue.model.domain.ModelValues;
 
 // Primary Owners: Neelaveni Ambati (System Admin) and Eda Imer (Enterprise Admin), in their respective scopes.
 // Development TODO: Keep future CRUD writes within the same account and organization boundaries.
@@ -155,6 +156,34 @@ public final class AdministrationService {
             }
 
             donor.getDonorProfile().updateAddress(address);
+        }
+    }
+
+    public void updateEnterpriseDetails(UserAccount actor, Enterprise enterprise,
+            String name, String address) {
+        synchronized (system) {
+            ServiceAccess.require(system, actor, RoleType.SYSTEM_ADMIN);
+            requireEnterprise(enterprise);
+
+            // Validate the enterprise name first.
+            String validName = ModelValues.text(name, "Enterprise name");
+            requireUniqueEnterpriseName(enterprise.getNetwork(), validName, enterprise);
+
+            // Validate the donor address before changing either field.
+            DonorProfile donorProfile = null;
+            String validAddress = null;
+
+            if (enterprise instanceof FoodDonorEnterprise donor) {
+                donorProfile = donor.getDonorProfile();
+                validAddress = ModelValues.text(address, "Pickup address");
+            }
+
+            // All validation passed. Now apply both changes.
+            enterprise.rename(validName);
+
+            if (donorProfile != null) {
+                donorProfile.updateAddress(validAddress);
+            }
         }
     }
 

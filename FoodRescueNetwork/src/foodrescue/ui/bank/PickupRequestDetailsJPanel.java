@@ -73,7 +73,7 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
         txtDelivered.setText(formatTime(pickup.getDeliveredAt()));
 
         // [Junyao] Start long addresses and failure notes at the first line.
-        txtPickupAddress.setText(listing.getDonor().getAddress());
+        txtPickupAddress.setText(pickup.getPickupAddress());
         txtPickupAddress.setCaretPosition(0);
         String reason = pickup.getFailureReason();
         txtFailureReason.setText(reason == null || reason.isBlank() ? "N/A" : reason);

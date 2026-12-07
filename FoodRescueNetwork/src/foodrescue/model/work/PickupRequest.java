@@ -11,15 +11,18 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Primary Owner: Neelaveni Ambati for dispatch and trip state.
- * Collaboration: Eda Imer supplies the ready listing, Junyao Xu requests pickup and confirms
- * receipt, and Sonal Gabburi supplies safety holds. All queues track this one instance.
- * TODO: Connect authorized driver updates and Food Bank receipt screens to their services.
+ * Primary Owner: Neelaveni Ambati for dispatch and trip state. Collaboration:
+ * Eda Imer supplies the ready listing, Junyao Xu requests pickup and confirms
+ * receipt, and Sonal Gabburi supplies safety holds. All queues track this one
+ * instance. TODO: Connect authorized driver updates and Food Bank receipt
+ * screens to their services.
  */
 public final class PickupRequest extends WorkRequest {
+
     private static final long serialVersionUID = 1L;
 
     private final FoodListing listing;
+    private final String pickupAddress;
     private DriverProfile assignedDriver;
     private Instant deliveredAt;
     private String failureReason;
@@ -28,10 +31,15 @@ public final class PickupRequest extends WorkRequest {
     public PickupRequest(String id, UserAccount sender, Organization receiver, FoodListing listing) {
         super(id, RequestType.PICKUP, sender, receiver);
         this.listing = Objects.requireNonNull(listing, "FoodListing");
+        this.pickupAddress = listing.getDonor().getAddress();
     }
 
     public FoodListing getListing() {
         return listing;
+    }
+
+    public String getPickupAddress() {
+        return pickupAddress;
     }
 
     public DriverProfile getAssignedDriver() {
@@ -65,8 +73,9 @@ public final class PickupRequest extends WorkRequest {
     }
 
     /**
-     * Model primitive used by LogisticsService after it validates the dispatcher, availability and food.
-     * A successful assignment always links this instance to both Delivery and the driver's own queue.
+     * Model primitive used by LogisticsService after it validates the
+     * dispatcher, availability and food. A successful assignment always links
+     * this instance to both Delivery and the driver's own queue.
      */
     public void assignDriver(DriverProfile driver) {
         Objects.requireNonNull(driver, "Driver");
@@ -75,7 +84,9 @@ public final class PickupRequest extends WorkRequest {
             if (account.getEnterprise() != getReceiverOrganization().getEnterprise()) {
                 throw new IllegalArgumentException("Driver belongs to another logistics enterprise.");
             }
-            if (assignedDriver == driver) return;
+            if (assignedDriver == driver) {
+                return;
+            }
             if (getStatus() != RequestStatus.REQUESTED) {
                 throw new IllegalStateException("Only a requested pickup can be assigned.");
             }
@@ -107,7 +118,10 @@ public final class PickupRequest extends WorkRequest {
         failureReason = failure;
     }
 
-    /** The food bank service creates the batch and records receipt as a single operation. */
+    /**
+     * The food bank service creates the batch and records receipt as a single
+     * operation.
+     */
     public synchronized void confirmReceipt() {
         if (getStatus() != RequestStatus.DELIVERED || receiptConfirmed) {
             throw new IllegalStateException("Receipt requires a delivered, unreceived pickup");

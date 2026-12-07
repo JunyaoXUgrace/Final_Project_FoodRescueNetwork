@@ -65,6 +65,11 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     private List<Enterprise> enterprises = List.of();
 
     private final JLabel status = new JLabel(" ");
+    private final javax.swing.Timer statusTimer
+            = new javax.swing.Timer(6000, e -> {
+                status.setText(" ");
+                status.setForeground(MUTED);
+            });
 
     // Networks tab
     private final JTable tblNetworks = readOnlyTable("Network ID", "Name", "Enterprises");
@@ -104,11 +109,15 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         add(buildHeader(), BorderLayout.NORTH);
 
         JTabbedPane tabs = new JTabbedPane();
+        statusTimer.setRepeats(false);
         tabs.addTab("Networks", buildNetworksTab());
         tabs.addTab("Enterprises", buildEnterprisesTab());
+        tabs.addTab("Enterprise Admins",
+                new EnterpriseAdminsJPanel(system, account, this::setStatus)
+        );
         tabs.addTab("System Report", buildReportTab());
         tabs.addChangeListener(e -> {
-            if (tabs.getSelectedIndex() == 2) {
+            if (tabs.getSelectedIndex() == 3) {
                 refreshReport();
             }
         });
@@ -145,6 +154,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     private JPanel buildNetworksTab() {
         JPanel tab = tabPanel();
+
         JPanel listing = titled("Networks");
         listing.setLayout(new BorderLayout(0, 6));
         listing.add(new JScrollPane(tblNetworks), BorderLayout.CENTER);
@@ -152,13 +162,21 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         tab.add(listing, BorderLayout.CENTER);
 
         JPanel form = titled("Network details");
-        form.setLayout(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        form.add(new JLabel("Network name:"));
-        form.add(txtNetworkName);
-        form.add(button("Add Network", e -> addNetwork()));
-        form.add(button("Rename Selected", e -> renameNetwork()));
-        form.add(button("Delete Selected", e -> deleteNetwork()));
-        form.add(button("Refresh", e -> refreshAll()));
+        form.setLayout(new BorderLayout(8, 6));
+
+        JPanel fields = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        fields.add(new JLabel("Network name:"));
+        fields.add(txtNetworkName);
+
+        JPanel actions = new JPanel(new GridLayout(2, 2, 8, 6));
+        actions.add(button("Add Network", e -> addNetwork()));
+        actions.add(button("Update Selected", e -> renameNetwork()));
+        actions.add(button("Delete Selected", e -> deleteNetwork()));
+        actions.add(button("Refresh", e -> refreshAll()));
+
+        form.add(fields, BorderLayout.NORTH);
+        form.add(actions, BorderLayout.CENTER);
+
         tab.add(form, BorderLayout.SOUTH);
 
         tblNetworks.getSelectionModel().addListSelectionListener(e -> {
@@ -166,6 +184,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
                 fillNetworkForm();
             }
         });
+
         return tab;
     }
 
@@ -217,7 +236,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         form.add(hint, c);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         buttons.add(button("Add Enterprise", e -> addEnterprise()));
-        buttons.add(button("Rename Selected", e -> renameEnterprise()));
+        buttons.add(button("Update Selected", e -> renameEnterprise()));
         buttons.add(button("Delete Selected", e -> deleteEnterprise()));
         buttons.add(button("Refresh", e -> refreshAll()));
         c.gridy = 3;
@@ -254,18 +273,18 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
 
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        JPanel cards = new JPanel(new GridLayout(1, 5, 10, 0));
+        JPanel cards = new JPanel(new GridLayout(2, 3, 10, 8));
         String[] captions = {"Food donated (lbs)", "Food delivered (lbs)", "Food distributed (lbs)",
             "Food discarded (lbs)", "Completed pickups"};
         for (int i = 0; i < captions.length; i++) {
             cards.add(card(cardValues[i], captions[i]));
         }
         cards.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+        cards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
         body.add(cards);
         body.add(Box.createVerticalStrut(10));
 
-        JPanel tables = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel tables = new JPanel(new GridLayout(2, 1, 10, 10));
         JPanel pickups = titled("Pickups by status");
         pickups.setLayout(new BorderLayout());
         pickups.add(new JScrollPane(tblPickupStatus), BorderLayout.CENTER);
@@ -524,11 +543,12 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
             return;
         }
         try {
-            admin.renameEnterprise(account, enterprise, txtEnterpriseName.getText());
-
-            if (enterprise instanceof FoodDonorEnterprise) {
-                admin.updateDonorAddress(account, enterprise, txtDonorAddress.getText());
-            }
+            admin.updateEnterpriseDetails(
+                    account,
+                    enterprise,
+                    txtEnterpriseName.getText(),
+                    txtDonorAddress.getText()
+            );
 
             setStatus("Updated enterprise details for " + enterprise.getName() + ".");
         } catch (RuntimeException ex) {
@@ -564,6 +584,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
     private void setStatus(String message) {
         status.setForeground(GOOD);
         status.setText(message);
+        statusTimer.restart();
     }
 
     private static String typeLabel(EnterpriseType type) {
