@@ -7,6 +7,7 @@ import foodrescue.model.FoodDonorEnterprise;
 import foodrescue.model.Network;
 import foodrescue.model.domain.FoodListing;
 import foodrescue.model.domain.ModelValues;
+import foodrescue.model.domain.SafetyPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import foodrescue.model.RoleType;
@@ -142,6 +143,9 @@ public final class SafetyService {
             if (hasOpenAlert(inspector, listing)) {
                 throw new IllegalStateException("This listing already has an open safety alert.");
             }
+            if (listing.isBlocked()) {
+                throw new IllegalStateException("This listing was rejected by Compliance and stays blocked.");
+            }
             Organization compliance = null;
             for (Organization organization : inspector.getEnterprise().getOrganizations()) {
                 if (organization.supports(RoleType.COMPLIANCE_OFFICER)) {
@@ -155,6 +159,72 @@ public final class SafetyService {
             new WorkRoutingService(system).submit(alert);
             listing.setBlocked(true);
             return alert;
+        }
+    }
+
+    public void addProhibitedCategory(UserAccount officer, String category) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            String name = ModelValues.text(category, "Category");
+            SafetyPolicy policy = policyFor(officer);
+            if (policy.isProhibited(name)) {
+                throw new IllegalStateException("This category is already on the prohibited list.");
+            }
+            policy.prohibit(name);
+        }
+    }
+
+    public void updateProhibitedCategory(UserAccount officer, String oldCategory, String newCategory) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            SafetyPolicy policy = policyFor(officer);
+            if (oldCategory == null || !policy.isProhibited(oldCategory)) {
+                throw new IllegalArgumentException("Choose a category from the prohibited list.");
+            }
+            String name = ModelValues.text(newCategory, "Category");
+            if (!name.equalsIgnoreCase(oldCategory.trim()) && policy.isProhibited(name)) {
+                throw new IllegalStateException("This category is already on the prohibited list.");
+            }
+            policy.allow(oldCategory);
+            policy.prohibit(name);
+        }
+    }
+
+    public void removeProhibitedCategory(UserAccount officer, String category) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            SafetyPolicy policy = policyFor(officer);
+            if (category == null || !policy.isProhibited(category)) {
+                throw new IllegalArgumentException("Choose a category from the prohibited list.");
+            }
+            policy.allow(category);
+        }
+    }
+
+    public void resolveSafetyAlert(UserAccount officer, SafetyAlert alert, SafetyAlert.Outcome outcome, String resolution) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.COMPLIANCE_OFFICER);
+            if (alert == null || !officer.getOrganization().getWorkQueue().getInboxFor(officer).contains(alert)) {
+                throw new IllegalArgumentException("Choose a safety alert from your inbox.");
+            }
+            if (alert.getStatus() != RequestStatus.OPEN) {
+                throw new IllegalStateException("This alert has already been resolved.");
+            }
+            if (outcome == null) {
+                throw new IllegalArgumentException("Choose Release or Reject.");
+            }
+            FoodListing listing = alert.getListing();
+            if (outcome == SafetyAlert.Outcome.RELEASE && listing.isExpiredAt(Instant.now())) {
+                throw new IllegalStateException("This food has expired, so it can't be released. Reject the alert instead.");
+            }
+            alert.resolve(outcome, resolution);
+            if (outcome == SafetyAlert.Outcome.RELEASE) {
+                if (!hasOpenAlert(officer, listing)) {
+                    listing.setBlocked(false);
+                }
+            } else {
+                listing.setBlocked(true);
+            }
         }
     }
 
@@ -205,5 +275,12 @@ public final class SafetyService {
             }
         }
         return false;
+    }
+
+    private SafetyPolicy policyFor(UserAccount officer) {
+        if (!(officer.getEnterprise() instanceof CityHealthDepartmentEnterprise health)) {
+            throw new IllegalStateException("Only the City Health Department keeps a prohibited-food list.");
+        }
+        return health.getSafetyPolicy();
     }
 }
