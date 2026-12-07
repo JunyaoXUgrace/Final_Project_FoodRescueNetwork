@@ -36,6 +36,12 @@ import javax.swing.ListSelectionModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
+import java.awt.Dimension;
+import java.awt.LayoutManager;
+import java.awt.Rectangle;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
 
 /**
  * Primary Owner: Neelaveni Ambati. The System Admin manages the login of each
@@ -106,8 +112,13 @@ public final class EnterpriseAdminsJPanel extends JPanel {
 
     // ------------------------------------------------------------------ layout
     private void build() {
-        setLayout(new BorderLayout(0, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setLayout(new BorderLayout());
+        ScrollableContent content = new ScrollableContent(new BorderLayout(0, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JScrollPane pageScroll = new JScrollPane(content);
+        pageScroll.setBorder(BorderFactory.createEmptyBorder());
+        pageScroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(pageScroll, BorderLayout.CENTER);
 
         table.setRowHeight(24);
         table.setFillsViewportHeight(true);
@@ -122,9 +133,11 @@ public final class EnterpriseAdminsJPanel extends JPanel {
 
         JPanel listing = titled("Enterprise administrator accounts");
         listing.setLayout(new BorderLayout(0, 6));
-        listing.add(new JScrollPane(table), BorderLayout.CENTER);
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setPreferredSize(new Dimension(700, 180));
+        listing.add(tableScroll, BorderLayout.CENTER);
         listing.add(count, BorderLayout.SOUTH);
-        add(listing, BorderLayout.CENTER);
+        content.add(listing, BorderLayout.CENTER);
 
         JPanel form = titled("Account details");
         form.setLayout(new GridBagLayout());
@@ -191,7 +204,7 @@ public final class EnterpriseAdminsJPanel extends JPanel {
             status.setForeground(MUTED);
             south.add(status, BorderLayout.SOUTH);
         }
-        add(south, BorderLayout.SOUTH);
+        content.add(south, BorderLayout.SOUTH);
         setMode();
     }
 
@@ -313,12 +326,17 @@ public final class EnterpriseAdminsJPanel extends JPanel {
     // ------------------------------------------------------------------ actions
     private void add() {
         if (selected() != null) {
-            Dialogs.warning(this, "Clear the form first", "An account is selected. Click Clear Form to add a new administrator.");
+            Dialogs.error(this, "Cannot add administrator", "An account is selected. Click Clear Form to add a new administrator.");
             return;
         }
         int index = cmbEnterprise.getSelectedIndex();
         if (index < 0) {
-            Dialogs.warning(this, "Choose an enterprise", "Choose the enterprise this administrator will manage.");
+            Dialogs.error(this, "Cannot add administrator", "Choose the enterprise this administrator will manage.");
+            return;
+        }
+        if (txtUsername.getText().trim().isEmpty()) {
+            Dialogs.error(this, "Cannot add administrator", "Enter a username for the new administrator.");
+            txtUsername.requestFocusInWindow();
             return;
         }
         char[] password = txtPassword.getPassword();
@@ -347,7 +365,7 @@ public final class EnterpriseAdminsJPanel extends JPanel {
             return;
         }
         if (!chkActive.isSelected() && member.isActive() && isLastActiveAdmin(member)) {
-            Dialogs.warning(this, "Keep one administrator",
+            Dialogs.error(this, "Keep one administrator",
                     member.getEnterprise().getName() + " needs at least one active administrator. Add another first.");
             return;
         }
@@ -386,7 +404,7 @@ public final class EnterpriseAdminsJPanel extends JPanel {
             return;
         }
         if (member.isActive() && isLastActiveAdmin(member)) {
-            Dialogs.warning(this, "Keep one administrator",
+            Dialogs.error(this, "Keep one administrator",
                     member.getEnterprise().getName() + " needs at least one active administrator. Add another first.");
             return;
         }
@@ -419,7 +437,7 @@ public final class EnterpriseAdminsJPanel extends JPanel {
     private UserAccount requireSelection() {
         UserAccount member = selected();
         if (member == null) {
-            Dialogs.warning(this, "Select an administrator", "Select an administrator in the table first.");
+            Dialogs.error(this, "Select an administrator", "Select an administrator in the table first.");
         }
         return member;
     }
@@ -470,5 +488,41 @@ public final class EnterpriseAdminsJPanel extends JPanel {
         JButton button = new JButton(text);
         button.addActionListener(action);
         return button;
+    }
+
+    /**
+     * A panel that fills the viewport when there is room and scrolls when the
+     * window is smaller than the form needs.
+     */
+    private static final class ScrollableContent extends JPanel implements Scrollable {
+
+        ScrollableContent(LayoutManager layout) {
+            super(layout);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return orientation == SwingConstants.VERTICAL ? visibleRect.height : visibleRect.width;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return getParent() instanceof JViewport viewport && viewport.getWidth() > getPreferredSize().width;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport viewport && viewport.getHeight() > getPreferredSize().height;
+        }
     }
 }
