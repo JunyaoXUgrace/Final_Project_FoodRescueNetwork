@@ -9,7 +9,7 @@ import foodrescue.ui.Dialogs;
 import java.util.List;
 import javax.swing.table.DefaultTableModel;
 
-// Primary Owner: Neelaveni Ambati. Add this role’s feature panels here.
+// Primary Owner: Neelaveni Ambati. Driver: assigned trips, pickup, delivery and failure reports.
 // Route new business actions through LogisticsService using the signed-in system and account.
 public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
 
@@ -61,7 +61,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
     private PickupRequest selectedTrip() {
         int row = tblTrips.getSelectedRow();
         if (row < 0) {
-            Dialogs.warning(this, "Select a trip", "Select a trip in the table first.");
+            Dialogs.error(this, "Select a trip", "Select a trip in the table first.");
             return null;
         }
         return trips.get(tblTrips.convertRowIndexToModel(row));

@@ -16,7 +16,7 @@ public final class DonorProfile implements Serializable {
     }
 
     private final String id;
-    private final String name;
+    private String name;
     private String address;
     private ApprovalStatus approvalStatus = ApprovalStatus.PENDING;
 
@@ -32,6 +32,11 @@ public final class DonorProfile implements Serializable {
 
     public String getName() {
         return name;
+    }
+
+
+    public void rename(String name) {
+        this.name = ModelValues.text(name, "Donor name");
     }
 
     public String getAddress() {

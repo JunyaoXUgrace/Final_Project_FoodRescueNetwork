@@ -11,7 +11,7 @@ import javax.swing.table.DefaultTableModel;
 import foodrescue.model.domain.FoodListing;
 import foodrescue.model.work.PickupRequest;
 
-// Primary Owner: Neelaveni Ambati. Add this role’s feature panels here.
+// Primary Owner: Neelaveni Ambati. Dispatcher: driver records and driver assignment.
 // Route new business actions through LogisticsService using the signed-in system and account.
 public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
 
@@ -327,17 +327,17 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void txtPhoneActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPhoneActionPerformed
-        // TODO add your handling code here:
+        
     }//GEN-LAST:event_txtPhoneActionPerformed
 
     private void chkAvailableActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkAvailableActionPerformed
-        // TODO add your handling code here:
+        
     }//GEN-LAST:event_chkAvailableActionPerformed
 
     private void btnUpdateDriverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateDriverActionPerformed
         int row = tblDrivers.getSelectedRow();
         if (row < 0) {
-            Dialogs.warning(this, "Select a driver", "Select a driver in the table first.");
+            Dialogs.error(this, "Select a driver", "Select a driver in the table first.");
             return;
         }
         DriverProfile driver = drivers.get(tblDrivers.convertRowIndexToModel(row));
@@ -354,7 +354,7 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
     private void btnCreateDriverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateDriverActionPerformed
         int index = cmbDriverAccount.getSelectedIndex();
         if (index < 0) {
-            Dialogs.warning(this, "No driver login", "There is no driver login left to register.");
+            Dialogs.error(this, "No driver login", "There is no driver login left to register.");
             return;
         }
         try {
@@ -369,26 +369,26 @@ public final class DispatcherWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnCreateDriverActionPerformed
 
     private void chkActiveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkActiveActionPerformed
-        // TODO add your handling code here:
+        
     }//GEN-LAST:event_chkActiveActionPerformed
 
     private void cmbDriverAccountActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbDriverAccountActionPerformed
-        // TODO add your handling code here:
+        
     }//GEN-LAST:event_cmbDriverAccountActionPerformed
 
     private void cmbAssignDriverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbAssignDriverActionPerformed
-        // TODO add your handling code here:
+        
     }//GEN-LAST:event_cmbAssignDriverActionPerformed
 
     private void btnAssignActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAssignActionPerformed
         int row = tblPickups.getSelectedRow();
         int index = cmbAssignDriver.getSelectedIndex();
         if (row < 0) {
-            Dialogs.warning(this, "Select a pickup", "Select a pickup in the table first.");
+            Dialogs.error(this, "Select a pickup", "Select a pickup in the table first.");
             return;
         }
         if (index < 0) {
-            Dialogs.warning(this, "No driver available", "No active, available driver to assign.");
+            Dialogs.error(this, "No driver available", "No active, available driver to assign.");
             return;
         }
         try {
