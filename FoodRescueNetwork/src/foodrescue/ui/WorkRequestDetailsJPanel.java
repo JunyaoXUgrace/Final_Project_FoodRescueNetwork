@@ -95,7 +95,7 @@ public final class WorkRequestDetailsJPanel extends javax.swing.JPanel {
             return "Driver: " + driver
                     + "\nQuantity: " + p.getListing().getQuantityLbs().toPlainString() + " lb"
                     + "\nReceipt confirmed: " + (p.isReceiptConfirmed() ? "Yes" : "No")
-                    + "\nPickup address: " + p.getListing().getDonor().getAddress()
+                    + "\nPickup address: " + p.getPickupAddress()
                     + "\nFailure reason: " + recorded(p.getFailureReason());
         }
 

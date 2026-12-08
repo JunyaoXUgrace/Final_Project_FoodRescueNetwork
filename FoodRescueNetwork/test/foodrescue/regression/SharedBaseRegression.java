@@ -23,8 +23,11 @@ import java.util.Set;
 
 import static foodrescue.regression.Checks.*;
 
-/** Offline PR checks. Each group starts with its own Boston fixture. */
+/**
+ * Offline PR checks. Each group starts with its own Boston fixture.
+ */
 public final class SharedBaseRegression {
+
     private static final Map<String, RoleType> DEMO_ROLES = Map.ofEntries(
             Map.entry("system.admin", RoleType.SYSTEM_ADMIN),
             Map.entry("donor.admin", RoleType.ENTERPRISE_ADMIN),
@@ -42,7 +45,8 @@ public final class SharedBaseRegression {
             Map.entry("inspector", RoleType.INSPECTOR),
             Map.entry("compliance.officer", RoleType.COMPLIANCE_OFFICER));
 
-    private SharedBaseRegression() {}
+    private SharedBaseRegression() {
+    }
 
     public static void main(String[] args) throws java.io.IOException {
         EcoSystem starter = ConfigureSystem.create();
@@ -60,6 +64,8 @@ public final class SharedBaseRegression {
         System.out.println("PASS  Dispatch, personal driver inbox and request identity");
         StockChecks.run(ConfigureSystem.create());
         System.out.println("PASS  Receipt, reservations, release and one-time deduction");
+        ReportingChecks.run(ConfigureSystem.create());
+        System.out.println("PASS  System report counts each transaction once");
         FakerChecks.run();
         System.out.println("PASS  Bundled Java Faker and regex generation");
         AdminChecks.run(ConfigureSystem.create());
@@ -100,7 +106,9 @@ public final class SharedBaseRegression {
         expected.remove(RoleType.ENTERPRISE_ADMIN);
         that(roles.size() == 10 && roles.equals(expected), "Ten distinct operational roles");
         that(RequestType.values().length >= 6, "At least six work-request types");
-        for (UserAccount user : system.getAccounts()) that(ids.add(user.getId()), "Unique account ID");
+        for (UserAccount user : system.getAccounts()) {
+            that(ids.add(user.getId()), "Unique account ID");
+        }
     }
 
     private static void authentication(EcoSystem system) {
@@ -137,7 +145,9 @@ public final class SharedBaseRegression {
                 UserAccount admin = enterprise.getAdminOrganization().getAccounts().get(0);
                 Set<UserAccount> expected = new HashSet<>();
                 for (UserAccount member : system.getAccounts()) {
-                    if (member.getEnterprise() == enterprise) expected.add(member);
+                    if (member.getEnterprise() == enterprise) {
+                        expected.add(member);
+                    }
                 }
                 that(Set.copyOf(admins.visibleAccounts(admin)).equals(expected), "Enterprise Admin directory scope");
             }

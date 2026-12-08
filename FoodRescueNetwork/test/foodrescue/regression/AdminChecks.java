@@ -15,9 +15,14 @@ import java.util.List;
 
 import static foodrescue.regression.Checks.*;
 
-/** Neelaveni Ambati and Eda Imer share these admin boundaries with all business record owners. */
+/**
+ * Neelaveni Ambati and Eda Imer share these admin boundaries with all business
+ * record owners.
+ */
 final class AdminChecks {
-    private AdminChecks() {}
+
+    private AdminChecks() {
+    }
 
     static void run(EcoSystem system) {
         AdministrationService admin = new AdministrationService(system);
@@ -107,6 +112,19 @@ final class AdminChecks {
         UserAccount driver = account(system, "driver");
         rejects(() -> admin.deleteAccount(account(system, "logistics.admin"), driver), "Existing DriverProfile");
         UserAccount manager = account(system, "donor.manager");
+        Enterprise donorEnterprise = manager.getEnterprise();
+        String originalName = donorEnterprise.getName();
+        String originalAddress = ((FoodDonorEnterprise) donorEnterprise)
+                .getDonorProfile().getAddress();
+
+        rejects(() -> admin.updateEnterpriseDetails(
+                supervisor, donorEnterprise, "Changed Donor Name", "   "),
+                "Invalid donor address rejects the entire enterprise update");
+
+        that(donorEnterprise.getName().equals(originalName)
+                && ((FoodDonorEnterprise) donorEnterprise).getDonorProfile()
+                        .getAddress().equals(originalAddress),
+                "Invalid donor address leaves both enterprise details unchanged");
         rejects(() -> admin.deleteAccount(account(system, "donor.admin"), manager), "Existing sent requests");
 
         // A pending inspection holds a donor reference even when the inspected enterprise has no local activity.

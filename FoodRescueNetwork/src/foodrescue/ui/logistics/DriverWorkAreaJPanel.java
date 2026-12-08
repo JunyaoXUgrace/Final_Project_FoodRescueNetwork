@@ -53,7 +53,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
         for (PickupRequest pickup : trips) {
             FoodListing listing = pickup.getListing();
             model.addRow(new Object[]{pickup.getId(), listing.getName(), listing.getQuantityLbs(),
-                listing.getDonor().getAddress(), pickup.getStatus(),
+                pickup.getPickupAddress(), pickup.getStatus(),
                 pickup.getFailureReason() == null ? "" : pickup.getFailureReason()});
         }
     }
