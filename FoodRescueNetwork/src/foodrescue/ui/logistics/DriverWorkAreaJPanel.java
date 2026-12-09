@@ -6,6 +6,7 @@ import foodrescue.model.domain.FoodListing;
 import foodrescue.model.work.PickupRequest;
 import foodrescue.service.LogisticsService;
 import foodrescue.ui.Dialogs;
+import foodrescue.ui.Theme;
 import java.util.List;
 import javax.swing.table.DefaultTableModel;
 
@@ -35,6 +36,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
         refreshTable();                                                           // NEW
+        Theme.apply(this);
     }
 
     private void refreshTable() {
