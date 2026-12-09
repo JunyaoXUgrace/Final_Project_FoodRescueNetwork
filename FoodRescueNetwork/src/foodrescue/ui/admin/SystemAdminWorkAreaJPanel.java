@@ -12,6 +12,7 @@ import foodrescue.service.NetworkReportingService;
 import foodrescue.service.ReportingService.Summary;
 import foodrescue.ui.Dialogs;
 import java.awt.BorderLayout;
+import foodrescue.ui.Theme;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -51,9 +52,9 @@ import javax.swing.table.DefaultTableModel;
 public final class SystemAdminWorkAreaJPanel extends JPanel {
 
     // One place to change the look. The team can agree on a final palette later.
-    private static final Color HEADER_BACKGROUND = new Color(0xE6EBFA);
-    private static final Color HEADING = new Color(0x2F3E8F);
-    private static final Color MUTED = new Color(0x5F6368);
+    private static final Color HEADER_BACKGROUND = Theme.SIDEBAR;
+    private static final Color HEADING = Theme.PRIMARY;
+    private static final Color MUTED = Theme.MUTED;
     private static final Color GOOD = new Color(0x1B6E3C);
 
     private final EcoSystem system;
@@ -101,6 +102,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         this.admin = system == null ? null : new AdministrationService(system);
         buildScreen();
         refreshAll();
+        Theme.apply(this);
     }
 
     // ------------------------------------------------------------------ layout
@@ -654,7 +656,7 @@ public final class SystemAdminWorkAreaJPanel extends JPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(HEADER_BACKGROUND);
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xC5CDF0)),
+                BorderFactory.createLineBorder(Theme.BORDER),
                 BorderFactory.createEmptyBorder(10, 12, 10, 12)));
         card.add(value);
         card.add(Box.createVerticalStrut(2));

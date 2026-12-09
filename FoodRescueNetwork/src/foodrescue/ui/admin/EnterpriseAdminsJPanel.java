@@ -9,6 +9,7 @@ import foodrescue.model.UserProfile;
 import foodrescue.service.AdministrationService;
 import foodrescue.ui.Dialogs;
 import java.awt.BorderLayout;
+import foodrescue.ui.Theme;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -50,7 +51,7 @@ import javax.swing.SwingConstants;
  */
 public final class EnterpriseAdminsJPanel extends JPanel {
 
-    private static final Color MUTED = new Color(0x5F6368);
+    private static final Color MUTED = Theme.MUTED;
     private static final Color GOOD = new Color(0x1B6E3C);
 
     private final EcoSystem system;
@@ -108,6 +109,7 @@ public final class EnterpriseAdminsJPanel extends JPanel {
         this.admin = system == null ? null : new AdministrationService(system);
         build();
         refresh();
+        Theme.apply(this);
     }
 
     // ------------------------------------------------------------------ layout
