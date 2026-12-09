@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.function.Consumer;
 import javax.swing.JOptionPane;
+import javax.swing.JButton;
+import java.awt.Color;
 
 public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
 
@@ -25,6 +27,8 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
 
     public InventoryBatchDetailsJPanel() {
         initComponents();
+        styleAvailability(true, btnRecordWaste, btnSubmitRequest);
+        styleAvailability(false, btnBack);
     }
 
     public InventoryBatchDetailsJPanel(EcoSystem system, UserAccount account, InventoryBatch batch,
@@ -70,6 +74,7 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
         boolean canDiscard = inventory && expired && batch.getWasteRecord() == null
                 && batch.getRemainingLbs().signum() > 0 && batch.getReservedLbs().signum() == 0;
         txtWasteReason.setEditable(canDiscard);
+        txtWasteReason.setBackground(new Color(txtWasteReason.isEditable() ? 0xFFFFFF : 0xF4F7F2));
         btnRecordWaste.setEnabled(canDiscard);
         btnSubmitRequest.setEnabled(!inventory);
         lblValidation.setText("Available to request: " + txtAvailable.getText() + " lb");
@@ -154,6 +159,37 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
     }
 
 
+    // Swing normally paints disabled text in the system gray. Use our disabled colors
+    // while the action is unavailable, then give it its usual button behavior back.
+    private static void styleAvailability(boolean primary, JButton... buttons) {
+        Color enabledBackground = new Color(primary ? 0x285447 : 0x6F947F);
+        Color enabledText = new Color(primary ? 0xFFFFFF : 0x0B2118);
+        for (JButton button : buttons) {
+            var normalUI = button.getUI();
+            var font = button.getFont();
+            var border = button.getBorder();
+            var disabledUI = new javax.swing.plaf.metal.MetalButtonUI() {
+                @Override
+                protected Color getDisabledTextColor() {
+                    return button.getForeground();
+                }
+            };
+            Runnable update = () -> {
+                boolean enabled = button.isEnabled();
+                var ui = enabled ? normalUI : disabledUI;
+                if (button.getUI() != ui) {
+                    button.setUI(ui);
+                    button.setFont(font);
+                    button.setBorder(border);
+                }
+                button.setBackground(enabled ? enabledBackground : new Color(0xE0E7DF));
+                button.setForeground(enabled ? enabledText : new Color(0x66736B));
+            };
+            button.addPropertyChangeListener("enabled", event -> update.run());
+            update.run();
+        }
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -206,9 +242,17 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
         lblValidation = new javax.swing.JLabel();
         btnSubmitRequest = new javax.swing.JButton();
 
+        setBackground(new java.awt.Color(238, 242, 234));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 20, 14, 20));
         setLayout(new java.awt.BorderLayout());
 
+        pnlHeader.setBackground(new java.awt.Color(238, 242, 234));
+
+        btnBack.setBackground(new java.awt.Color(224, 231, 223));
+        btnBack.setFont(btnBack.getFont().deriveFont((btnBack.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        btnBack.setForeground(new java.awt.Color(102, 115, 107));
+        btnBack.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnBack.setOpaque(true);
         btnBack.setText("Back");
         btnBack.setEnabled(false);
         btnBack.addActionListener(new java.awt.event.ActionListener() {
@@ -217,8 +261,12 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
             }
         });
 
+        lblTitle.setForeground(new java.awt.Color(31, 64, 50));
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Inventory Batch Details");
+
+        lblRole.setFont(lblRole.getFont().deriveFont((lblRole.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        lblRole.setForeground(new java.awt.Color(104, 122, 112));
 
         javax.swing.GroupLayout pnlHeaderLayout = new javax.swing.GroupLayout(pnlHeader);
         pnlHeader.setLayout(pnlHeaderLayout);
@@ -243,68 +291,145 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
 
         add(pnlHeader, java.awt.BorderLayout.NORTH);
 
+        scrRecord.setBackground(new java.awt.Color(238, 242, 234));
         scrRecord.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrRecord.getViewport().setBackground(scrRecord.getBackground());
 
+        pnlRecord.setBackground(new java.awt.Color(238, 242, 234));
+
+        lblRecordHeading.setForeground(new java.awt.Color(31, 64, 50));
         lblRecordHeading.setFont(new java.awt.Font("Dialog", 1, 14)); // NOI18N
 
+        lblBatchId.setFont(lblBatchId.getFont().deriveFont((lblBatchId.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblBatchId.setForeground(new java.awt.Color(31, 64, 50));
         lblBatchId.setLabelFor(txtBatchId);
         lblBatchId.setText("Batch ID");
 
+        txtBatchId.setBackground(new java.awt.Color(244, 247, 242));
+        txtBatchId.setFont(txtBatchId.getFont().deriveFont((txtBatchId.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtBatchId.setForeground(new java.awt.Color(11, 33, 24));
+        txtBatchId.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtBatchId.setEditable(false);
 
+        lblFood.setFont(lblFood.getFont().deriveFont((lblFood.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblFood.setForeground(new java.awt.Color(31, 64, 50));
         lblFood.setLabelFor(txtFood);
         lblFood.setText("Food name");
 
+        txtFood.setBackground(new java.awt.Color(244, 247, 242));
+        txtFood.setFont(txtFood.getFont().deriveFont((txtFood.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtFood.setForeground(new java.awt.Color(11, 33, 24));
+        txtFood.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtFood.setEditable(false);
 
+        lblReceived.setFont(lblReceived.getFont().deriveFont((lblReceived.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblReceived.setForeground(new java.awt.Color(31, 64, 50));
         lblReceived.setLabelFor(txtReceived);
         lblReceived.setText("Received (lb)");
 
+        txtReceived.setBackground(new java.awt.Color(244, 247, 242));
+        txtReceived.setFont(txtReceived.getFont().deriveFont((txtReceived.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtReceived.setForeground(new java.awt.Color(11, 33, 24));
+        txtReceived.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtReceived.setEditable(false);
 
+        lblRemaining.setFont(lblRemaining.getFont().deriveFont((lblRemaining.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblRemaining.setForeground(new java.awt.Color(31, 64, 50));
         lblRemaining.setLabelFor(txtRemaining);
         lblRemaining.setText("Remaining (lb)");
 
+        txtRemaining.setBackground(new java.awt.Color(244, 247, 242));
+        txtRemaining.setFont(txtRemaining.getFont().deriveFont((txtRemaining.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtRemaining.setForeground(new java.awt.Color(11, 33, 24));
+        txtRemaining.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtRemaining.setEditable(false);
 
+        lblReserved.setFont(lblReserved.getFont().deriveFont((lblReserved.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblReserved.setForeground(new java.awt.Color(31, 64, 50));
         lblReserved.setLabelFor(txtReserved);
         lblReserved.setText("Reserved (lb)");
 
+        txtReserved.setBackground(new java.awt.Color(244, 247, 242));
+        txtReserved.setFont(txtReserved.getFont().deriveFont((txtReserved.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtReserved.setForeground(new java.awt.Color(11, 33, 24));
+        txtReserved.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtReserved.setEditable(false);
 
+        lblAvailable.setFont(lblAvailable.getFont().deriveFont((lblAvailable.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblAvailable.setForeground(new java.awt.Color(31, 64, 50));
         lblAvailable.setLabelFor(txtAvailable);
         lblAvailable.setText("Available (lb)");
 
+        txtAvailable.setBackground(new java.awt.Color(244, 247, 242));
+        txtAvailable.setFont(txtAvailable.getFont().deriveFont((txtAvailable.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtAvailable.setForeground(new java.awt.Color(11, 33, 24));
+        txtAvailable.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtAvailable.setEditable(false);
 
+        lblSafety.setFont(lblSafety.getFont().deriveFont((lblSafety.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblSafety.setForeground(new java.awt.Color(31, 64, 50));
         lblSafety.setLabelFor(txtSafety);
         lblSafety.setText("Safety");
 
+        txtSafety.setBackground(new java.awt.Color(244, 247, 242));
+        txtSafety.setFont(txtSafety.getFont().deriveFont((txtSafety.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtSafety.setForeground(new java.awt.Color(11, 33, 24));
+        txtSafety.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtSafety.setEditable(false);
 
+        lblExpiration.setFont(lblExpiration.getFont().deriveFont((lblExpiration.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblExpiration.setForeground(new java.awt.Color(31, 64, 50));
         lblExpiration.setLabelFor(txtExpiration);
         lblExpiration.setText("Expiration");
 
+        txtExpiration.setBackground(new java.awt.Color(244, 247, 242));
+        txtExpiration.setFont(txtExpiration.getFont().deriveFont((txtExpiration.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtExpiration.setForeground(new java.awt.Color(11, 33, 24));
+        txtExpiration.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtExpiration.setEditable(false);
 
+        lblExpires.setFont(lblExpires.getFont().deriveFont((lblExpires.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblExpires.setForeground(new java.awt.Color(31, 64, 50));
         lblExpires.setLabelFor(txtExpires);
         lblExpires.setText("Expires");
 
+        txtExpires.setBackground(new java.awt.Color(244, 247, 242));
+        txtExpires.setFont(txtExpires.getFont().deriveFont((txtExpires.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtExpires.setForeground(new java.awt.Color(11, 33, 24));
+        txtExpires.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtExpires.setEditable(false);
 
+        lblPickupId.setFont(lblPickupId.getFont().deriveFont((lblPickupId.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblPickupId.setForeground(new java.awt.Color(31, 64, 50));
         lblPickupId.setLabelFor(txtPickupId);
         lblPickupId.setText("Pickup ID");
 
+        txtPickupId.setBackground(new java.awt.Color(244, 247, 242));
+        txtPickupId.setFont(txtPickupId.getFont().deriveFont((txtPickupId.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtPickupId.setForeground(new java.awt.Color(11, 33, 24));
+        txtPickupId.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtPickupId.setEditable(false);
 
+        lblCategory.setFont(lblCategory.getFont().deriveFont((lblCategory.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblCategory.setForeground(new java.awt.Color(31, 64, 50));
         lblCategory.setLabelFor(txtCategory);
         lblCategory.setText("Category");
 
+        txtCategory.setBackground(new java.awt.Color(244, 247, 242));
+        txtCategory.setFont(txtCategory.getFont().deriveFont((txtCategory.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtCategory.setForeground(new java.awt.Color(11, 33, 24));
+        txtCategory.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtCategory.setEditable(false);
 
+        lblReceivedDate.setFont(lblReceivedDate.getFont().deriveFont((lblReceivedDate.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblReceivedDate.setForeground(new java.awt.Color(31, 64, 50));
         lblReceivedDate.setLabelFor(txtReceivedDate);
         lblReceivedDate.setText("Received date");
 
+        txtReceivedDate.setBackground(new java.awt.Color(244, 247, 242));
+        txtReceivedDate.setFont(txtReceivedDate.getFont().deriveFont((txtReceivedDate.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtReceivedDate.setForeground(new java.awt.Color(11, 33, 24));
+        txtReceivedDate.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtReceivedDate.setEditable(false);
 
         javax.swing.GroupLayout pnlRecordLayout = new javax.swing.GroupLayout(pnlRecord);
@@ -392,18 +517,39 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
 
         add(scrRecord, java.awt.BorderLayout.CENTER);
 
+        pnlFooter.setBackground(new java.awt.Color(238, 242, 234));
+
+        sepActions.setBackground(new java.awt.Color(238, 242, 234));
+        sepActions.setForeground(new java.awt.Color(199, 213, 201));
+
+        pnlActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlActions.setLayout(new java.awt.CardLayout());
 
+        pnlInventoryActions.setBackground(new java.awt.Color(238, 242, 234));
+
+        lblWasteReason.setFont(lblWasteReason.getFont().deriveFont((lblWasteReason.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblWasteReason.setForeground(new java.awt.Color(31, 64, 50));
         lblWasteReason.setLabelFor(txtWasteReason);
         lblWasteReason.setText("Waste reason");
 
+        scrWasteReason.setBackground(new java.awt.Color(238, 242, 234));
+        scrWasteReason.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrWasteReason.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrWasteReason.getViewport().setBackground(scrWasteReason.getBackground());
 
+        txtWasteReason.setFont(txtWasteReason.getFont().deriveFont((txtWasteReason.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtWasteReason.setForeground(new java.awt.Color(11, 33, 24));
+        txtWasteReason.setMargin(new java.awt.Insets(2, 4, 2, 4));
         txtWasteReason.setRows(2);
         txtWasteReason.setLineWrap(true);
         txtWasteReason.setWrapStyleWord(true);
         scrWasteReason.setViewportView(txtWasteReason);
 
+        btnRecordWaste.setBackground(new java.awt.Color(224, 231, 223));
+        btnRecordWaste.setFont(btnRecordWaste.getFont().deriveFont((btnRecordWaste.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        btnRecordWaste.setForeground(new java.awt.Color(102, 115, 107));
+        btnRecordWaste.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRecordWaste.setOpaque(true);
         btnRecordWaste.setText("Record expired waste");
         btnRecordWaste.setEnabled(false);
         btnRecordWaste.addActionListener(new java.awt.event.ActionListener() {
@@ -429,7 +575,7 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
             .addGroup(pnlInventoryActionsLayout.createSequentialGroup()
                 .addGroup(pnlInventoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
                     .addComponent(lblWasteReason)
-                    .addComponent(scrWasteReason, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(scrWasteReason, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(7, 7, 7)
                 .addComponent(btnRecordWaste, 30, 30, 30)
                 .addGap(0, 0, Short.MAX_VALUE))
@@ -437,19 +583,43 @@ public final class InventoryBatchDetailsJPanel extends javax.swing.JPanel {
 
         pnlActions.add(pnlInventoryActions, "inventory");
 
+        pnlDistributionActions.setBackground(new java.awt.Color(238, 242, 234));
+
+        lblProgram.setFont(lblProgram.getFont().deriveFont((lblProgram.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblProgram.setForeground(new java.awt.Color(31, 64, 50));
         lblProgram.setLabelFor(txtProgram);
         lblProgram.setText("Program name");
 
+        scrProgram.setBackground(new java.awt.Color(238, 242, 234));
+        scrProgram.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrProgram.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrProgram.getViewport().setBackground(scrProgram.getBackground());
 
+        txtProgram.setFont(txtProgram.getFont().deriveFont((txtProgram.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtProgram.setForeground(new java.awt.Color(11, 33, 24));
+        txtProgram.setMargin(new java.awt.Insets(2, 4, 2, 4));
         txtProgram.setRows(2);
         txtProgram.setLineWrap(true);
         txtProgram.setWrapStyleWord(true);
         scrProgram.setViewportView(txtProgram);
 
+        lblPounds.setFont(lblPounds.getFont().deriveFont((lblPounds.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        lblPounds.setForeground(new java.awt.Color(31, 64, 50));
         lblPounds.setLabelFor(txtPounds);
         lblPounds.setText("Pounds");
 
+        txtPounds.setFont(txtPounds.getFont().deriveFont((txtPounds.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        txtPounds.setForeground(new java.awt.Color(11, 33, 24));
+        txtPounds.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
+
+        lblValidation.setFont(lblValidation.getFont().deriveFont((lblValidation.getFont().getStyle() & ~java.awt.Font.ITALIC) & ~java.awt.Font.BOLD, 13));
+        lblValidation.setForeground(new java.awt.Color(11, 33, 24));
+
+        btnSubmitRequest.setBackground(new java.awt.Color(224, 231, 223));
+        btnSubmitRequest.setFont(btnSubmitRequest.getFont().deriveFont((btnSubmitRequest.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        btnSubmitRequest.setForeground(new java.awt.Color(102, 115, 107));
+        btnSubmitRequest.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnSubmitRequest.setOpaque(true);
         btnSubmitRequest.setText("Submit request");
         btnSubmitRequest.setEnabled(false);
         btnSubmitRequest.addActionListener(new java.awt.event.ActionListener() {
