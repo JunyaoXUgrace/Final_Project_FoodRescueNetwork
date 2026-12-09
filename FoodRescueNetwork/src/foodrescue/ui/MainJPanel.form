@@ -28,7 +28,7 @@
         <Container class="javax.swing.JPanel" name="loginPanel">
           <Properties>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color blue="f6" green="f6" red="cd" type="rgb"/>
+              <Color blue="5b" green="77" red="28" type="rgb"/>
             </Property>
           </Properties>
           <Constraints>
@@ -74,6 +74,9 @@
           <SubComponents>
             <Component class="javax.swing.JLabel" name="usernameLabel">
               <Properties>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Helvetica Neue" size="13" style="1"/>
+                </Property>
                 <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
                   <ComponentRef name="username"/>
                 </Property>
@@ -87,6 +90,9 @@
             </Component>
             <Component class="javax.swing.JLabel" name="passwordLabel">
               <Properties>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Helvetica Neue" size="13" style="1"/>
+                </Property>
                 <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
                   <ComponentRef name="password"/>
                 </Property>

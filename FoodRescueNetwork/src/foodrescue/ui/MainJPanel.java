@@ -29,14 +29,32 @@ public final class MainJPanel extends JPanel {
         this(new EcoSystem());
     }
 
+    private final javax.swing.JLabel sessionRole
+            = new javax.swing.JLabel("", javax.swing.SwingConstants.CENTER);
+
     public MainJPanel(EcoSystem system) {
         this.system = system;
         authentication = new AuthenticationService(system);
         initComponents();
-        initializeLogo();
-        initializeSidebarLogo();
+        workAreaContainer.add(createLogoLabel(400), "loginLogo");
+        styleSessionSidebar();
         showLogin();
     }
+
+    private JLabel createLogoLabel(int width) {
+        JLabel label = new JLabel("", JLabel.CENTER);
+        URL url = getClass().getResource("/foodrescue/resources/logo.png");
+        if (url == null) {
+            label.setText("Food Rescue Network");
+            return label;
+        }
+
+        ImageIcon original = new ImageIcon(url);
+        Image scaled = original.getImage().getScaledInstance(width, -1, Image.SCALE_SMOOTH);
+        label.setIcon(new ImageIcon(scaled));
+        return label;
+    }
+
     
     // Display the Food Rescue Network logo on the login screen.
     private void initializeLogo() {
@@ -120,6 +138,52 @@ public final class MainJPanel extends JPanel {
         );
     }
 
+    private void styleSessionSidebar() {
+        sessionPanel.setLayout(new java.awt.GridBagLayout());
+        sessionPanel.setBackground(new java.awt.Color(0xDDE7DD));
+        sessionPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 16, 12, 16));
+
+        java.awt.Color buttonGreen = new java.awt.Color(0x285447);
+        for (var button : new javax.swing.JButton[]{workAreaButton, sharedViewButton, signOut}) {
+            button.setBackground(buttonGreen);
+            button.setForeground(java.awt.Color.WHITE);
+            button.setOpaque(true);
+            button.setBorder(javax.swing.BorderFactory.createLineBorder(buttonGreen));
+        }
+
+        sessionRole.setFont(signedInAs.getFont().deriveFont(java.awt.Font.BOLD, 17f));
+        sessionRole.setForeground(new java.awt.Color(31, 64, 50));
+        signedInAs.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        signedInAs.setFont(signedInAs.getFont().deriveFont(java.awt.Font.PLAIN, 13f));
+
+        java.awt.GridBagConstraints row = new java.awt.GridBagConstraints();
+        row.gridx = 0;
+        row.gridy = 0;
+        row.weightx = 1;
+        row.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        sessionPanel.add(sessionRole, row);
+
+        row.gridy++;
+        row.insets = new java.awt.Insets(3, 0, 8, 0);
+        sessionPanel.add(signedInAs, row);
+
+        row.insets = new java.awt.Insets(6, 0, 0, 0);
+        for (var button : new javax.swing.JButton[]{workAreaButton, sharedViewButton, signOut}) {
+            row.gridy++;
+            button.setPreferredSize(new java.awt.Dimension(168, 34));
+            sessionPanel.add(button, row);
+        }
+
+        row.gridy++;
+        row.insets = new java.awt.Insets(25, 0, 0, 0);
+        sessionPanel.add(createLogoLabel(160), row);
+
+        row.gridy++;
+        row.weighty = 1;
+        row.insets = new java.awt.Insets(0, 0, 0, 0);
+        sessionPanel.add(javax.swing.Box.createVerticalGlue(), row);
+    }
+
     private void showLogin() {
         if (activeArea != null) {
             workAreaContainer.remove(activeArea);
@@ -129,6 +193,7 @@ public final class MainJPanel extends JPanel {
         }
         username.setText("");
         password.setText("");
+        sessionRole.setText("");
         signedInAs.setText("");
         ((CardLayout) controlsPanel.getLayout()).show(controlsPanel, "loginPanel");
         if (getRootPane() != null) getRootPane().setDefaultButton(signIn);
@@ -190,7 +255,8 @@ public final class MainJPanel extends JPanel {
         sharedViewButton.setText(admin ? "Account directory" : "Work queue");
         workAreaContainer.add(activeArea, "workArea");
         workAreaContainer.add(sharedView, "sharedView");
-        signedInAs.setText(account.getUsername() + " (" + account.getRole().getName() + ")");
+        sessionRole.setText(account.getRole().getName());
+        signedInAs.setText(account.getUsername());
         ((CardLayout) controlsPanel.getLayout()).show(controlsPanel, "sessionPanel");
         showContent("workArea");
         if (getRootPane() != null) getRootPane().setDefaultButton(null);
@@ -227,13 +293,15 @@ public final class MainJPanel extends JPanel {
 
         controlsPanel.setLayout(new java.awt.CardLayout());
 
-        loginPanel.setBackground(new java.awt.Color(205, 246, 246));
+        loginPanel.setBackground(new java.awt.Color(40, 119, 91));
 
+        usernameLabel.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
         usernameLabel.setLabelFor(username);
         usernameLabel.setText("Username");
 
         username.setColumns(15);
 
+        passwordLabel.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
         passwordLabel.setLabelFor(password);
         passwordLabel.setText("Password");
 
