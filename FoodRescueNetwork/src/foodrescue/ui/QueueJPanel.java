@@ -67,7 +67,6 @@ public final class QueueJPanel extends JPanel {
         btnQueueClear.setEnabled(account != null);
         sortRows();
         refresh();
-        Theme.apply(this);
     }
 
     // [Junyao] Keep the layout from Design and give the details page its own card.
@@ -193,7 +192,6 @@ public final class QueueJPanel extends JPanel {
 
         try {
             details = new WorkRequestDetailsJPanel(account, request, isInbox(), this::refresh);
-            Theme.apply(details);
             add(details, "details");
             cards.show(this, "details");
             revalidate();
