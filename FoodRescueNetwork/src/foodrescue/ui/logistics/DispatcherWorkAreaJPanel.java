@@ -54,6 +54,7 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
     private final JButton btnUpdateDriver = new JButton("Update Driver");
     private final JButton btnAssign = new JButton("Assign Driver");
     private final JButton btnManageProfile = new JButton("Manage Profile");
+    private final JButton btnRefresh = new JButton("Refresh");
 
     public DispatcherWorkAreaJPanel() {
         this(null, null);
@@ -118,7 +119,10 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
         words.add(subtitle);
         header.add(words, BorderLayout.WEST);
         btnManageProfile.addActionListener(e -> foodrescue.ui.donor.DonorProfileDialog.showDialog(this, account));
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        btnRefresh.setToolTipText("Reload both tables and clear the selection");
+        btnRefresh.addActionListener(e -> refreshAll());
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.add(btnRefresh);
         right.add(btnManageProfile);
         header.add(right, BorderLayout.EAST);
         return header;
@@ -220,6 +224,18 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
                 .map(login -> login.getDisplayName() + " (" + login.getUsername() + ")")
                 .toArray(String[]::new);
         cmbDriverAccount.setModel(new DefaultComboBoxModel<>(names));
+    }
+
+    /** Reloads both tables, clears any selected rows and resets the driver form. */
+    private void refreshAll() {
+        refreshDrivers();
+        refreshPickups();
+        tblDrivers.clearSelection();
+        tblPickups.clearSelection();
+        txtPhone.setText("");
+        chkAvailable.setSelected(true);
+        chkActive.setSelected(true);
+        updateButtons();
     }
 
     private void fillFormFromSelection() {

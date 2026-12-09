@@ -40,6 +40,7 @@ public final class DriverWorkAreaJPanel extends JPanel {
     private final JButton btnDelivered = new JButton("Mark Delivered");
     private final JButton btnReportFailure = new JButton("Report Failure");
     private final JButton btnManageProfile = new JButton("Manage Profile");
+    private final JButton btnRefresh = new JButton("Refresh");
     private final JTextField txtFailureReason = new JTextField(28);
 
     public DriverWorkAreaJPanel() {
@@ -78,7 +79,13 @@ public final class DriverWorkAreaJPanel extends JPanel {
         words.add(title);
         words.add(subtitle);
         header.add(words, BorderLayout.WEST);
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        btnRefresh.setToolTipText("Reload the trips and clear the selection");
+        btnRefresh.addActionListener(e -> {
+            refreshTable();
+            tblTrips.clearSelection();
+        });
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.add(btnRefresh);
         right.add(btnManageProfile);
         header.add(right, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
