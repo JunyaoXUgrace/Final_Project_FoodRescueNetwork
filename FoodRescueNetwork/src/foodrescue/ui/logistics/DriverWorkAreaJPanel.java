@@ -7,17 +7,40 @@ import foodrescue.model.work.PickupRequest;
 import foodrescue.service.LogisticsService;
 import foodrescue.ui.Dialogs;
 import foodrescue.ui.Theme;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 // Primary Owner: Neelaveni Ambati. Driver: assigned trips, pickup, delivery and failure reports.
 // Route new business actions through LogisticsService using the signed-in system and account.
-public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
+public final class DriverWorkAreaJPanel extends JPanel {
 
     private final EcoSystem system;
     private final UserAccount account;
     private final LogisticsService logistics;
     private List<PickupRequest> trips = List.of();
+
+    private final JTable tblTrips = new JTable();
+    private final JButton btnPickedUp = new JButton("Mark Picked Up");
+    private final JButton btnDelivered = new JButton("Mark Delivered");
+    private final JButton btnReportFailure = new JButton("Report Failure");
+    private final JButton btnManageProfile = new JButton("Manage Profile");
+    private final JTextField txtFailureReason = new JTextField(28);
 
     public DriverWorkAreaJPanel() {
         this(null, null);
@@ -26,19 +49,85 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
     public DriverWorkAreaJPanel(EcoSystem system, UserAccount account) {
         this.system = system;
         this.account = account;
-        this.logistics = system == null ? null : new LogisticsService(system);   // NEW
-        initComponents();
-        tblTrips.setModel(new DefaultTableModel( // NEW
+        this.logistics = system == null ? null : new LogisticsService(system);
+        buildScreen();
+        tblTrips.setModel(new DefaultTableModel(
                 new Object[]{"Pickup ID", "Food", "Lbs", "Pickup address", "Status", "Failure reason"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         });
-        refreshTable();                                                           // NEW
+        refreshTable();
         Theme.apply(this);
     }
 
+    // ------------------------------------------------------------------ layout
+    private void buildScreen() {
+        setLayout(new BorderLayout(0, 10));
+        setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+
+        JPanel header = new JPanel(new BorderLayout());
+        JPanel words = new JPanel();
+        words.setLayout(new BoxLayout(words, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("My Trips");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        title.setForeground(Theme.PRIMARY);
+        JLabel subtitle = new JLabel("Mark a trip picked up or delivered, or report why it failed.");
+        subtitle.setForeground(Theme.MUTED);
+        words.add(title);
+        words.add(subtitle);
+        header.add(words, BorderLayout.WEST);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        right.add(btnManageProfile);
+        header.add(right, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
+
+        JPanel section = new JPanel(new BorderLayout(0, 8));
+        section.setBorder(BorderFactory.createTitledBorder("Assigned trips"));
+        tblTrips.setRowHeight(24);
+        tblTrips.setFillsViewportHeight(true);
+        tblTrips.setAutoCreateRowSorter(true);
+        tblTrips.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        JScrollPane scroll = new JScrollPane(tblTrips);
+        scroll.setPreferredSize(new Dimension(600, 160));
+        scroll.setMinimumSize(new Dimension(200, 80));
+        section.add(scroll, BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(3, 4, 3, 8);
+        c.anchor = GridBagConstraints.WEST;
+        c.gridx = 0;
+        c.gridy = 0;
+        c.gridwidth = 3;
+        JPanel trip = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        trip.add(btnPickedUp);
+        trip.add(btnDelivered);
+        actions.add(trip, c);
+
+        c.gridy = 1;
+        c.gridwidth = 1;
+        actions.add(new JLabel("Failure reason:"), c);
+        c.gridx = 1;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        actions.add(txtFailureReason, c);
+        c.gridx = 2;
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+        actions.add(btnReportFailure, c);
+        section.add(actions, BorderLayout.SOUTH);
+        add(section, BorderLayout.CENTER);
+
+        btnPickedUp.addActionListener(e -> markPickedUp());
+        btnDelivered.addActionListener(e -> markDelivered());
+        btnReportFailure.addActionListener(e -> reportFailure());
+        txtFailureReason.addActionListener(e -> reportFailure());
+        btnManageProfile.addActionListener(e -> foodrescue.ui.donor.DonorProfileDialog.showDialog(this, account));
+    }
+
+    // ------------------------------------------------------------------ data
     private void refreshTable() {
         DefaultTableModel model = (DefaultTableModel) tblTrips.getModel();
         model.setRowCount(0);
@@ -83,125 +172,7 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
         refreshTable();
     }
 
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        jScrollPane1 = new javax.swing.JScrollPane();
-        tblTrips = new javax.swing.JTable();
-        btnPickedUp = new javax.swing.JButton();
-        btnDelivered = new javax.swing.JButton();
-        btnReportFailure = new javax.swing.JButton();
-        txtFailureReason = new javax.swing.JTextField();
-        jLabel1 = new javax.swing.JLabel();
-        btnManageProfile = new javax.swing.JButton();
-        jLabel2 = new javax.swing.JLabel();
-
-        tblTrips.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
-        jScrollPane1.setViewportView(tblTrips);
-
-        btnPickedUp.setText("Mark Pickedup");
-        btnPickedUp.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnPickedUpActionPerformed(evt);
-            }
-        });
-
-        btnDelivered.setText("Mark Delivered");
-        btnDelivered.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnDeliveredActionPerformed(evt);
-            }
-        });
-
-        btnReportFailure.setText("Report Failure");
-        btnReportFailure.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnReportFailureActionPerformed(evt);
-            }
-        });
-
-        txtFailureReason.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                txtFailureReasonActionPerformed(evt);
-            }
-        });
-
-        jLabel1.setText("Failure reason:");
-
-        btnManageProfile.setText("Manage Profile");
-        btnManageProfile.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnManageProfileActionPerformed(evt);
-            }
-        });
-
-        jLabel2.setText("Driver ");
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
-        this.setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addGap(20, 20, 20)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(jLabel2)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(btnManageProfile)
-                        .addGap(229, 229, 229))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addComponent(btnPickedUp)
-                                        .addGap(18, 18, 18)
-                                        .addComponent(btnDelivered))
-                                    .addGroup(layout.createSequentialGroup()
-                                        .addComponent(jLabel1)
-                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                        .addComponent(txtFailureReason, javax.swing.GroupLayout.PREFERRED_SIZE, 194, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                .addComponent(btnReportFailure)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 203, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 605, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(0, 187, Short.MAX_VALUE))))
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addGap(25, 25, 25)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnManageProfile)
-                    .addComponent(jLabel2))
-                .addGap(18, 18, 18)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 309, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnPickedUp)
-                    .addComponent(btnDelivered))
-                .addGap(18, 18, 18)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel1)
-                    .addComponent(txtFailureReason, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnReportFailure))
-                .addContainerGap(20, Short.MAX_VALUE))
-        );
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void btnPickedUpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPickedUpActionPerformed
+    private void markPickedUp() {
         PickupRequest pickup = selectedTrip();
         if (pickup == null) {
             return;
@@ -212,13 +183,9 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
             Dialogs.error(this, "Cannot mark picked up", ex.getMessage());
         }
         refreshTable();
-    }//GEN-LAST:event_btnPickedUpActionPerformed
+    }
 
-    private void txtFailureReasonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFailureReasonActionPerformed
-        reportFailure();
-        refreshTable();    }//GEN-LAST:event_txtFailureReasonActionPerformed
-
-    private void btnDeliveredActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeliveredActionPerformed
+    private void markDelivered() {
         PickupRequest pickup = selectedTrip();
         if (pickup == null) {
             return;
@@ -229,27 +196,5 @@ public final class DriverWorkAreaJPanel extends javax.swing.JPanel {
             Dialogs.error(this, "Cannot mark delivered", ex.getMessage());
         }
         refreshTable();
-    }//GEN-LAST:event_btnDeliveredActionPerformed
-
-    private void btnReportFailureActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReportFailureActionPerformed
-        reportFailure();
-    }//GEN-LAST:event_btnReportFailureActionPerformed
-
-    private void btnManageProfileActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageProfileActionPerformed
-        foodrescue.ui.donor.DonorProfileDialog.showDialog(this, account);
-    }//GEN-LAST:event_btnManageProfileActionPerformed
-
-
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnDelivered;
-    private javax.swing.JButton btnManageProfile;
-    private javax.swing.JButton btnPickedUp;
-    private javax.swing.JButton btnReportFailure;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel2;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JTable tblTrips;
-    private javax.swing.JTextField txtFailureReason;
-    // End of variables declaration//GEN-END:variables
-
+    }
 }
