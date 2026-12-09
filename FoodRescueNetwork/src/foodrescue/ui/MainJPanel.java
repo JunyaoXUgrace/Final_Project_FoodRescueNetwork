@@ -11,6 +11,12 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import java.awt.Image;
+import java.net.URL;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.GroupLayout;
+import javax.swing.LayoutStyle;
 
 /** The application owns one EcoSystem for the lifetime of this panel, across logins. */
 public final class MainJPanel extends JPanel {
@@ -30,8 +36,106 @@ public final class MainJPanel extends JPanel {
         this.system = system;
         authentication = new AuthenticationService(system);
         initComponents();
+        workAreaContainer.add(createLogoLabel(400), "loginLogo");
         styleSessionSidebar();
         showLogin();
+    }
+
+    private JLabel createLogoLabel(int width) {
+        JLabel label = new JLabel("", JLabel.CENTER);
+        URL url = getClass().getResource("/foodrescue/resources/logo.png");
+        if (url == null) {
+            label.setText("Food Rescue Network");
+            return label;
+        }
+
+        ImageIcon original = new ImageIcon(url);
+        Image scaled = original.getImage().getScaledInstance(width, -1, Image.SCALE_SMOOTH);
+        label.setIcon(new ImageIcon(scaled));
+        return label;
+    }
+
+    
+    // Display the Food Rescue Network logo on the login screen.
+    private void initializeLogo() {
+        JLabel logoLabel = new JLabel();
+        logoLabel.setHorizontalAlignment(JLabel.CENTER);
+        logoLabel.setVerticalAlignment(JLabel.CENTER);
+
+        URL logoUrl = getClass().getResource(
+                "/foodrescue/resources/logo.png");
+
+        if (logoUrl != null) {
+            ImageIcon original = new ImageIcon(logoUrl);
+
+            int width = 400;
+            int height = (int) ((double) original.getIconHeight()
+                    / original.getIconWidth() * width);
+
+            Image scaled = original.getImage().getScaledInstance(
+                    width, height, Image.SCALE_SMOOTH);
+
+            logoLabel.setIcon(new ImageIcon(scaled));
+        } else {
+            logoLabel.setText("Food Rescue Network");
+        }
+
+        workAreaContainer.add(logoLabel, "loginLogo");
+    }
+    
+    // Display a smaller logo in the sidebar after login.
+    private void initializeSidebarLogo() {
+        JLabel sidebarLogo = new JLabel();
+        sidebarLogo.setHorizontalAlignment(JLabel.CENTER);
+
+        URL logoUrl = getClass().getResource(
+                "/foodrescue/resources/logo.png");
+
+        if (logoUrl == null) {
+            return;
+        }
+
+        ImageIcon original = new ImageIcon(logoUrl);
+
+        int width = 160;
+        int height = (int) ((double) original.getIconHeight()
+                / original.getIconWidth() * width);
+
+        Image scaled = original.getImage().getScaledInstance(
+                width, height, Image.SCALE_SMOOTH);
+
+        sidebarLogo.setIcon(new ImageIcon(scaled));
+
+        GroupLayout layout = new GroupLayout(sessionPanel);
+        sessionPanel.setLayout(layout);
+
+        layout.setHorizontalGroup(
+            layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(
+                        GroupLayout.Alignment.LEADING)
+                    .addComponent(signedInAs)
+                    .addComponent(workAreaButton)
+                    .addComponent(sharedViewButton)
+                    .addComponent(signOut)
+                    .addComponent(sidebarLogo))
+                .addContainerGap()
+        );
+
+        layout.setVerticalGroup(
+            layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(signedInAs)
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(workAreaButton)
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(sharedViewButton)
+                .addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(signOut)
+                .addGap(25)
+                .addComponent(sidebarLogo)
+                .addContainerGap(0, Short.MAX_VALUE)
+        );
     }
 
     private void styleSessionSidebar() {
@@ -39,7 +143,7 @@ public final class MainJPanel extends JPanel {
         sessionPanel.setBackground(new java.awt.Color(0xDDE7DD));
         sessionPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 16, 12, 16));
 
-        java.awt.Color buttonGreen = new java.awt.Color(0x6F947F);
+        java.awt.Color buttonGreen = new java.awt.Color(0x285447);
         for (var button : new javax.swing.JButton[]{workAreaButton, sharedViewButton, signOut}) {
             button.setBackground(buttonGreen);
             button.setForeground(java.awt.Color.WHITE);
@@ -71,7 +175,12 @@ public final class MainJPanel extends JPanel {
         }
 
         row.gridy++;
+        row.insets = new java.awt.Insets(25, 0, 0, 0);
+        sessionPanel.add(createLogoLabel(160), row);
+
+        row.gridy++;
         row.weighty = 1;
+        row.insets = new java.awt.Insets(0, 0, 0, 0);
         sessionPanel.add(javax.swing.Box.createVerticalGlue(), row);
     }
 
@@ -88,6 +197,9 @@ public final class MainJPanel extends JPanel {
         signedInAs.setText("");
         ((CardLayout) controlsPanel.getLayout()).show(controlsPanel, "loginPanel");
         if (getRootPane() != null) getRootPane().setDefaultButton(signIn);
+        
+        showContent("loginLogo");
+        
         workAreaContainer.revalidate();
         workAreaContainer.repaint();
         SwingUtilities.invokeLater(username::requestFocusInWindow);
