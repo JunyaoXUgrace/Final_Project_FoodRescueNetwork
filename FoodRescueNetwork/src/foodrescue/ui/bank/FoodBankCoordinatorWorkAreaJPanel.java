@@ -34,6 +34,13 @@ import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import javax.swing.SwingConstants;
+import javax.swing.BorderFactory;
+import javax.swing.SortOrder;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
 
 // [Junyao] The coordinator uses these three tabs to claim food and track pickups.
 public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements ListSelectionListener {
@@ -68,6 +75,8 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         service = system == null || account == null ? null : new FoodBankService(system);
         safety = service == null ? null : new SafetyService(system);
         initComponents();
+        styleAvailability(true, btnClaim, btnRequestPickup);
+        styleAvailability(false, btnAvailableDetails, btnClaimedDetails, btnHistoryDetails);
         navigationFont = btnAvailable.getFont();
 
         configureTable(tblAvailable, 5, 4);
@@ -91,6 +100,7 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
     }
 
     private void configureTable(JTable table, int dateColumn, int poundsColumn) {
+        styleTableHeader(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(this);
 
@@ -425,6 +435,8 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
 
     private void highlight(JButton button, boolean current) {
         button.setSelected(current);
+        button.setBackground(new Color(current ? 0x285447 : 0x6F947F));
+        button.setForeground(new Color(current ? 0xFFFFFF : 0x0B2118));
         button.setFont(current ? navigationFont.deriveFont(Map.of(TextAttribute.UNDERLINE,
                 TextAttribute.UNDERLINE_ON, TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD)) : navigationFont);
     }
@@ -532,6 +544,93 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
     }
 
 
+    // Swing normally paints disabled text in the system gray. Use our disabled colors
+    // while the action is unavailable, then give it its usual button behavior back.
+    private static void styleAvailability(boolean primary, JButton... buttons) {
+        Color enabledBackground = new Color(primary ? 0x285447 : 0x6F947F);
+        Color enabledText = new Color(primary ? 0xFFFFFF : 0x0B2118);
+        for (JButton button : buttons) {
+            var normalUI = button.getUI();
+            var font = button.getFont();
+            var border = button.getBorder();
+            var disabledUI = new javax.swing.plaf.metal.MetalButtonUI() {
+                @Override
+                protected Color getDisabledTextColor() {
+                    return button.getForeground();
+                }
+            };
+            Runnable update = () -> {
+                boolean enabled = button.isEnabled();
+                var ui = enabled ? normalUI : disabledUI;
+                if (button.getUI() != ui) {
+                    button.setUI(ui);
+                    button.setFont(font);
+                    button.setBorder(border);
+                }
+                button.setBackground(enabled ? enabledBackground : new Color(0xE0E7DF));
+                button.setForeground(enabled ? enabledText : new Color(0x66736B));
+            };
+            button.addPropertyChangeListener("enabled", event -> update.run());
+            update.run();
+        }
+    }
+
+    // Aqua paints its own header even when the table has custom colors. Keep the
+    // sorter in charge of the order and show its current direction on the green header.
+    private static void styleTableHeader(JTable table) {
+        var header = table.getTableHeader();
+        header.setBackground(new Color(0x285447));
+        header.setForeground(Color.WHITE);
+        header.setFont(header.getFont().deriveFont(Font.BOLD, 13f));
+        var label = new JLabel("", SwingConstants.CENTER);
+        label.setOpaque(true);
+        label.setBackground(header.getBackground());
+        label.setForeground(header.getForeground());
+        label.setFont(header.getFont());
+        label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, new Color(0xC7D5C9)));
+        label.setHorizontalTextPosition(SwingConstants.LEADING);
+        var up = headerArrow(true);
+        var down = headerArrow(false);
+
+        header.setDefaultRenderer((source, value, selected, focus, row, column) -> {
+            label.setText(value == null ? "" : value.toString());
+            label.setIcon(null);
+            var sorter = source.getRowSorter();
+            if (sorter != null && !sorter.getSortKeys().isEmpty()) {
+                var key = sorter.getSortKeys().get(0);
+                if (key.getColumn() == source.convertColumnIndexToModel(column)) {
+                    if (key.getSortOrder() == SortOrder.ASCENDING) label.setIcon(up);
+                    if (key.getSortOrder() == SortOrder.DESCENDING) label.setIcon(down);
+                }
+            }
+            // Leave the column widths alone. A long heading can use a little less
+            // space between letters, especially when it also has the sort arrow.
+            Font font = header.getFont();
+            label.setFont(font);
+            int available = source.getColumnModel().getColumn(column).getWidth() - 2;
+            if (label.getIcon() != null) {
+                available -= label.getIcon().getIconWidth() + label.getIconTextGap();
+            }
+            int needed = label.getFontMetrics(font).stringWidth(label.getText());
+            if (available > 0 && needed > available) {
+                double scale = (double) (available - 1) / needed;
+                label.setFont(font.deriveFont(java.awt.geom.AffineTransform
+                        .getScaleInstance(Math.max(0.70, scale), 1)));
+            }
+            return label;
+        });
+    }
+
+    private static Icon headerArrow(boolean ascending) {
+        var image = new BufferedImage(9, 5, BufferedImage.TYPE_INT_ARGB);
+        var pen = image.createGraphics();
+        pen.setColor(Color.WHITE);
+        int[] heights = ascending ? new int[]{5, 0, 5} : new int[]{0, 5, 0};
+        pen.fillPolygon(new int[]{0, 4, 9}, heights, 3);
+        pen.dispose();
+        return new ImageIcon(image);
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -611,12 +710,20 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
                 formComponentShown(evt);
             }
         });
+        setBackground(new java.awt.Color(238, 242, 234));
         setLayout(new java.awt.BorderLayout());
 
+        pnlMenu.setBackground(new java.awt.Color(238, 242, 234));
         pnlMenu.setBorder(javax.swing.BorderFactory.createEmptyBorder(7, 16, 0, 12));
         pnlMenu.setPreferredSize(new java.awt.Dimension(836, 80));
         pnlMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 4, 4));
 
+        btnAvailable.setBackground(new java.awt.Color(40, 84, 71));
+        btnAvailable.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnAvailable.setForeground(new java.awt.Color(255, 255, 255));
+        btnAvailable.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnAvailable.setContentAreaFilled(true);
+        btnAvailable.setOpaque(true);
         btnAvailable.setText("Available listings");
         btnAvailable.setPreferredSize(new java.awt.Dimension(156, 30));
         btnAvailable.addActionListener(new java.awt.event.ActionListener() {
@@ -626,6 +733,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         });
         pnlMenu.add(btnAvailable);
 
+        btnClaimed.setBackground(new java.awt.Color(111, 148, 127));
+        btnClaimed.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnClaimed.setForeground(new java.awt.Color(11, 33, 24));
+        btnClaimed.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnClaimed.setContentAreaFilled(true);
+        btnClaimed.setOpaque(true);
         btnClaimed.setText("Claimed listings");
         btnClaimed.setPreferredSize(new java.awt.Dimension(150, 30));
         btnClaimed.addActionListener(new java.awt.event.ActionListener() {
@@ -635,6 +748,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         });
         pnlMenu.add(btnClaimed);
 
+        btnHistory.setBackground(new java.awt.Color(111, 148, 127));
+        btnHistory.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnHistory.setForeground(new java.awt.Color(11, 33, 24));
+        btnHistory.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnHistory.setContentAreaFilled(true);
+        btnHistory.setOpaque(true);
         btnHistory.setText("Pickup history");
         btnHistory.setPreferredSize(new java.awt.Dimension(150, 30));
         btnHistory.addActionListener(new java.awt.event.ActionListener() {
@@ -644,6 +763,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         });
         pnlMenu.add(btnHistory);
 
+        btnRefresh.setBackground(new java.awt.Color(40, 84, 71));
+        btnRefresh.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRefresh.setForeground(new java.awt.Color(255, 255, 255));
+        btnRefresh.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRefresh.setContentAreaFilled(true);
+        btnRefresh.setOpaque(true);
         btnRefresh.setText("Refresh");
         btnRefresh.setPreferredSize(new java.awt.Dimension(100, 30));
         btnRefresh.addActionListener(new java.awt.event.ActionListener() {
@@ -655,18 +780,27 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
 
         add(pnlMenu, java.awt.BorderLayout.PAGE_START);
 
-        lblStatus.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
+        lblStatus.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblStatus.setForeground(new java.awt.Color(31, 64, 50));
         lblStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblStatus.setText("Available listings: 0");
         lblStatus.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 20));
         lblStatus.setPreferredSize(new java.awt.Dimension(836, 36));
         add(lblStatus, java.awt.BorderLayout.PAGE_END);
 
+        pnlCards.setBackground(new java.awt.Color(238, 242, 234));
         pnlCards.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 20));
         pnlCards.setLayout(new java.awt.CardLayout());
 
+        pnlAvailable.setBackground(new java.awt.Color(238, 242, 234));
         pnlAvailable.setLayout(new java.awt.BorderLayout());
 
+        btnClaim.setBackground(new java.awt.Color(40, 84, 71));
+        btnClaim.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnClaim.setForeground(new java.awt.Color(255, 255, 255));
+        btnClaim.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnClaim.setContentAreaFilled(true);
+        btnClaim.setOpaque(true);
         btnClaim.setText("Claim entire listing");
         btnClaim.setPreferredSize(new java.awt.Dimension(180, 30));
         btnClaim.addActionListener(new java.awt.event.ActionListener() {
@@ -675,6 +809,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
             }
         });
 
+        btnAvailableDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnAvailableDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnAvailableDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnAvailableDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnAvailableDetails.setContentAreaFilled(true);
+        btnAvailableDetails.setOpaque(true);
         btnAvailableDetails.setText("View details");
         btnAvailableDetails.setEnabled(false);
         btnAvailableDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -683,9 +823,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
             }
         });
 
+        lblAvailableShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblAvailableShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblAvailableShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblAvailableShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlClaimActionsLayout = new javax.swing.GroupLayout(pnlClaimActions);
+        pnlClaimActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlClaimActions.setLayout(pnlClaimActionsLayout);
         pnlClaimActionsLayout.setHorizontalGroup(
             pnlClaimActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -709,20 +853,26 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
 
         pnlAvailable.add(pnlClaimActions, java.awt.BorderLayout.PAGE_END);
 
+        pnlAvailableFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlAvailableFilters.setLayout(new java.awt.BorderLayout());
 
+        scrAvailableFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrAvailableFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrAvailableFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlAvailableFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlAvailableFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        pnlAvailableSearch.setBackground(new java.awt.Color(238, 242, 234));
         pnlAvailableSearch.setLayout(new java.awt.GridBagLayout());
 
+        lblAvailableSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblAvailableSearch.setForeground(new java.awt.Color(31, 64, 50));
         lblAvailableSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblAvailableSearch.setLabelFor(txtAvailableSearch);
         lblAvailableSearch.setText("Search:");
-        lblAvailableSearch.setMinimumSize(new java.awt.Dimension(60, 30));
-        lblAvailableSearch.setPreferredSize(new java.awt.Dimension(60, 30));
+        lblAvailableSearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblAvailableSearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -730,6 +880,10 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlAvailableSearch.add(lblAvailableSearch, gridBagConstraints);
 
+        txtAvailableSearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtAvailableSearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtAvailableSearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtAvailableSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtAvailableSearch.setToolTipText("Search by food name, Listing ID or donor");
         txtAvailableSearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtAvailableSearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -740,6 +894,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlAvailableSearch.add(txtAvailableSearch, gridBagConstraints);
 
+        btnAvailableSearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnAvailableSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnAvailableSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnAvailableSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnAvailableSearch.setContentAreaFilled(true);
+        btnAvailableSearch.setOpaque(true);
         btnAvailableSearch.setText("Search");
         btnAvailableSearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnAvailableSearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -755,6 +915,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlAvailableSearch.add(btnAvailableSearch, gridBagConstraints);
 
+        btnAvailableClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnAvailableClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnAvailableClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnAvailableClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnAvailableClear.setContentAreaFilled(true);
+        btnAvailableClear.setOpaque(true);
         btnAvailableClear.setText("Clear");
         btnAvailableClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnAvailableClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -779,13 +945,16 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.weightx = 1.0;
         pnlAvailableFilterGrid.add(pnlAvailableSearch, gridBagConstraints);
 
+        pnlAvailableOptions.setBackground(new java.awt.Color(238, 242, 234));
         pnlAvailableOptions.setLayout(new java.awt.GridBagLayout());
 
+        lblAvailableCategory.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblAvailableCategory.setForeground(new java.awt.Color(31, 64, 50));
         lblAvailableCategory.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblAvailableCategory.setLabelFor(cmbAvailableCategory);
         lblAvailableCategory.setText("Category:");
-        lblAvailableCategory.setMinimumSize(new java.awt.Dimension(60, 30));
-        lblAvailableCategory.setPreferredSize(new java.awt.Dimension(60, 30));
+        lblAvailableCategory.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblAvailableCategory.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -793,22 +962,26 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlAvailableOptions.add(lblAvailableCategory, gridBagConstraints);
 
+        cmbAvailableCategory.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbAvailableCategory.setForeground(new java.awt.Color(11, 33, 24));
         cmbAvailableCategory.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All" }));
-        cmbAvailableCategory.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbAvailableCategory.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbAvailableCategory.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbAvailableCategory.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
         gridBagConstraints.weightx = 1.0;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlAvailableOptions.add(cmbAvailableCategory, gridBagConstraints);
 
+        lblAvailableSort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblAvailableSort.setForeground(new java.awt.Color(31, 64, 50));
         lblAvailableSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblAvailableSort.setLabelFor(cmbAvailableSort);
         lblAvailableSort.setText("Sort by:");
-        lblAvailableSort.setMinimumSize(new java.awt.Dimension(60, 30));
-        lblAvailableSort.setPreferredSize(new java.awt.Dimension(60, 30));
+        lblAvailableSort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblAvailableSort.setPreferredSize(new java.awt.Dimension(95, 30));
         lblAvailableSort.setRequestFocusEnabled(false);
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
@@ -817,15 +990,17 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlAvailableOptions.add(lblAvailableSort, gridBagConstraints);
 
+        cmbAvailableSort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbAvailableSort.setForeground(new java.awt.Color(11, 33, 24));
         cmbAvailableSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first", "Food name (A-Z)", "Food name (Z-A)" }));
-        cmbAvailableSort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbAvailableSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbAvailableSort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbAvailableSort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
         gridBagConstraints.weightx = 1.0;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlAvailableOptions.add(cmbAvailableSort, gridBagConstraints);
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -837,11 +1012,20 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         pnlAvailableFilterGrid.add(pnlAvailableOptions, gridBagConstraints);
 
         scrAvailableFilterLayout.setViewportView(pnlAvailableFilterGrid);
+        scrAvailableFilterLayout.getViewport().setBackground(scrAvailableFilterLayout.getBackground());
 
         pnlAvailableFilters.add(scrAvailableFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlAvailable.add(pnlAvailableFilters, java.awt.BorderLayout.PAGE_START);
 
+        tblAvailable.setBackground(new java.awt.Color(255, 255, 255));
+        tblAvailable.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblAvailable.setForeground(new java.awt.Color(11, 33, 24));
+        tblAvailable.setGridColor(new java.awt.Color(199, 213, 201));
+        tblAvailable.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblAvailable.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblAvailable.setShowHorizontalLines(true);
+        tblAvailable.setShowVerticalLines(true);
         tblAvailable.setAutoCreateRowSorter(true);
         tblAvailable.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -862,19 +1046,26 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         tblAvailable.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblAvailable.setFillsViewportHeight(true);
         tblAvailable.setRowHeight(28);
+        scrAvailable.setBackground(new java.awt.Color(255, 255, 255));
+        scrAvailable.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrAvailable.setViewportView(tblAvailable);
+        scrAvailable.getViewport().setBackground(scrAvailable.getBackground());
 
         pnlAvailable.add(scrAvailable, java.awt.BorderLayout.CENTER);
 
         pnlCards.add(pnlAvailable, "available");
 
+        pnlClaimed.setBackground(new java.awt.Color(238, 242, 234));
         pnlClaimed.setLayout(new java.awt.BorderLayout());
 
-        lblDispatch.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
+        lblDispatch.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblDispatch.setForeground(new java.awt.Color(31, 64, 50));
         lblDispatch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDispatch.setLabelFor(cmbDispatch);
         lblDispatch.setText("Dispatch office");
 
+        cmbDispatch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbDispatch.setForeground(new java.awt.Color(11, 33, 24));
         cmbDispatch.setPreferredSize(new java.awt.Dimension(260, 30));
         cmbDispatch.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -882,6 +1073,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
             }
         });
 
+        btnRequestPickup.setBackground(new java.awt.Color(40, 84, 71));
+        btnRequestPickup.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRequestPickup.setForeground(new java.awt.Color(255, 255, 255));
+        btnRequestPickup.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRequestPickup.setContentAreaFilled(true);
+        btnRequestPickup.setOpaque(true);
         btnRequestPickup.setText("Request pickup");
         btnRequestPickup.setPreferredSize(new java.awt.Dimension(130, 30));
         btnRequestPickup.addActionListener(new java.awt.event.ActionListener() {
@@ -890,6 +1087,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
             }
         });
 
+        btnClaimedDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnClaimedDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnClaimedDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnClaimedDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnClaimedDetails.setContentAreaFilled(true);
+        btnClaimedDetails.setOpaque(true);
         btnClaimedDetails.setText("View details");
         btnClaimedDetails.setEnabled(false);
         btnClaimedDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -898,9 +1101,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
             }
         });
 
+        lblClaimedShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblClaimedShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblClaimedShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblClaimedShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlPickupActionsLayout = new javax.swing.GroupLayout(pnlPickupActions);
+        pnlPickupActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlPickupActions.setLayout(pnlPickupActionsLayout);
         pnlPickupActionsLayout.setHorizontalGroup(
             pnlPickupActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -934,6 +1141,14 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
 
         pnlClaimed.add(pnlPickupActions, java.awt.BorderLayout.PAGE_END);
 
+        tblClaimed.setBackground(new java.awt.Color(255, 255, 255));
+        tblClaimed.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblClaimed.setForeground(new java.awt.Color(11, 33, 24));
+        tblClaimed.setGridColor(new java.awt.Color(199, 213, 201));
+        tblClaimed.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblClaimed.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblClaimed.setShowHorizontalLines(true);
+        tblClaimed.setShowVerticalLines(true);
         tblClaimed.setAutoCreateRowSorter(true);
         tblClaimed.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -954,17 +1169,27 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         tblClaimed.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblClaimed.setFillsViewportHeight(true);
         tblClaimed.setRowHeight(28);
+        scrClaimed.setBackground(new java.awt.Color(255, 255, 255));
+        scrClaimed.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrClaimed.setViewportView(tblClaimed);
+        scrClaimed.getViewport().setBackground(scrClaimed.getBackground());
 
         pnlClaimed.add(scrClaimed, java.awt.BorderLayout.CENTER);
 
+        pnlClaimedFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlClaimedFilters.setLayout(new java.awt.BorderLayout());
 
+        scrClaimedFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrClaimedFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrClaimedFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlClaimedFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlClaimedFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        txtClaimedSearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtClaimedSearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtClaimedSearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtClaimedSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtClaimedSearch.setToolTipText("Search by food name, listing ID, or donor.");
         txtClaimedSearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtClaimedSearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -975,11 +1200,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlClaimedFilterGrid.add(txtClaimedSearch, gridBagConstraints);
 
+        lblClaimedSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblClaimedSearch.setForeground(new java.awt.Color(31, 64, 50));
         lblClaimedSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblClaimedSearch.setLabelFor(txtClaimedSearch);
         lblClaimedSearch.setText("Search:");
-        lblClaimedSearch.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblClaimedSearch.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblClaimedSearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblClaimedSearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -987,6 +1214,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlClaimedFilterGrid.add(lblClaimedSearch, gridBagConstraints);
 
+        btnClaimedSearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnClaimedSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnClaimedSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnClaimedSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnClaimedSearch.setContentAreaFilled(true);
+        btnClaimedSearch.setOpaque(true);
         btnClaimedSearch.setText("Search");
         btnClaimedSearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnClaimedSearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -999,9 +1232,15 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 2, 8, 0);
         pnlClaimedFilterGrid.add(btnClaimedSearch, gridBagConstraints);
 
+        btnClaimedClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnClaimedClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnClaimedClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnClaimedClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnClaimedClear.setContentAreaFilled(true);
+        btnClaimedClear.setOpaque(true);
         btnClaimedClear.setText("Clear");
         btnClaimedClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnClaimedClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1018,11 +1257,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlClaimedFilterGrid.add(btnClaimedClear, gridBagConstraints);
 
+        lblClaimedPreparation.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblClaimedPreparation.setForeground(new java.awt.Color(31, 64, 50));
         lblClaimedPreparation.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblClaimedPreparation.setLabelFor(cmbClaimedPreparation);
         lblClaimedPreparation.setText("Preparation:");
-        lblClaimedPreparation.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblClaimedPreparation.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblClaimedPreparation.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblClaimedPreparation.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -1030,21 +1271,25 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlClaimedFilterGrid.add(lblClaimedPreparation, gridBagConstraints);
 
+        cmbClaimedPreparation.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbClaimedPreparation.setForeground(new java.awt.Color(11, 33, 24));
         cmbClaimedPreparation.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Claimed", "Ready for pickup" }));
-        cmbClaimedPreparation.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbClaimedPreparation.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbClaimedPreparation.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbClaimedPreparation.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlClaimedFilterGrid.add(cmbClaimedPreparation, gridBagConstraints);
 
+        lblClaimedTripStatus.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblClaimedTripStatus.setForeground(new java.awt.Color(31, 64, 50));
         lblClaimedTripStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblClaimedTripStatus.setLabelFor(cmbClaimedTripStatus);
         lblClaimedTripStatus.setText("Trip status:");
-        lblClaimedTripStatus.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblClaimedTripStatus.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblClaimedTripStatus.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblClaimedTripStatus.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 3;
@@ -1052,21 +1297,25 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlClaimedFilterGrid.add(lblClaimedTripStatus, gridBagConstraints);
 
+        cmbClaimedTripStatus.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbClaimedTripStatus.setForeground(new java.awt.Color(11, 33, 24));
         cmbClaimedTripStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Not requested", "Requested", "Assigned", "Picked Up", "Delivered", "Failed" }));
-        cmbClaimedTripStatus.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbClaimedTripStatus.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbClaimedTripStatus.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbClaimedTripStatus.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 3;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlClaimedFilterGrid.add(cmbClaimedTripStatus, gridBagConstraints);
 
+        lblClaimedSort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblClaimedSort.setForeground(new java.awt.Color(31, 64, 50));
         lblClaimedSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblClaimedSort.setLabelFor(cmbClaimedSort);
         lblClaimedSort.setText("Sort by:");
-        lblClaimedSort.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblClaimedSort.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblClaimedSort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblClaimedSort.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
@@ -1074,17 +1323,20 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlClaimedFilterGrid.add(lblClaimedSort, gridBagConstraints);
 
+        cmbClaimedSort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbClaimedSort.setForeground(new java.awt.Color(11, 33, 24));
         cmbClaimedSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest claimed first", "Oldest claimed first" }));
-        cmbClaimedSort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbClaimedSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbClaimedSort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbClaimedSort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 2;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlClaimedFilterGrid.add(cmbClaimedSort, gridBagConstraints);
 
         scrClaimedFilterLayout.setViewportView(pnlClaimedFilterGrid);
+        scrClaimedFilterLayout.getViewport().setBackground(scrClaimedFilterLayout.getBackground());
 
         pnlClaimedFilters.add(scrClaimedFilterLayout, java.awt.BorderLayout.CENTER);
 
@@ -1092,8 +1344,17 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
 
         pnlCards.add(pnlClaimed, "claimed");
 
+        pnlHistory.setBackground(new java.awt.Color(238, 242, 234));
         pnlHistory.setLayout(new java.awt.BorderLayout());
 
+        tblHistory.setBackground(new java.awt.Color(255, 255, 255));
+        tblHistory.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblHistory.setForeground(new java.awt.Color(11, 33, 24));
+        tblHistory.setGridColor(new java.awt.Color(199, 213, 201));
+        tblHistory.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblHistory.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblHistory.setShowHorizontalLines(true);
+        tblHistory.setShowVerticalLines(true);
         tblHistory.setAutoCreateRowSorter(true);
         tblHistory.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -1114,7 +1375,10 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         tblHistory.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblHistory.setFillsViewportHeight(true);
         tblHistory.setRowHeight(28);
+        scrHistory.setBackground(new java.awt.Color(255, 255, 255));
+        scrHistory.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrHistory.setViewportView(tblHistory);
+        scrHistory.getViewport().setBackground(scrHistory.getBackground());
         if (tblHistory.getColumnModel().getColumnCount() > 0) {
             tblHistory.getColumnModel().getColumn(3).setPreferredWidth(90);
             tblHistory.getColumnModel().getColumn(6).setPreferredWidth(110);
@@ -1123,13 +1387,20 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
 
         pnlHistory.add(scrHistory, java.awt.BorderLayout.CENTER);
 
+        pnlHistoryFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlHistoryFilters.setLayout(new java.awt.BorderLayout());
 
+        scrHistoryFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrHistoryFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrHistoryFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlHistoryFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlHistoryFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        txtHistorySearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtHistorySearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtHistorySearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtHistorySearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtHistorySearch.setToolTipText("Search by food name, request ID, listing ID, driver, or dispatch office.");
         txtHistorySearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtHistorySearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -1140,11 +1411,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlHistoryFilterGrid.add(txtHistorySearch, gridBagConstraints);
 
+        lblHistorySearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblHistorySearch.setForeground(new java.awt.Color(31, 64, 50));
         lblHistorySearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblHistorySearch.setLabelFor(txtHistorySearch);
         lblHistorySearch.setText("Search:");
-        lblHistorySearch.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblHistorySearch.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblHistorySearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblHistorySearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -1152,6 +1425,12 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlHistoryFilterGrid.add(lblHistorySearch, gridBagConstraints);
 
+        btnHistorySearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnHistorySearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnHistorySearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnHistorySearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnHistorySearch.setContentAreaFilled(true);
+        btnHistorySearch.setOpaque(true);
         btnHistorySearch.setText("Search");
         btnHistorySearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnHistorySearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1164,9 +1443,15 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 2, 8, 0);
         pnlHistoryFilterGrid.add(btnHistorySearch, gridBagConstraints);
 
+        btnHistoryClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnHistoryClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnHistoryClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnHistoryClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnHistoryClear.setContentAreaFilled(true);
+        btnHistoryClear.setOpaque(true);
         btnHistoryClear.setText("Clear");
         btnHistoryClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnHistoryClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1183,11 +1468,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlHistoryFilterGrid.add(btnHistoryClear, gridBagConstraints);
 
+        lblHistoryTripStatus.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblHistoryTripStatus.setForeground(new java.awt.Color(31, 64, 50));
         lblHistoryTripStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblHistoryTripStatus.setLabelFor(cmbHistoryTripStatus);
         lblHistoryTripStatus.setText("Trip status:");
-        lblHistoryTripStatus.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblHistoryTripStatus.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblHistoryTripStatus.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblHistoryTripStatus.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -1195,21 +1482,25 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlHistoryFilterGrid.add(lblHistoryTripStatus, gridBagConstraints);
 
+        cmbHistoryTripStatus.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbHistoryTripStatus.setForeground(new java.awt.Color(11, 33, 24));
         cmbHistoryTripStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Requested", "Assigned", "Picked Up", "Delivered", "Failed" }));
-        cmbHistoryTripStatus.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbHistoryTripStatus.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbHistoryTripStatus.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbHistoryTripStatus.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlHistoryFilterGrid.add(cmbHistoryTripStatus, gridBagConstraints);
 
+        lblHistoryReceipt.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblHistoryReceipt.setForeground(new java.awt.Color(31, 64, 50));
         lblHistoryReceipt.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblHistoryReceipt.setLabelFor(cmbHistoryReceipt);
         lblHistoryReceipt.setText("Received:");
-        lblHistoryReceipt.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblHistoryReceipt.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblHistoryReceipt.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblHistoryReceipt.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 3;
@@ -1217,21 +1508,25 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlHistoryFilterGrid.add(lblHistoryReceipt, gridBagConstraints);
 
+        cmbHistoryReceipt.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbHistoryReceipt.setForeground(new java.awt.Color(11, 33, 24));
         cmbHistoryReceipt.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Yes", "No" }));
-        cmbHistoryReceipt.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbHistoryReceipt.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbHistoryReceipt.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbHistoryReceipt.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 3;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlHistoryFilterGrid.add(cmbHistoryReceipt, gridBagConstraints);
 
+        lblHistorySort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblHistorySort.setForeground(new java.awt.Color(31, 64, 50));
         lblHistorySort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblHistorySort.setLabelFor(cmbHistorySort);
         lblHistorySort.setText("Sort by:");
-        lblHistorySort.setMinimumSize(new java.awt.Dimension(75, 30));
-        lblHistorySort.setPreferredSize(new java.awt.Dimension(75, 30));
+        lblHistorySort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblHistorySort.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
@@ -1239,22 +1534,31 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlHistoryFilterGrid.add(lblHistorySort, gridBagConstraints);
 
+        cmbHistorySort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbHistorySort.setForeground(new java.awt.Color(11, 33, 24));
         cmbHistorySort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
-        cmbHistorySort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbHistorySort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbHistorySort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbHistorySort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 2;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlHistoryFilterGrid.add(cmbHistorySort, gridBagConstraints);
 
         scrHistoryFilterLayout.setViewportView(pnlHistoryFilterGrid);
+        scrHistoryFilterLayout.getViewport().setBackground(scrHistoryFilterLayout.getBackground());
 
         pnlHistoryFilters.add(scrHistoryFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlHistory.add(pnlHistoryFilters, java.awt.BorderLayout.PAGE_START);
 
+        btnHistoryDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnHistoryDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnHistoryDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnHistoryDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnHistoryDetails.setContentAreaFilled(true);
+        btnHistoryDetails.setOpaque(true);
         btnHistoryDetails.setText("View details");
         btnHistoryDetails.setEnabled(false);
         btnHistoryDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -1263,9 +1567,13 @@ public final class FoodBankCoordinatorWorkAreaJPanel extends JPanel implements L
             }
         });
 
+        lblHistoryShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblHistoryShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblHistoryShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblHistoryShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlHistoryActionsLayout = new javax.swing.GroupLayout(pnlHistoryActions);
+        pnlHistoryActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlHistoryActions.setLayout(pnlHistoryActionsLayout);
         pnlHistoryActionsLayout.setHorizontalGroup(
             pnlHistoryActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)

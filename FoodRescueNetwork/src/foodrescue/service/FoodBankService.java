@@ -171,7 +171,14 @@ public final class FoodBankService {
             FoodBankEnterprise bank = bankFor(distribution, RoleType.DISTRIBUTION_STAFF);
             requireOwnedBatch(bank, batch);
             requireUsable(bank, batch.getListing());
-            if (ModelValues.positiveLbs(pounds).compareTo(batch.getAvailableLbs()) > 0) {
+            ModelValues.positiveLbs(pounds);
+
+            // A short input like 1e-2147483647 can expand to billions of digits on screen.
+            final int maxDigits = 1_000;
+            if (Math.abs((long) pounds.scale()) > maxDigits || pounds.precision() > maxDigits) {
+                throw new IllegalArgumentException("Enter pounds with fewer digits or a smaller exponent.");
+            }
+            if (pounds.compareTo(batch.getAvailableLbs()) > 0) {
                 throw new IllegalArgumentException("The request exceeds the available pounds.");
             }
             Organization intake = batch.getSourcePickup().getSender().getOrganization();

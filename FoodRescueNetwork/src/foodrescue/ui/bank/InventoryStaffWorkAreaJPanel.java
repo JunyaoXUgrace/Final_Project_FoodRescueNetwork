@@ -27,6 +27,8 @@ import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
 
 public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSelectionListener {
 
@@ -53,6 +55,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         bank = system == null || account == null ? null : new FoodBankService(system);
         safety = bank == null ? null : new SafetyService(system);
         initComponents();
+        styleAvailability(true, btnConfirm, btnRecordWaste, btnApprove);
+        styleAvailability(false, btnDeliveriesDetails, btnBatchesDetails, btnReject, btnRequestsDetails, btnWasteDetails);
 
         // [Junyao] Show the food from the batch linked to each request.
         tblRequests.setModel(new DefaultTableModel(new String[]{"Request ID", "Program", "Batch ID", "Food",
@@ -185,6 +189,7 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
     }
 
     private void configureTable(JTable table) {
+        styleTableHeader(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(this);
         TableRowSorter<?> sorter = (TableRowSorter<?>) table.getRowSorter();
@@ -339,6 +344,8 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         for (Tab<?> tab : tabs.values()) {
             boolean active = tab == tabs.get(page);
             tab.nav.setSelected(active);
+            tab.nav.setBackground(new Color(active ? 0x285447 : 0x6F947F));
+            tab.nav.setForeground(new Color(active ? 0xFFFFFF : 0x0B2118));
             tab.nav.setFont(active ? tab.normalFont.deriveFont(Map.of(TextAttribute.UNDERLINE,
                     TextAttribute.UNDERLINE_ON, TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD)) : tab.normalFont);
         }
@@ -460,6 +467,93 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         }
     }
 
+    // Swing normally paints disabled text in the system gray. Use our disabled colors
+    // while the action is unavailable, then give it its usual button behavior back.
+    private static void styleAvailability(boolean primary, JButton... buttons) {
+        Color enabledBackground = new Color(primary ? 0x285447 : 0x6F947F);
+        Color enabledText = new Color(primary ? 0xFFFFFF : 0x0B2118);
+        for (JButton button : buttons) {
+            var normalUI = button.getUI();
+            var font = button.getFont();
+            var border = button.getBorder();
+            var disabledUI = new javax.swing.plaf.metal.MetalButtonUI() {
+                @Override
+                protected Color getDisabledTextColor() {
+                    return button.getForeground();
+                }
+            };
+            Runnable update = () -> {
+                boolean enabled = button.isEnabled();
+                var ui = enabled ? normalUI : disabledUI;
+                if (button.getUI() != ui) {
+                    button.setUI(ui);
+                    button.setFont(font);
+                    button.setBorder(border);
+                }
+                button.setBackground(enabled ? enabledBackground : new Color(0xE0E7DF));
+                button.setForeground(enabled ? enabledText : new Color(0x66736B));
+            };
+            button.addPropertyChangeListener("enabled", event -> update.run());
+            update.run();
+        }
+    }
+
+    // Aqua paints its own header even when the table has custom colors. Keep the
+    // sorter in charge of the order and show its current direction on the green header.
+    private static void styleTableHeader(JTable table) {
+        var header = table.getTableHeader();
+        header.setBackground(new Color(0x285447));
+        header.setForeground(Color.WHITE);
+        header.setFont(header.getFont().deriveFont(Font.BOLD, 13f));
+        var label = new JLabel("", SwingConstants.CENTER);
+        label.setOpaque(true);
+        label.setBackground(header.getBackground());
+        label.setForeground(header.getForeground());
+        label.setFont(header.getFont());
+        label.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, new Color(0xC7D5C9)));
+        label.setHorizontalTextPosition(SwingConstants.LEADING);
+        var up = headerArrow(true);
+        var down = headerArrow(false);
+
+        header.setDefaultRenderer((source, value, selected, focus, row, column) -> {
+            label.setText(value == null ? "" : value.toString());
+            label.setIcon(null);
+            var sorter = source.getRowSorter();
+            if (sorter != null && !sorter.getSortKeys().isEmpty()) {
+                var key = sorter.getSortKeys().get(0);
+                if (key.getColumn() == source.convertColumnIndexToModel(column)) {
+                    if (key.getSortOrder() == SortOrder.ASCENDING) label.setIcon(up);
+                    if (key.getSortOrder() == SortOrder.DESCENDING) label.setIcon(down);
+                }
+            }
+            // Leave the column widths alone. A long heading can use a little less
+            // space between letters, especially when it also has the sort arrow.
+            Font font = header.getFont();
+            label.setFont(font);
+            int available = source.getColumnModel().getColumn(column).getWidth() - 2;
+            if (label.getIcon() != null) {
+                available -= label.getIcon().getIconWidth() + label.getIconTextGap();
+            }
+            int needed = label.getFontMetrics(font).stringWidth(label.getText());
+            if (available > 0 && needed > available) {
+                double scale = (double) (available - 1) / needed;
+                label.setFont(font.deriveFont(java.awt.geom.AffineTransform
+                        .getScaleInstance(Math.max(0.70, scale), 1)));
+            }
+            return label;
+        });
+    }
+
+    private static Icon headerArrow(boolean ascending) {
+        var image = new BufferedImage(9, 5, BufferedImage.TYPE_INT_ARGB);
+        var pen = image.createGraphics();
+        pen.setColor(Color.WHITE);
+        int[] heights = ascending ? new int[]{5, 0, 5} : new int[]{0, 5, 0};
+        pen.fillPolygon(new int[]{0, 4, 9}, heights, 3);
+        pen.dispose();
+        return new ImageIcon(image);
+    }
+
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -550,12 +644,20 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
                 formComponentShown(evt);
             }
         });
+        setBackground(new java.awt.Color(238, 242, 234));
         setLayout(new java.awt.BorderLayout());
 
+        pnlMenu.setBackground(new java.awt.Color(238, 242, 234));
         pnlMenu.setBorder(javax.swing.BorderFactory.createEmptyBorder(7, 16, 0, 12));
         pnlMenu.setPreferredSize(new java.awt.Dimension(836, 80));
         pnlMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING, 4, 4));
 
+        btnDeliveries.setBackground(new java.awt.Color(40, 84, 71));
+        btnDeliveries.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnDeliveries.setForeground(new java.awt.Color(255, 255, 255));
+        btnDeliveries.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnDeliveries.setContentAreaFilled(true);
+        btnDeliveries.setOpaque(true);
         btnDeliveries.setText("Deliveries");
         btnDeliveries.setPreferredSize(new java.awt.Dimension(110, 30));
         btnDeliveries.addActionListener(new java.awt.event.ActionListener() {
@@ -565,6 +667,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         });
         pnlMenu.add(btnDeliveries);
 
+        btnBatches.setBackground(new java.awt.Color(111, 148, 127));
+        btnBatches.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnBatches.setForeground(new java.awt.Color(11, 33, 24));
+        btnBatches.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnBatches.setContentAreaFilled(true);
+        btnBatches.setOpaque(true);
         btnBatches.setText("Inventory batches");
         btnBatches.setPreferredSize(new java.awt.Dimension(160, 30));
         btnBatches.addActionListener(new java.awt.event.ActionListener() {
@@ -574,6 +682,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         });
         pnlMenu.add(btnBatches);
 
+        btnRequests.setBackground(new java.awt.Color(111, 148, 127));
+        btnRequests.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRequests.setForeground(new java.awt.Color(11, 33, 24));
+        btnRequests.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRequests.setContentAreaFilled(true);
+        btnRequests.setOpaque(true);
         btnRequests.setText("Requests");
         btnRequests.setPreferredSize(new java.awt.Dimension(105, 30));
         btnRequests.addActionListener(new java.awt.event.ActionListener() {
@@ -583,6 +697,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         });
         pnlMenu.add(btnRequests);
 
+        btnWaste.setBackground(new java.awt.Color(111, 148, 127));
+        btnWaste.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnWaste.setForeground(new java.awt.Color(11, 33, 24));
+        btnWaste.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnWaste.setContentAreaFilled(true);
+        btnWaste.setOpaque(true);
         btnWaste.setText("Waste history");
         btnWaste.setPreferredSize(new java.awt.Dimension(150, 30));
         btnWaste.addActionListener(new java.awt.event.ActionListener() {
@@ -592,6 +712,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         });
         pnlMenu.add(btnWaste);
 
+        btnRefresh.setBackground(new java.awt.Color(40, 84, 71));
+        btnRefresh.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRefresh.setForeground(new java.awt.Color(255, 255, 255));
+        btnRefresh.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRefresh.setContentAreaFilled(true);
+        btnRefresh.setOpaque(true);
         btnRefresh.setText("Refresh");
         btnRefresh.setPreferredSize(new java.awt.Dimension(96, 30));
         btnRefresh.addActionListener(new java.awt.event.ActionListener() {
@@ -603,18 +729,27 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         add(pnlMenu, java.awt.BorderLayout.PAGE_START);
 
-        lblStatus.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
+        lblStatus.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblStatus.setForeground(new java.awt.Color(31, 64, 50));
         lblStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblStatus.setText("Awaiting receipt: 0          Batches: 0          Requests: 0          Waste records: 0");
         lblStatus.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 20));
         lblStatus.setPreferredSize(new java.awt.Dimension(836, 36));
         add(lblStatus, java.awt.BorderLayout.PAGE_END);
 
+        pnlCards.setBackground(new java.awt.Color(238, 242, 234));
         pnlCards.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 20, 0, 20));
         pnlCards.setLayout(new java.awt.CardLayout());
 
+        pnlDeliveries.setBackground(new java.awt.Color(238, 242, 234));
         pnlDeliveries.setLayout(new java.awt.BorderLayout());
 
+        btnConfirm.setBackground(new java.awt.Color(40, 84, 71));
+        btnConfirm.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnConfirm.setForeground(new java.awt.Color(255, 255, 255));
+        btnConfirm.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnConfirm.setContentAreaFilled(true);
+        btnConfirm.setOpaque(true);
         btnConfirm.setText("Confirm receipt");
         btnConfirm.setPreferredSize(new java.awt.Dimension(140, 30));
         btnConfirm.addActionListener(new java.awt.event.ActionListener() {
@@ -623,6 +758,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        btnDeliveriesDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnDeliveriesDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnDeliveriesDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnDeliveriesDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnDeliveriesDetails.setContentAreaFilled(true);
+        btnDeliveriesDetails.setOpaque(true);
         btnDeliveriesDetails.setText("View details");
         btnDeliveriesDetails.setEnabled(false);
         btnDeliveriesDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -631,9 +772,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        lblDeliveriesShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblDeliveriesShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblDeliveriesShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDeliveriesShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlReceiptActionsLayout = new javax.swing.GroupLayout(pnlReceiptActions);
+        pnlReceiptActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlReceiptActions.setLayout(pnlReceiptActionsLayout);
         pnlReceiptActionsLayout.setHorizontalGroup(
             pnlReceiptActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -657,6 +802,14 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlDeliveries.add(pnlReceiptActions, java.awt.BorderLayout.PAGE_END);
 
+        tblDeliveries.setBackground(new java.awt.Color(255, 255, 255));
+        tblDeliveries.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblDeliveries.setForeground(new java.awt.Color(11, 33, 24));
+        tblDeliveries.setGridColor(new java.awt.Color(199, 213, 201));
+        tblDeliveries.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblDeliveries.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblDeliveries.setShowHorizontalLines(true);
+        tblDeliveries.setShowVerticalLines(true);
         tblDeliveries.setAutoCreateRowSorter(true);
         tblDeliveries.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -677,17 +830,27 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         tblDeliveries.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblDeliveries.setFillsViewportHeight(true);
         tblDeliveries.setRowHeight(28);
+        scrDeliveries.setBackground(new java.awt.Color(255, 255, 255));
+        scrDeliveries.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrDeliveries.setViewportView(tblDeliveries);
+        scrDeliveries.getViewport().setBackground(scrDeliveries.getBackground());
 
         pnlDeliveries.add(scrDeliveries, java.awt.BorderLayout.CENTER);
 
+        pnlDeliveriesFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlDeliveriesFilters.setLayout(new java.awt.BorderLayout());
 
+        scrDeliveriesFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrDeliveriesFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrDeliveriesFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlDeliveriesFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlDeliveriesFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        txtDeliveriesSearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtDeliveriesSearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtDeliveriesSearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtDeliveriesSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtDeliveriesSearch.setToolTipText("Search by food name, pickup ID, listing ID, or donor.");
         txtDeliveriesSearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtDeliveriesSearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -698,11 +861,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlDeliveriesFilterGrid.add(txtDeliveriesSearch, gridBagConstraints);
 
+        lblDeliveriesSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblDeliveriesSearch.setForeground(new java.awt.Color(31, 64, 50));
         lblDeliveriesSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDeliveriesSearch.setLabelFor(txtDeliveriesSearch);
         lblDeliveriesSearch.setText("Search:");
-        lblDeliveriesSearch.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblDeliveriesSearch.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblDeliveriesSearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblDeliveriesSearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -710,6 +875,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlDeliveriesFilterGrid.add(lblDeliveriesSearch, gridBagConstraints);
 
+        btnDeliveriesSearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnDeliveriesSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnDeliveriesSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnDeliveriesSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnDeliveriesSearch.setContentAreaFilled(true);
+        btnDeliveriesSearch.setOpaque(true);
         btnDeliveriesSearch.setText("Search");
         btnDeliveriesSearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnDeliveriesSearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -722,9 +893,15 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 2, 8, 0);
         pnlDeliveriesFilterGrid.add(btnDeliveriesSearch, gridBagConstraints);
 
+        btnDeliveriesClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnDeliveriesClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnDeliveriesClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnDeliveriesClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnDeliveriesClear.setContentAreaFilled(true);
+        btnDeliveriesClear.setOpaque(true);
         btnDeliveriesClear.setText("Clear");
         btnDeliveriesClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnDeliveriesClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -741,11 +918,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlDeliveriesFilterGrid.add(btnDeliveriesClear, gridBagConstraints);
 
+        lblDeliveriesSort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblDeliveriesSort.setForeground(new java.awt.Color(31, 64, 50));
         lblDeliveriesSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblDeliveriesSort.setLabelFor(cmbDeliveriesSort);
         lblDeliveriesSort.setText("Sort by:");
-        lblDeliveriesSort.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblDeliveriesSort.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblDeliveriesSort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblDeliveriesSort.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -753,17 +932,20 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlDeliveriesFilterGrid.add(lblDeliveriesSort, gridBagConstraints);
 
+        cmbDeliveriesSort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbDeliveriesSort.setForeground(new java.awt.Color(11, 33, 24));
         cmbDeliveriesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Latest delivered first", "Earliest delivered first" }));
-        cmbDeliveriesSort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbDeliveriesSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbDeliveriesSort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbDeliveriesSort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlDeliveriesFilterGrid.add(cmbDeliveriesSort, gridBagConstraints);
 
         scrDeliveriesFilterLayout.setViewportView(pnlDeliveriesFilterGrid);
+        scrDeliveriesFilterLayout.getViewport().setBackground(scrDeliveriesFilterLayout.getBackground());
 
         pnlDeliveriesFilters.add(scrDeliveriesFilterLayout, java.awt.BorderLayout.CENTER);
 
@@ -771,8 +953,15 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlCards.add(pnlDeliveries, "deliveries");
 
+        pnlBatches.setBackground(new java.awt.Color(238, 242, 234));
         pnlBatches.setLayout(new java.awt.BorderLayout());
 
+        btnRecordWaste.setBackground(new java.awt.Color(40, 84, 71));
+        btnRecordWaste.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRecordWaste.setForeground(new java.awt.Color(255, 255, 255));
+        btnRecordWaste.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRecordWaste.setContentAreaFilled(true);
+        btnRecordWaste.setOpaque(true);
         btnRecordWaste.setText("Record expired waste");
         btnRecordWaste.setPreferredSize(new java.awt.Dimension(180, 30));
         btnRecordWaste.addActionListener(new java.awt.event.ActionListener() {
@@ -781,6 +970,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        btnBatchesDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnBatchesDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnBatchesDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnBatchesDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnBatchesDetails.setContentAreaFilled(true);
+        btnBatchesDetails.setOpaque(true);
         btnBatchesDetails.setText("View details");
         btnBatchesDetails.setEnabled(false);
         btnBatchesDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -789,9 +984,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        lblBatchesShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblBatchesShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblBatchesShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlBatchActionsLayout = new javax.swing.GroupLayout(pnlBatchActions);
+        pnlBatchActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlBatchActions.setLayout(pnlBatchActionsLayout);
         pnlBatchActionsLayout.setHorizontalGroup(
             pnlBatchActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -815,6 +1014,14 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlBatches.add(pnlBatchActions, java.awt.BorderLayout.PAGE_END);
 
+        tblBatches.setBackground(new java.awt.Color(255, 255, 255));
+        tblBatches.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblBatches.setForeground(new java.awt.Color(11, 33, 24));
+        tblBatches.setGridColor(new java.awt.Color(199, 213, 201));
+        tblBatches.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblBatches.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblBatches.setShowHorizontalLines(true);
+        tblBatches.setShowVerticalLines(true);
         tblBatches.setAutoCreateRowSorter(true);
         tblBatches.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -835,7 +1042,10 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         tblBatches.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblBatches.setFillsViewportHeight(true);
         tblBatches.setRowHeight(28);
+        scrBatches.setBackground(new java.awt.Color(255, 255, 255));
+        scrBatches.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrBatches.setViewportView(tblBatches);
+        scrBatches.getViewport().setBackground(scrBatches.getBackground());
         if (tblBatches.getColumnModel().getColumnCount() > 0) {
             tblBatches.getColumnModel().getColumn(2).setPreferredWidth(90);
             tblBatches.getColumnModel().getColumn(3).setPreferredWidth(100);
@@ -845,13 +1055,20 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlBatches.add(scrBatches, java.awt.BorderLayout.CENTER);
 
+        pnlBatchesFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlBatchesFilters.setLayout(new java.awt.BorderLayout());
 
+        scrBatchesFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrBatchesFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrBatchesFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlBatchesFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlBatchesFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        txtBatchesSearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtBatchesSearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtBatchesSearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtBatchesSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtBatchesSearch.setToolTipText("Search by food name, batch ID, or pickup ID.");
         txtBatchesSearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtBatchesSearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -862,11 +1079,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlBatchesFilterGrid.add(txtBatchesSearch, gridBagConstraints);
 
+        lblBatchesSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblBatchesSearch.setForeground(new java.awt.Color(31, 64, 50));
         lblBatchesSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSearch.setLabelFor(txtBatchesSearch);
         lblBatchesSearch.setText("Search:");
-        lblBatchesSearch.setMinimumSize(new java.awt.Dimension(68, 30));
-        lblBatchesSearch.setPreferredSize(new java.awt.Dimension(68, 30));
+        lblBatchesSearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblBatchesSearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -874,6 +1093,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlBatchesFilterGrid.add(lblBatchesSearch, gridBagConstraints);
 
+        btnBatchesSearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnBatchesSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnBatchesSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnBatchesSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnBatchesSearch.setContentAreaFilled(true);
+        btnBatchesSearch.setOpaque(true);
         btnBatchesSearch.setText("Search");
         btnBatchesSearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnBatchesSearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -886,9 +1111,15 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 2, 8, 0);
         pnlBatchesFilterGrid.add(btnBatchesSearch, gridBagConstraints);
 
+        btnBatchesClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnBatchesClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnBatchesClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnBatchesClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnBatchesClear.setContentAreaFilled(true);
+        btnBatchesClear.setOpaque(true);
         btnBatchesClear.setText("Clear");
         btnBatchesClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnBatchesClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -905,11 +1136,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlBatchesFilterGrid.add(btnBatchesClear, gridBagConstraints);
 
+        lblBatchesSafety.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblBatchesSafety.setForeground(new java.awt.Color(31, 64, 50));
         lblBatchesSafety.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSafety.setLabelFor(cmbBatchesSafety);
         lblBatchesSafety.setText("Safety:");
-        lblBatchesSafety.setMinimumSize(new java.awt.Dimension(68, 30));
-        lblBatchesSafety.setPreferredSize(new java.awt.Dimension(68, 30));
+        lblBatchesSafety.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblBatchesSafety.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -917,21 +1150,25 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlBatchesFilterGrid.add(lblBatchesSafety, gridBagConstraints);
 
+        cmbBatchesSafety.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbBatchesSafety.setForeground(new java.awt.Color(11, 33, 24));
         cmbBatchesSafety.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Clear", "Blocked" }));
-        cmbBatchesSafety.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbBatchesSafety.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbBatchesSafety.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbBatchesSafety.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlBatchesFilterGrid.add(cmbBatchesSafety, gridBagConstraints);
 
+        lblBatchesExpiration.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblBatchesExpiration.setForeground(new java.awt.Color(31, 64, 50));
         lblBatchesExpiration.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesExpiration.setLabelFor(cmbBatchesExpiration);
         lblBatchesExpiration.setText("Expiration:");
-        lblBatchesExpiration.setMinimumSize(new java.awt.Dimension(68, 30));
-        lblBatchesExpiration.setPreferredSize(new java.awt.Dimension(68, 30));
+        lblBatchesExpiration.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblBatchesExpiration.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 3;
@@ -939,21 +1176,25 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlBatchesFilterGrid.add(lblBatchesExpiration, gridBagConstraints);
 
+        cmbBatchesExpiration.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbBatchesExpiration.setForeground(new java.awt.Color(11, 33, 24));
         cmbBatchesExpiration.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Not expired", "Expired" }));
-        cmbBatchesExpiration.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbBatchesExpiration.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbBatchesExpiration.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbBatchesExpiration.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 3;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlBatchesFilterGrid.add(cmbBatchesExpiration, gridBagConstraints);
 
+        lblBatchesSort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblBatchesSort.setForeground(new java.awt.Color(31, 64, 50));
         lblBatchesSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblBatchesSort.setLabelFor(cmbBatchesSort);
         lblBatchesSort.setText("Sort by:");
-        lblBatchesSort.setMinimumSize(new java.awt.Dimension(68, 30));
-        lblBatchesSort.setPreferredSize(new java.awt.Dimension(68, 30));
+        lblBatchesSort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblBatchesSort.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
@@ -961,17 +1202,20 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlBatchesFilterGrid.add(lblBatchesSort, gridBagConstraints);
 
+        cmbBatchesSort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbBatchesSort.setForeground(new java.awt.Color(11, 33, 24));
         cmbBatchesSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
-        cmbBatchesSort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbBatchesSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbBatchesSort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbBatchesSort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 2;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlBatchesFilterGrid.add(cmbBatchesSort, gridBagConstraints);
 
         scrBatchesFilterLayout.setViewportView(pnlBatchesFilterGrid);
+        scrBatchesFilterLayout.getViewport().setBackground(scrBatchesFilterLayout.getBackground());
 
         pnlBatchesFilters.add(scrBatchesFilterLayout, java.awt.BorderLayout.CENTER);
 
@@ -979,8 +1223,17 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlCards.add(pnlBatches, "batches");
 
+        pnlRequests.setBackground(new java.awt.Color(238, 242, 234));
         pnlRequests.setLayout(new java.awt.BorderLayout());
 
+        tblRequests.setBackground(new java.awt.Color(255, 255, 255));
+        tblRequests.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblRequests.setForeground(new java.awt.Color(11, 33, 24));
+        tblRequests.setGridColor(new java.awt.Color(199, 213, 201));
+        tblRequests.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblRequests.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblRequests.setShowHorizontalLines(true);
+        tblRequests.setShowVerticalLines(true);
         tblRequests.setAutoCreateRowSorter(true);
         tblRequests.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -1001,13 +1254,22 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         tblRequests.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblRequests.setFillsViewportHeight(true);
         tblRequests.setRowHeight(28);
+        scrRequests.setBackground(new java.awt.Color(255, 255, 255));
+        scrRequests.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrRequests.setViewportView(tblRequests);
+        scrRequests.getViewport().setBackground(scrRequests.getBackground());
         if (tblRequests.getColumnModel().getColumnCount() > 0) {
             tblRequests.getColumnModel().getColumn(3).setPreferredWidth(100);
         }
 
         pnlRequests.add(scrRequests, java.awt.BorderLayout.CENTER);
 
+        btnApprove.setBackground(new java.awt.Color(40, 84, 71));
+        btnApprove.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnApprove.setForeground(new java.awt.Color(255, 255, 255));
+        btnApprove.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnApprove.setContentAreaFilled(true);
+        btnApprove.setOpaque(true);
         btnApprove.setText("Approve");
         btnApprove.setPreferredSize(new java.awt.Dimension(120, 30));
         btnApprove.addActionListener(new java.awt.event.ActionListener() {
@@ -1016,6 +1278,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        btnReject.setBackground(new java.awt.Color(111, 148, 127));
+        btnReject.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnReject.setForeground(new java.awt.Color(11, 33, 24));
+        btnReject.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnReject.setContentAreaFilled(true);
+        btnReject.setOpaque(true);
         btnReject.setText("Reject / Release");
         btnReject.setPreferredSize(new java.awt.Dimension(150, 30));
         btnReject.addActionListener(new java.awt.event.ActionListener() {
@@ -1024,6 +1292,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        btnRequestsDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnRequestsDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRequestsDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnRequestsDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRequestsDetails.setContentAreaFilled(true);
+        btnRequestsDetails.setOpaque(true);
         btnRequestsDetails.setText("View details");
         btnRequestsDetails.setEnabled(false);
         btnRequestsDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -1032,9 +1306,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        lblRequestsShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblRequestsShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblRequestsShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlDecisionActionsLayout = new javax.swing.GroupLayout(pnlDecisionActions);
+        pnlDecisionActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlDecisionActions.setLayout(pnlDecisionActionsLayout);
         pnlDecisionActionsLayout.setHorizontalGroup(
             pnlDecisionActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1064,13 +1342,20 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlRequests.add(pnlDecisionActions, java.awt.BorderLayout.PAGE_END);
 
+        pnlRequestsFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlRequestsFilters.setLayout(new java.awt.BorderLayout());
 
+        scrRequestsFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrRequestsFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrRequestsFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlRequestsFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlRequestsFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        txtRequestsSearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtRequestsSearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtRequestsSearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtRequestsSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtRequestsSearch.setToolTipText("Search by food name, request ID, batch ID, or program.");
         txtRequestsSearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtRequestsSearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -1081,11 +1366,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlRequestsFilterGrid.add(txtRequestsSearch, gridBagConstraints);
 
+        lblRequestsSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblRequestsSearch.setForeground(new java.awt.Color(31, 64, 50));
         lblRequestsSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsSearch.setLabelFor(txtRequestsSearch);
         lblRequestsSearch.setText("Search:");
-        lblRequestsSearch.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblRequestsSearch.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblRequestsSearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblRequestsSearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -1093,6 +1380,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlRequestsFilterGrid.add(lblRequestsSearch, gridBagConstraints);
 
+        btnRequestsSearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnRequestsSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRequestsSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnRequestsSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRequestsSearch.setContentAreaFilled(true);
+        btnRequestsSearch.setOpaque(true);
         btnRequestsSearch.setText("Search");
         btnRequestsSearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnRequestsSearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1105,9 +1398,15 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 2, 8, 0);
         pnlRequestsFilterGrid.add(btnRequestsSearch, gridBagConstraints);
 
+        btnRequestsClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnRequestsClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRequestsClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnRequestsClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnRequestsClear.setContentAreaFilled(true);
+        btnRequestsClear.setOpaque(true);
         btnRequestsClear.setText("Clear");
         btnRequestsClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnRequestsClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1124,11 +1423,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlRequestsFilterGrid.add(btnRequestsClear, gridBagConstraints);
 
+        lblRequestsStatus.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblRequestsStatus.setForeground(new java.awt.Color(31, 64, 50));
         lblRequestsStatus.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsStatus.setLabelFor(cmbRequestsStatus);
         lblRequestsStatus.setText("Status:");
-        lblRequestsStatus.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblRequestsStatus.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblRequestsStatus.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblRequestsStatus.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -1136,21 +1437,25 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlRequestsFilterGrid.add(lblRequestsStatus, gridBagConstraints);
 
+        cmbRequestsStatus.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbRequestsStatus.setForeground(new java.awt.Color(11, 33, 24));
         cmbRequestsStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "All", "Pending", "Approved", "Rejected", "Completed" }));
-        cmbRequestsStatus.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbRequestsStatus.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbRequestsStatus.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbRequestsStatus.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 8, 0);
         pnlRequestsFilterGrid.add(cmbRequestsStatus, gridBagConstraints);
 
+        lblRequestsSort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblRequestsSort.setForeground(new java.awt.Color(31, 64, 50));
         lblRequestsSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblRequestsSort.setLabelFor(cmbRequestsSort);
         lblRequestsSort.setText("Sort by:");
-        lblRequestsSort.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblRequestsSort.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblRequestsSort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblRequestsSort.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
@@ -1158,17 +1463,20 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlRequestsFilterGrid.add(lblRequestsSort, gridBagConstraints);
 
+        cmbRequestsSort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbRequestsSort.setForeground(new java.awt.Color(11, 33, 24));
         cmbRequestsSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Recently updated", "Least recently updated" }));
-        cmbRequestsSort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbRequestsSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbRequestsSort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbRequestsSort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 2;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlRequestsFilterGrid.add(cmbRequestsSort, gridBagConstraints);
 
         scrRequestsFilterLayout.setViewportView(pnlRequestsFilterGrid);
+        scrRequestsFilterLayout.getViewport().setBackground(scrRequestsFilterLayout.getBackground());
 
         pnlRequestsFilters.add(scrRequestsFilterLayout, java.awt.BorderLayout.CENTER);
 
@@ -1176,8 +1484,17 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
 
         pnlCards.add(pnlRequests, "requests");
 
+        pnlWaste.setBackground(new java.awt.Color(238, 242, 234));
         pnlWaste.setLayout(new java.awt.BorderLayout());
 
+        tblWaste.setBackground(new java.awt.Color(255, 255, 255));
+        tblWaste.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblWaste.setForeground(new java.awt.Color(11, 33, 24));
+        tblWaste.setGridColor(new java.awt.Color(199, 213, 201));
+        tblWaste.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblWaste.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblWaste.setShowHorizontalLines(true);
+        tblWaste.setShowVerticalLines(true);
         tblWaste.setAutoCreateRowSorter(true);
         tblWaste.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -1198,17 +1515,27 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         tblWaste.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
         tblWaste.setFillsViewportHeight(true);
         tblWaste.setRowHeight(28);
+        scrWaste.setBackground(new java.awt.Color(255, 255, 255));
+        scrWaste.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         scrWaste.setViewportView(tblWaste);
+        scrWaste.getViewport().setBackground(scrWaste.getBackground());
 
         pnlWaste.add(scrWaste, java.awt.BorderLayout.CENTER);
 
+        pnlWasteFilters.setBackground(new java.awt.Color(238, 242, 234));
         pnlWasteFilters.setLayout(new java.awt.BorderLayout());
 
+        scrWasteFilterLayout.setBackground(new java.awt.Color(238, 242, 234));
         scrWasteFilterLayout.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
         scrWasteFilterLayout.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
+        pnlWasteFilterGrid.setBackground(new java.awt.Color(238, 242, 234));
         pnlWasteFilterGrid.setLayout(new java.awt.GridBagLayout());
 
+        txtWasteSearch.setBackground(new java.awt.Color(255, 255, 255));
+        txtWasteSearch.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtWasteSearch.setForeground(new java.awt.Color(11, 33, 24));
+        txtWasteSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(1, 4, 1, 4)));
         txtWasteSearch.setToolTipText("Search by food name, waste ID, batch ID, or reason.");
         txtWasteSearch.setMinimumSize(new java.awt.Dimension(280, 30));
         txtWasteSearch.setPreferredSize(new java.awt.Dimension(280, 30));
@@ -1219,11 +1546,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlWasteFilterGrid.add(txtWasteSearch, gridBagConstraints);
 
+        lblWasteSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblWasteSearch.setForeground(new java.awt.Color(31, 64, 50));
         lblWasteSearch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblWasteSearch.setLabelFor(txtWasteSearch);
         lblWasteSearch.setText("Search:");
-        lblWasteSearch.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblWasteSearch.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblWasteSearch.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblWasteSearch.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -1231,6 +1560,12 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
         pnlWasteFilterGrid.add(lblWasteSearch, gridBagConstraints);
 
+        btnWasteSearch.setBackground(new java.awt.Color(40, 84, 71));
+        btnWasteSearch.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnWasteSearch.setForeground(new java.awt.Color(255, 255, 255));
+        btnWasteSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnWasteSearch.setContentAreaFilled(true);
+        btnWasteSearch.setOpaque(true);
         btnWasteSearch.setText("Search");
         btnWasteSearch.setMinimumSize(new java.awt.Dimension(85, 30));
         btnWasteSearch.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1243,9 +1578,15 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.gridx = 2;
         gridBagConstraints.gridy = 0;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 2, 8, 0);
         pnlWasteFilterGrid.add(btnWasteSearch, gridBagConstraints);
 
+        btnWasteClear.setBackground(new java.awt.Color(111, 148, 127));
+        btnWasteClear.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnWasteClear.setForeground(new java.awt.Color(11, 33, 24));
+        btnWasteClear.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnWasteClear.setContentAreaFilled(true);
+        btnWasteClear.setOpaque(true);
         btnWasteClear.setText("Clear");
         btnWasteClear.setMinimumSize(new java.awt.Dimension(85, 30));
         btnWasteClear.setPreferredSize(new java.awt.Dimension(85, 30));
@@ -1262,11 +1603,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 8, 8, 0);
         pnlWasteFilterGrid.add(btnWasteClear, gridBagConstraints);
 
+        lblWasteSort.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblWasteSort.setForeground(new java.awt.Color(31, 64, 50));
         lblWasteSort.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblWasteSort.setLabelFor(cmbWasteSort);
         lblWasteSort.setText("Sort by:");
-        lblWasteSort.setMinimumSize(new java.awt.Dimension(50, 30));
-        lblWasteSort.setPreferredSize(new java.awt.Dimension(50, 30));
+        lblWasteSort.setMinimumSize(new java.awt.Dimension(95, 30));
+        lblWasteSort.setPreferredSize(new java.awt.Dimension(95, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -1274,22 +1617,31 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 18, 0);
         pnlWasteFilterGrid.add(lblWasteSort, gridBagConstraints);
 
+        cmbWasteSort.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        cmbWasteSort.setForeground(new java.awt.Color(11, 33, 24));
         cmbWasteSort.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Newest first", "Oldest first" }));
-        cmbWasteSort.setMinimumSize(new java.awt.Dimension(280, 30));
-        cmbWasteSort.setPreferredSize(new java.awt.Dimension(280, 30));
+        cmbWasteSort.setMinimumSize(new java.awt.Dimension(291, 30));
+        cmbWasteSort.setPreferredSize(new java.awt.Dimension(291, 30));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 1;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
-        gridBagConstraints.insets = new java.awt.Insets(0, 8, 18, 0);
+        gridBagConstraints.insets = new java.awt.Insets(0, 3, 18, 0);
         pnlWasteFilterGrid.add(cmbWasteSort, gridBagConstraints);
 
         scrWasteFilterLayout.setViewportView(pnlWasteFilterGrid);
+        scrWasteFilterLayout.getViewport().setBackground(scrWasteFilterLayout.getBackground());
 
         pnlWasteFilters.add(scrWasteFilterLayout, java.awt.BorderLayout.CENTER);
 
         pnlWaste.add(pnlWasteFilters, java.awt.BorderLayout.PAGE_START);
 
+        btnWasteDetails.setBackground(new java.awt.Color(224, 231, 223));
+        btnWasteDetails.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnWasteDetails.setForeground(new java.awt.Color(102, 115, 107));
+        btnWasteDetails.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnWasteDetails.setContentAreaFilled(true);
+        btnWasteDetails.setOpaque(true);
         btnWasteDetails.setText("View details");
         btnWasteDetails.setEnabled(false);
         btnWasteDetails.addActionListener(new java.awt.event.ActionListener() {
@@ -1298,9 +1650,13 @@ public final class InventoryStaffWorkAreaJPanel extends JPanel implements ListSe
             }
         });
 
+        lblWasteShowing.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+        lblWasteShowing.setForeground(new java.awt.Color(31, 64, 50));
+        lblWasteShowing.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         lblWasteShowing.setToolTipText("Filtered record count");
 
         javax.swing.GroupLayout pnlWasteActionsLayout = new javax.swing.GroupLayout(pnlWasteActions);
+        pnlWasteActions.setBackground(new java.awt.Color(238, 242, 234));
         pnlWasteActions.setLayout(pnlWasteActionsLayout);
         pnlWasteActionsLayout.setHorizontalGroup(
             pnlWasteActionsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)

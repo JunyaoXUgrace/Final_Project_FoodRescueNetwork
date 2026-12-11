@@ -24,6 +24,7 @@ public final class DirectoryJPanel extends javax.swing.JPanel {
                     organization == null ? "—" : organization.getName(),
                     member.getRole().getName(), member.getUsername()});
         }
+        Theme.apply(this);
     }
 
     @SuppressWarnings("unchecked")
