@@ -26,6 +26,7 @@ import javax.swing.JLabel;
 import java.awt.GridLayout;
 import java.util.Arrays;
 import javax.swing.JCheckBox;
+import foodrescue.ui.Theme;
 
 
 // Primary Owner: Eda Imer.
@@ -47,8 +48,89 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         populateEnterpriseInformation();
         populateOrganizations();
         populateUserAccounts();
+        
+        configureResponsiveLayout();
+        
+        // Apply the shared Soft Sage theme.
+        setBackground(Theme.BACKGROUND);
+        Theme.apply(this);
+
+        lblTitle.setForeground(Theme.PRIMARY);
+        lblManageOrganizations.setForeground(Theme.PRIMARY);
+        lblManageUserAccounts.setForeground(Theme.PRIMARY);
     }
 
+    // Rebuild the administration dashboard using a responsive layout.
+    private void configureResponsiveLayout() {
+        removeAll();
+        setLayout(new java.awt.BorderLayout(0, 12));
+        setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        JPanel header = new JPanel(new java.awt.BorderLayout());
+        header.setOpaque(false);
+        header.add(lblTitle, java.awt.BorderLayout.WEST);
+        header.add(btnManageProfile, java.awt.BorderLayout.EAST);
+
+        JPanel information = new JPanel(new java.awt.GridLayout(2, 2, 8, 5));
+        information.setOpaque(false);
+        information.add(lblEnterpriseTitle);
+        information.add(lblEnterpriseName);
+        information.add(lblNetworkTitle);
+        information.add(lblNetworkName);
+
+        JPanel details = new JPanel(new java.awt.BorderLayout());
+        details.setOpaque(false);
+        details.add(information, java.awt.BorderLayout.WEST);
+        details.add(btnRefresh, java.awt.BorderLayout.EAST);
+
+        JPanel top = new JPanel(new java.awt.BorderLayout(0, 12));
+        top.setOpaque(false);
+        top.add(header, java.awt.BorderLayout.NORTH);
+        top.add(details, java.awt.BorderLayout.CENTER);
+
+        JPanel organizationButtons = new JPanel(
+                new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        organizationButtons.setOpaque(false);
+        organizationButtons.add(btnAddOrganization);
+        organizationButtons.add(btnRenameOrganization);
+        organizationButtons.add(btnDeleteOrganization);
+
+        JPanel organizationHeader = new JPanel(new java.awt.BorderLayout());
+        organizationHeader.setOpaque(false);
+        organizationHeader.add(lblManageOrganizations, java.awt.BorderLayout.NORTH);
+        organizationHeader.add(organizationButtons, java.awt.BorderLayout.SOUTH);
+
+        JPanel organizations = new JPanel(new java.awt.BorderLayout(0, 5));
+        organizations.setOpaque(false);
+        organizations.add(organizationHeader, java.awt.BorderLayout.NORTH);
+        organizations.add(jScrollPane1, java.awt.BorderLayout.CENTER);
+
+        JPanel userButtons = new JPanel(
+                new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        userButtons.setOpaque(false);
+        userButtons.add(btnAddUser);
+        userButtons.add(btnEditUser);
+        userButtons.add(btnResetPassword);
+        userButtons.add(btnDeleteUser);
+
+        JPanel userHeader = new JPanel(new java.awt.BorderLayout());
+        userHeader.setOpaque(false);
+        userHeader.add(lblManageUserAccounts, java.awt.BorderLayout.NORTH);
+        userHeader.add(userButtons, java.awt.BorderLayout.SOUTH);
+
+        JPanel users = new JPanel(new java.awt.BorderLayout(0, 5));
+        users.setOpaque(false);
+        users.add(userHeader, java.awt.BorderLayout.NORTH);
+        users.add(jScrollPane2, java.awt.BorderLayout.CENTER);
+
+        JPanel tables = new JPanel(new java.awt.GridLayout(2, 1, 0, 12));
+        tables.setOpaque(false);
+        tables.add(organizations);
+        tables.add(users);
+
+        add(top, java.awt.BorderLayout.NORTH);
+        add(tables, java.awt.BorderLayout.CENTER);
+    }
     // Display the signed-in administrator's enterprise and network.
     private void populateEnterpriseInformation() {
         if (account == null || account.getEnterprise() == null) {
@@ -345,63 +427,56 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(50, 50, 50)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(lblEnterpriseTitle)
-                                .addGap(18, 18, 18)
-                                .addComponent(lblEnterpriseName, javax.swing.GroupLayout.PREFERRED_SIZE, 148, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(lblNetworkTitle)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                .addComponent(lblNetworkName, javax.swing.GroupLayout.PREFERRED_SIZE, 106, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 240, Short.MAX_VALUE)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(btnManageProfile)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                                .addComponent(btnRefresh)
-                                .addGap(20, 20, 20))))
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
                         .addGap(26, 26, 26)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 589, Short.MAX_VALUE)
                             .addGroup(layout.createSequentialGroup()
-                                .addComponent(lblManageOrganizations)
-                                .addGap(111, 111, 111))
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(lblNetworkTitle)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(lblNetworkName, javax.swing.GroupLayout.PREFERRED_SIZE, 106, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(lblEnterpriseTitle)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                        .addComponent(lblEnterpriseName, javax.swing.GroupLayout.PREFERRED_SIZE, 148, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addComponent(lblManageOrganizations))
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 270, Short.MAX_VALUE)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(btnManageProfile)
+                                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                                        .addComponent(btnRefresh)
+                                        .addGap(20, 20, 20))))
+                            .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 589, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(lblManageUserAccounts)
-                            .addComponent(jScrollPane1))))
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblTitle)
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 589, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addGroup(layout.createSequentialGroup()
-                        .addGap(201, 201, 201)
-                        .addComponent(lblTitle))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(160, 160, 160)
+                        .addGap(156, 156, 156)
                         .addComponent(btnAddOrganization)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(btnRenameOrganization)
                         .addGap(18, 18, 18)
-                        .addComponent(btnDeleteOrganization))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(97, 97, 97)
-                        .addComponent(btnAddUser)
-                        .addGap(18, 18, 18)
-                        .addComponent(btnEditUser)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(btnResetPassword)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(btnDeleteUser)))
-                .addContainerGap(115, Short.MAX_VALUE))
+                        .addComponent(btnDeleteOrganization)))
+                .addGap(0, 12, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(102, 102, 102)
+                .addComponent(btnAddUser)
+                .addGap(18, 18, 18)
+                .addComponent(btnEditUser)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnResetPassword)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(btnDeleteUser)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(19, 19, 19)
+                .addGap(25, 25, 25)
                 .addComponent(lblTitle)
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(btnRefresh, javax.swing.GroupLayout.Alignment.TRAILING)
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
@@ -409,25 +484,25 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                         .addComponent(lblEnterpriseName)))
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
+                        .addGap(18, 18, 18)
+                        .addComponent(btnManageProfile))
+                    .addGroup(layout.createSequentialGroup()
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(lblNetworkTitle)
-                            .addComponent(lblNetworkName)))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(18, 18, 18)
-                        .addComponent(btnManageProfile)))
+                            .addComponent(lblNetworkName))))
                 .addGap(12, 12, 12)
                 .addComponent(lblManageOrganizations)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGap(10, 10, 10)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnAddOrganization)
                     .addComponent(btnRenameOrganization)
                     .addComponent(btnDeleteOrganization))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 151, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 165, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(lblManageUserAccounts)
-                .addGap(14, 14, 14)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnAddUser)
                     .addComponent(btnEditUser)
@@ -435,7 +510,7 @@ public final class EnterpriseAdminWorkAreaJPanel extends javax.swing.JPanel {
                     .addComponent(btnDeleteUser))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 189, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(12, Short.MAX_VALUE))
+                .addContainerGap(26, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
