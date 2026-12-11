@@ -16,6 +16,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.math.BigDecimal;
+import foodrescue.ui.Theme;
 
 // Primary Owner: Eda Imer.
 // Preparation Staff dashboard for managing claimed donations,
@@ -40,6 +41,14 @@ public final class PreparationStaffWorkAreaJPanel extends javax.swing.JPanel {
         populateStaffInformation();
         populateClaimedDonations();
         populateReportMonths();
+        
+        // Apply the shared Soft Sage theme.
+        setBackground(Theme.BACKGROUND);
+        Theme.apply(this);
+
+        lblTitle.setForeground(Theme.PRIMARY);
+        lblClaimedDonations.setForeground(Theme.PRIMARY);
+        lblMonthlyReports.setForeground(Theme.PRIMARY);
     }
 
     // Display information for the signed-in preparation staff member.
