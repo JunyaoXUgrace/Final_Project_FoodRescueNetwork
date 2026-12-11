@@ -8,6 +8,7 @@ import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
 public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
@@ -81,6 +82,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblStatusValue = new javax.swing.JLabel();
         inspectionPanel = new javax.swing.JPanel();
         btnRequestInspection = new javax.swing.JButton();
+        btnViewMap = new javax.swing.JButton();
         decisionPanel = new javax.swing.JPanel();
         lblReason = new javax.swing.JLabel();
         reasonScrollPane = new javax.swing.JScrollPane();
@@ -241,6 +243,21 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         inspectionPanel.add(btnRequestInspection);
 
+        btnViewMap.setBackground(new java.awt.Color(111, 148, 127));
+        btnViewMap.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnViewMap.setForeground(new java.awt.Color(11, 33, 24));
+        btnViewMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnViewMap.setContentAreaFilled(true);
+        btnViewMap.setOpaque(true);
+        btnViewMap.setText("View on map");
+        btnViewMap.setToolTipText("Open the selected donor address in Google Maps");
+        btnViewMap.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewMapActionPerformed(evt);
+            }
+        });
+        inspectionPanel.add(btnViewMap);
+
         detailsPanel.add(inspectionPanel, java.awt.BorderLayout.SOUTH);
 
         bottomPanel.add(detailsPanel, java.awt.BorderLayout.WEST);
@@ -384,6 +401,16 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_tblApprovalsKeyReleased
 
 
+    private void btnViewMapActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewMapActionPerformed
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
+        MapLinks.open(this, selected.getDonor().getAddress());
+    }//GEN-LAST:event_btnViewMapActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel actionsPanel;
     private javax.swing.JPanel bottomPanel;
@@ -391,6 +418,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnReject;
     private javax.swing.JButton btnRequestInspection;
+    private javax.swing.JButton btnViewMap;
     private javax.swing.JPanel decisionPanel;
     private javax.swing.JPanel detailsPanel;
     private javax.swing.JPanel headerPanel;

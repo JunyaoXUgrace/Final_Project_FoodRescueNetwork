@@ -11,6 +11,8 @@ import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
@@ -143,6 +145,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         txtNotes = new javax.swing.JTextArea();
         resultActionsPanel = new javax.swing.JPanel();
         btnRecordResult = new javax.swing.JButton();
+        btnViewDonorMap = new javax.swing.JButton();
         alertPanel = new javax.swing.JPanel();
         alertInfoPanel = new javax.swing.JPanel();
         lblListing = new javax.swing.JLabel();
@@ -153,6 +156,8 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         txtAlertReason = new javax.swing.JTextArea();
         alertActionsPanel = new javax.swing.JPanel();
         btnIssueAlert = new javax.swing.JButton();
+        btnViewListingMap = new javax.swing.JButton();
+        btnTrackItem = new javax.swing.JButton();
 
         setBackground(new java.awt.Color(238, 242, 234));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -360,6 +365,21 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         resultActionsPanel.setOpaque(false);
         resultActionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
+        btnViewDonorMap.setBackground(new java.awt.Color(111, 148, 127));
+        btnViewDonorMap.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnViewDonorMap.setForeground(new java.awt.Color(11, 33, 24));
+        btnViewDonorMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnViewDonorMap.setContentAreaFilled(true);
+        btnViewDonorMap.setOpaque(true);
+        btnViewDonorMap.setText("View on map");
+        btnViewDonorMap.setToolTipText("Open the donor address for the selected inspection in Google Maps");
+        btnViewDonorMap.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewDonorMapActionPerformed(evt);
+            }
+        });
+        resultActionsPanel.add(btnViewDonorMap);
+
         btnRecordResult.setBackground(new java.awt.Color(40, 84, 71));
         btnRecordResult.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
         btnRecordResult.setForeground(new java.awt.Color(255, 255, 255));
@@ -422,6 +442,36 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
 
         alertActionsPanel.setOpaque(false);
         alertActionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
+
+        btnTrackItem.setBackground(new java.awt.Color(40, 84, 71));
+        btnTrackItem.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnTrackItem.setForeground(new java.awt.Color(255, 255, 255));
+        btnTrackItem.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnTrackItem.setContentAreaFilled(true);
+        btnTrackItem.setOpaque(true);
+        btnTrackItem.setText("Track item");
+        btnTrackItem.setToolTipText("Follow the selected food from donor to food bank on a live map");
+        btnTrackItem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTrackItemActionPerformed(evt);
+            }
+        });
+        alertActionsPanel.add(btnTrackItem);
+
+        btnViewListingMap.setBackground(new java.awt.Color(111, 148, 127));
+        btnViewListingMap.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnViewListingMap.setForeground(new java.awt.Color(11, 33, 24));
+        btnViewListingMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnViewListingMap.setContentAreaFilled(true);
+        btnViewListingMap.setOpaque(true);
+        btnViewListingMap.setText("View on map");
+        btnViewListingMap.setToolTipText("Open the pickup address for the selected listing in Google Maps");
+        btnViewListingMap.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewListingMapActionPerformed(evt);
+            }
+        });
+        alertActionsPanel.add(btnViewListingMap);
 
         btnIssueAlert.setBackground(new java.awt.Color(40, 84, 71));
         btnIssueAlert.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
@@ -518,6 +568,36 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnIssueAlertActionPerformed
 
 
+    private void btnViewDonorMapActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewDonorMapActionPerformed
+        int selectedRow = tblInspections.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an inspection from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        InspectionRequest selected = (InspectionRequest) tblInspections.getModel().getValueAt(selectedRow, 0);
+        MapLinks.open(this, selected.getDonor().getAddress());
+    }//GEN-LAST:event_btnViewDonorMapActionPerformed
+
+    private void btnViewListingMapActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewListingMapActionPerformed
+        int selectedRow = tblListings.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a food listing from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        FoodListing selected = (FoodListing) tblListings.getModel().getValueAt(selectedRow, 0);
+        MapLinks.open(this, selected.getDonor().getAddress());
+    }//GEN-LAST:event_btnViewListingMapActionPerformed
+
+    private void btnTrackItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTrackItemActionPerformed
+        int selectedRow = tblListings.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a food listing from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        FoodListing selected = (FoodListing) tblListings.getModel().getValueAt(selectedRow, 0);
+        ItemTrackerDialog.open(this, system, selected);
+    }//GEN-LAST:event_btnTrackItemActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel alertActionsPanel;
     private javax.swing.JPanel alertInfoPanel;
@@ -527,6 +607,9 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JButton btnIssueAlert;
     private javax.swing.JButton btnRecordResult;
     private javax.swing.JButton btnRefresh;
+    private javax.swing.JButton btnTrackItem;
+    private javax.swing.JButton btnViewDonorMap;
+    private javax.swing.JButton btnViewListingMap;
     private javax.swing.JComboBox<String> cmbResult;
     private javax.swing.JPanel headerPanel;
     private javax.swing.JPanel inspectionsPanel;

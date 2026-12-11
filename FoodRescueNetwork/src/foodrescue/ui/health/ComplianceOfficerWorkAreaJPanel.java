@@ -11,6 +11,8 @@ import foodrescue.model.work.WorkRequest;
 import foodrescue.service.SafetyService;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
@@ -142,6 +144,7 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         txtResolution = new javax.swing.JTextArea();
         resolveActionsPanel = new javax.swing.JPanel();
         btnReject = new javax.swing.JButton();
+        btnTrackItem = new javax.swing.JButton();
         btnRelease = new javax.swing.JButton();
         categoryPanel = new javax.swing.JPanel();
         categoryInfoPanel = new javax.swing.JPanel();
@@ -360,6 +363,21 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
 
         resolveActionsPanel.setOpaque(false);
         resolveActionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
+
+        btnTrackItem.setBackground(new java.awt.Color(40, 84, 71));
+        btnTrackItem.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnTrackItem.setForeground(new java.awt.Color(255, 255, 255));
+        btnTrackItem.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnTrackItem.setContentAreaFilled(true);
+        btnTrackItem.setOpaque(true);
+        btnTrackItem.setText("Track item");
+        btnTrackItem.setToolTipText("Follow the food in this alert from donor to food bank on a live map");
+        btnTrackItem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTrackItemActionPerformed(evt);
+            }
+        });
+        resolveActionsPanel.add(btnTrackItem);
 
         btnReject.setBackground(new java.awt.Color(111, 148, 127));
         btnReject.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
@@ -607,6 +625,16 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnAddActionPerformed
 
 
+    private void btnTrackItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTrackItemActionPerformed
+        int selectedRow = tblAlerts.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an alert from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        SafetyAlert selected = (SafetyAlert) tblAlerts.getModel().getValueAt(selectedRow, 0);
+        ItemTrackerDialog.open(this, system, selected.getListing());
+    }//GEN-LAST:event_btnTrackItemActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel alertsPanel;
     private javax.swing.JPanel bottomPanel;
@@ -615,6 +643,7 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JButton btnReject;
     private javax.swing.JButton btnRelease;
     private javax.swing.JButton btnRemove;
+    private javax.swing.JButton btnTrackItem;
     private javax.swing.JButton btnUpdate;
     private javax.swing.JPanel categoriesPanel;
     private javax.swing.JPanel categoryActionsPanel;
