@@ -25,6 +25,8 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Neelaveni Ambati. Driver: assigned trips, pickup, delivery and failure reports.
 // Route new business actions through LogisticsService using the signed-in system and account.
@@ -41,6 +43,8 @@ public final class DriverWorkAreaJPanel extends JPanel {
     private final JButton btnReportFailure = new JButton("Report Failure");
     private final JButton btnManageProfile = new JButton("Manage Profile");
     private final JButton btnRefresh = new JButton("Refresh");
+    private final JButton btnViewMap = new JButton("View on map");
+    private final JButton btnTrackItem = new JButton("Track item");
     private final JTextField txtFailureReason = new JTextField(28);
 
     public DriverWorkAreaJPanel() {
@@ -111,6 +115,8 @@ public final class DriverWorkAreaJPanel extends JPanel {
         JPanel trip = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         trip.add(btnPickedUp);
         trip.add(btnDelivered);
+        trip.add(btnViewMap);
+        trip.add(btnTrackItem);
         actions.add(trip, c);
 
         c.gridy = 1;
@@ -130,6 +136,10 @@ public final class DriverWorkAreaJPanel extends JPanel {
         btnPickedUp.addActionListener(e -> markPickedUp());
         btnDelivered.addActionListener(e -> markDelivered());
         btnReportFailure.addActionListener(e -> reportFailure());
+        btnViewMap.setToolTipText("Open the pickup address for the selected trip in Google Maps");
+        btnViewMap.addActionListener(e -> viewOnMap());
+        btnTrackItem.setToolTipText("Follow this food from donor to food bank on a live map");
+        btnTrackItem.addActionListener(e -> trackItem());
         txtFailureReason.addActionListener(e -> reportFailure());
         btnManageProfile.addActionListener(e -> foodrescue.ui.donor.DonorProfileDialog.showDialog(this, account));
     }
@@ -203,5 +213,21 @@ public final class DriverWorkAreaJPanel extends JPanel {
             Dialogs.error(this, "Cannot mark delivered", ex.getMessage());
         }
         refreshTable();
+    }
+
+    private void viewOnMap() {
+        PickupRequest pickup = selectedTrip();
+        if (pickup == null) {
+            return;
+        }
+        MapLinks.open(this, pickup.getPickupAddress());
+    }
+
+    private void trackItem() {
+        PickupRequest pickup = selectedTrip();
+        if (pickup == null) {
+            return;
+        }
+        ItemTrackerDialog.open(this, system, pickup.getListing());
     }
 }
