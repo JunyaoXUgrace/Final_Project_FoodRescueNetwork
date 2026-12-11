@@ -23,7 +23,6 @@
     <AuxValue name="FormSettings_variablesModifier" type="java.lang.Integer" value="2"/>
     <AuxValue name="designerSize" type="java.awt.Dimension" value="-84,-19,0,5,115,114,0,18,106,97,118,97,46,97,119,116,46,68,105,109,101,110,115,105,111,110,65,-114,-39,-41,-84,95,68,20,2,0,2,73,0,6,104,101,105,103,104,116,73,0,5,119,105,100,116,104,120,112,0,0,2,8,0,0,3,12"/>
   </AuxValues>
-
   <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
   <SubComponents>
     <Container class="javax.swing.JPanel" name="pnlHeader">
@@ -37,29 +36,34 @@
           <BorderConstraints direction="North"/>
         </Constraint>
       </Constraints>
-
       <Layout>
         <DimensionLayout dim="0">
           <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <Component id="btnBack" min="-2" max="-2" attributes="0"/>
-                  <EmptySpace min="12" pref="12" max="12" attributes="0"/>
-                  <Component id="lblTitle" min="-2" max="-2" attributes="0"/>
-                  <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
-                  <Component id="lblRole" min="-2" max="-2" attributes="0"/>
-              </Group>
+            <Group type="102" attributes="0">
+              <Component id="btnBack" min="-2" max="-2" attributes="0"/>
+              <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+              <Component id="lblTitle" min="-2" max="-2" attributes="0"/>
+              <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+              <Component id="btnViewMap" min="-2" max="-2" attributes="0"/>
+              <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+              <Component id="btnTrackItem" min="-2" max="-2" attributes="0"/>
+              <EmptySpace min="12" pref="12" max="12" attributes="0"/>
+              <Component id="lblRole" min="-2" max="-2" attributes="0"/>
+            </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
           <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <Group type="103" groupAlignment="2" attributes="0">
-                      <Component id="btnBack" min="-2" pref="30" max="-2" attributes="0"/>
-                      <Component id="lblTitle" min="-2" max="-2" attributes="0"/>
-                      <Component id="lblRole" min="-2" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="13" pref="13" max="13" attributes="0"/>
+            <Group type="102" attributes="0">
+              <Group type="103" groupAlignment="2" attributes="0">
+                <Component id="btnBack" min="-2" pref="30" max="-2" attributes="0"/>
+                <Component id="lblTitle" min="-2" max="-2" attributes="0"/>
+                <Component id="btnViewMap" min="-2" pref="30" max="-2" attributes="0"/>
+                <Component id="btnTrackItem" min="-2" pref="30" max="-2" attributes="0"/>
+                <Component id="lblRole" min="-2" max="-2" attributes="0"/>
               </Group>
+              <EmptySpace min="13" pref="13" max="13" attributes="0"/>
+            </Group>
           </Group>
         </DimensionLayout>
       </Layout>
@@ -97,6 +101,78 @@
           </Properties>
           <Events>
             <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnBackActionPerformed"/>
+          </Events>
+        </Component>
+        <Component class="javax.swing.JButton" name="btnViewMap">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="df" green="e7" red="e0" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.editors2.FontEditor">
+              <FontInfo relative="true">
+                <Font bold="true" component="btnBack" italic="false" property="font" relativeSize="false" size="13"/>
+              </FontInfo>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="6b" green="73" red="66" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="View on map"/>
+            <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+              <Border info="org.netbeans.modules.form.compat2.border.CompoundBorderInfo">
+                <CompoundBorder>
+                  <Border PropertyName="outside" info="org.netbeans.modules.form.compat2.border.LineBorderInfo">
+                    <LineBorder>
+                      <Color PropertyName="color" blue="c9" green="d5" red="c7" type="rgb"/>
+                    </LineBorder>
+                  </Border>
+                  <Border PropertyName="inside" info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
+                    <EmptyBorder bottom="3" left="7" right="7" top="3"/>
+                  </Border>
+                </CompoundBorder>
+              </Border>
+            </Property>
+            <Property name="enabled" type="boolean" value="true"/>
+            <Property name="opaque" type="boolean" value="true"/>
+            <Property name="toolTipText" type="java.lang.String" value="Open the pickup address in Google Maps"/>
+          </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnViewMapActionPerformed"/>
+          </Events>
+        </Component>
+        <Component class="javax.swing.JButton" name="btnTrackItem">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="df" green="e7" red="e0" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.modules.form.editors2.FontEditor">
+              <FontInfo relative="true">
+                <Font bold="true" component="btnBack" italic="false" property="font" relativeSize="false" size="13"/>
+              </FontInfo>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="6b" green="73" red="66" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Track item"/>
+            <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+              <Border info="org.netbeans.modules.form.compat2.border.CompoundBorderInfo">
+                <CompoundBorder>
+                  <Border PropertyName="outside" info="org.netbeans.modules.form.compat2.border.LineBorderInfo">
+                    <LineBorder>
+                      <Color PropertyName="color" blue="c9" green="d5" red="c7" type="rgb"/>
+                    </LineBorder>
+                  </Border>
+                  <Border PropertyName="inside" info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
+                    <EmptyBorder bottom="3" left="7" right="7" top="3"/>
+                  </Border>
+                </CompoundBorder>
+              </Border>
+            </Property>
+            <Property name="enabled" type="boolean" value="true"/>
+            <Property name="opaque" type="boolean" value="true"/>
+            <Property name="toolTipText" type="java.lang.String" value="Follow this food from donor to food bank on a live map"/>
+          </Properties>
+          <Events>
+            <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnTrackItemActionPerformed"/>
           </Events>
         </Component>
         <Component class="javax.swing.JLabel" name="lblTitle">
@@ -143,7 +219,6 @@
           <BorderConstraints direction="Center"/>
         </Constraint>
       </Constraints>
-
       <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
       <SubComponents>
         <Container class="javax.swing.JPanel" name="pnlRecord">
@@ -152,110 +227,109 @@
               <Color blue="ea" green="f2" red="ee" type="rgb"/>
             </Property>
           </Properties>
-
           <Layout>
             <DimensionLayout dim="0">
               <Group type="103" groupAlignment="0" attributes="0">
-                  <Component id="lblRecordHeading" min="0" max="32767" attributes="0"/>
-                  <Group type="102" attributes="0">
-                      <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="lblPickupId" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblFood" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblDonor" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblDispatch" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblReceiptConfirmed" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblCreated" min="-2" max="-2" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
-                      <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtPickupId" min="42" max="32767" attributes="0"/>
-                          <Component id="txtFood" min="42" max="32767" attributes="0"/>
-                          <Component id="txtDonor" min="42" max="32767" attributes="0"/>
-                          <Component id="txtDispatch" min="42" max="32767" attributes="0"/>
-                          <Component id="txtReceiptConfirmed" min="42" max="32767" attributes="0"/>
-                          <Component id="txtCreated" min="42" max="32767" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="18" pref="18" max="18" attributes="0"/>
-                      <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="lblListingId" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblQuantity" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblDriver" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblTripStatus" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblDelivered" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblUpdated" min="-2" max="-2" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="8" pref="8" max="8" attributes="0"/>
-                      <Group type="103" groupAlignment="0" attributes="0">
-                          <Component id="txtListingId" min="42" max="32767" attributes="0"/>
-                          <Component id="txtQuantity" min="42" max="32767" attributes="0"/>
-                          <Component id="txtDriver" min="42" max="32767" attributes="0"/>
-                          <Component id="txtTripStatus" min="42" max="32767" attributes="0"/>
-                          <Component id="txtDelivered" min="42" max="32767" attributes="0"/>
-                          <Component id="txtUpdated" min="42" max="32767" attributes="0"/>
-                      </Group>
+                <Component id="lblRecordHeading" min="0" max="32767" attributes="0"/>
+                <Group type="102" attributes="0">
+                  <Group type="103" groupAlignment="0" attributes="0">
+                    <Component id="lblPickupId" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblFood" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblDonor" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblDispatch" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblReceiptConfirmed" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblCreated" min="-2" max="-2" attributes="0"/>
                   </Group>
-                  <Component id="lblPickupAddress" min="-2" max="-2" attributes="0"/>
-                  <Component id="scrPickupAddress" min="0" max="32767" attributes="0"/>
-                  <Component id="lblFailureReason" min="-2" max="-2" attributes="0"/>
-                  <Component id="scrFailureReason" min="0" max="32767" attributes="0"/>
+                  <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                    <Component id="txtPickupId" min="42" max="32767" attributes="0"/>
+                    <Component id="txtFood" min="42" max="32767" attributes="0"/>
+                    <Component id="txtDonor" min="42" max="32767" attributes="0"/>
+                    <Component id="txtDispatch" min="42" max="32767" attributes="0"/>
+                    <Component id="txtReceiptConfirmed" min="42" max="32767" attributes="0"/>
+                    <Component id="txtCreated" min="42" max="32767" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="18" pref="18" max="18" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                    <Component id="lblListingId" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblQuantity" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblDriver" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblTripStatus" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblDelivered" min="-2" max="-2" attributes="0"/>
+                    <Component id="lblUpdated" min="-2" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                    <Component id="txtListingId" min="42" max="32767" attributes="0"/>
+                    <Component id="txtQuantity" min="42" max="32767" attributes="0"/>
+                    <Component id="txtDriver" min="42" max="32767" attributes="0"/>
+                    <Component id="txtTripStatus" min="42" max="32767" attributes="0"/>
+                    <Component id="txtDelivered" min="42" max="32767" attributes="0"/>
+                    <Component id="txtUpdated" min="42" max="32767" attributes="0"/>
+                  </Group>
+                </Group>
+                <Component id="lblPickupAddress" min="-2" max="-2" attributes="0"/>
+                <Component id="scrPickupAddress" min="0" max="32767" attributes="0"/>
+                <Component id="lblFailureReason" min="-2" max="-2" attributes="0"/>
+                <Component id="scrFailureReason" min="0" max="32767" attributes="0"/>
               </Group>
             </DimensionLayout>
             <DimensionLayout dim="1">
               <Group type="103" groupAlignment="0" attributes="0">
-                  <Group type="102" attributes="0">
-                      <Component id="lblRecordHeading" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace min="4" pref="4" max="4" attributes="0"/>
-                      <Group type="103" groupAlignment="2" attributes="0">
-                          <Component id="lblPickupId" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtPickupId" min="26" pref="26" max="26" attributes="0"/>
-                          <Component id="lblListingId" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtListingId" min="26" pref="26" max="26" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <Group type="103" groupAlignment="2" attributes="0">
-                          <Component id="lblFood" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtFood" min="26" pref="26" max="26" attributes="0"/>
-                          <Component id="lblQuantity" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtQuantity" min="26" pref="26" max="26" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <Group type="103" groupAlignment="2" attributes="0">
-                          <Component id="lblDonor" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtDonor" min="26" pref="26" max="26" attributes="0"/>
-                          <Component id="lblDriver" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtDriver" min="26" pref="26" max="26" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <Group type="103" groupAlignment="2" attributes="0">
-                          <Component id="lblDispatch" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtDispatch" min="26" pref="26" max="26" attributes="0"/>
-                          <Component id="lblTripStatus" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtTripStatus" min="26" pref="26" max="26" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <Group type="103" groupAlignment="2" attributes="0">
-                          <Component id="lblReceiptConfirmed" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtReceiptConfirmed" min="26" pref="26" max="26" attributes="0"/>
-                          <Component id="lblDelivered" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtDelivered" min="26" pref="26" max="26" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <Group type="103" groupAlignment="2" attributes="0">
-                          <Component id="lblCreated" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtCreated" min="26" pref="26" max="26" attributes="0"/>
-                          <Component id="lblUpdated" min="-2" max="-2" attributes="0"/>
-                          <Component id="txtUpdated" min="26" pref="26" max="26" attributes="0"/>
-                      </Group>
-                      <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
-                      <Component id="lblPickupAddress" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace min="4" pref="4" max="4" attributes="0"/>
-                      <Component id="scrPickupAddress" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace min="5" pref="5" max="5" attributes="0"/>
-                      <Component id="lblFailureReason" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                      <Component id="scrFailureReason" pref="110" max="32767" attributes="0"/>
-                      <EmptySpace max="-2" attributes="0"/>
+                <Group type="102" attributes="0">
+                  <Component id="lblRecordHeading" min="-2" max="-2" attributes="0"/>
+                  <EmptySpace min="4" pref="4" max="4" attributes="0"/>
+                  <Group type="103" groupAlignment="2" attributes="0">
+                    <Component id="lblPickupId" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtPickupId" min="26" pref="26" max="26" attributes="0"/>
+                    <Component id="lblListingId" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtListingId" min="26" pref="26" max="26" attributes="0"/>
                   </Group>
+                  <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                  <Group type="103" groupAlignment="2" attributes="0">
+                    <Component id="lblFood" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtFood" min="26" pref="26" max="26" attributes="0"/>
+                    <Component id="lblQuantity" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtQuantity" min="26" pref="26" max="26" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                  <Group type="103" groupAlignment="2" attributes="0">
+                    <Component id="lblDonor" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtDonor" min="26" pref="26" max="26" attributes="0"/>
+                    <Component id="lblDriver" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtDriver" min="26" pref="26" max="26" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                  <Group type="103" groupAlignment="2" attributes="0">
+                    <Component id="lblDispatch" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtDispatch" min="26" pref="26" max="26" attributes="0"/>
+                    <Component id="lblTripStatus" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtTripStatus" min="26" pref="26" max="26" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                  <Group type="103" groupAlignment="2" attributes="0">
+                    <Component id="lblReceiptConfirmed" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtReceiptConfirmed" min="26" pref="26" max="26" attributes="0"/>
+                    <Component id="lblDelivered" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtDelivered" min="26" pref="26" max="26" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                  <Group type="103" groupAlignment="2" attributes="0">
+                    <Component id="lblCreated" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtCreated" min="26" pref="26" max="26" attributes="0"/>
+                    <Component id="lblUpdated" min="-2" max="-2" attributes="0"/>
+                    <Component id="txtUpdated" min="26" pref="26" max="26" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+                  <Component id="lblPickupAddress" min="-2" max="-2" attributes="0"/>
+                  <EmptySpace min="4" pref="4" max="4" attributes="0"/>
+                  <Component id="scrPickupAddress" min="-2" max="-2" attributes="0"/>
+                  <EmptySpace min="5" pref="5" max="5" attributes="0"/>
+                  <Component id="lblFailureReason" min="-2" max="-2" attributes="0"/>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Component id="scrFailureReason" pref="110" max="32767" attributes="0"/>
+                  <EmptySpace max="-2" attributes="0"/>
+                </Group>
               </Group>
             </DimensionLayout>
           </Layout>
@@ -855,7 +929,6 @@
               <AuxValues>
                 <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="scrPickupAddress.getViewport().setBackground(scrPickupAddress.getBackground());"/>
               </AuxValues>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTextArea" name="txtPickupAddress">
@@ -915,7 +988,6 @@
               <AuxValues>
                 <AuxValue name="JavaCodeGenerator_InitCodePost" type="java.lang.String" value="scrFailureReason.getViewport().setBackground(scrFailureReason.getBackground());"/>
               </AuxValues>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
               <SubComponents>
                 <Component class="javax.swing.JTextArea" name="txtFailureReason">
@@ -957,22 +1029,21 @@
           <BorderConstraints direction="South"/>
         </Constraint>
       </Constraints>
-
       <Layout>
         <DimensionLayout dim="0">
           <Group type="103" groupAlignment="0" attributes="0">
-              <Component id="sepActions" min="0" max="32767" attributes="0"/>
-              <Component id="pnlActions" min="0" max="32767" attributes="0"/>
+            <Component id="sepActions" min="0" max="32767" attributes="0"/>
+            <Component id="pnlActions" min="0" max="32767" attributes="0"/>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
           <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <EmptySpace min="10" pref="10" max="10" attributes="0"/>
-                  <Component id="sepActions" min="-2" max="-2" attributes="0"/>
-                  <EmptySpace min="8" pref="8" max="8" attributes="0"/>
-                  <Component id="pnlActions" min="-2" max="-2" attributes="0"/>
-              </Group>
+            <Group type="102" attributes="0">
+              <EmptySpace min="10" pref="10" max="10" attributes="0"/>
+              <Component id="sepActions" min="-2" max="-2" attributes="0"/>
+              <EmptySpace min="8" pref="8" max="8" attributes="0"/>
+              <Component id="pnlActions" min="-2" max="-2" attributes="0"/>
+            </Group>
           </Group>
         </DimensionLayout>
       </Layout>
@@ -993,7 +1064,6 @@
               <Color blue="ea" green="f2" red="ee" type="rgb"/>
             </Property>
           </Properties>
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignCardLayout"/>
           <SubComponents>
             <Container class="javax.swing.JPanel" name="pnlInventoryActions">
@@ -1007,22 +1077,21 @@
                   <CardConstraints cardName="inventory"/>
                 </Constraint>
               </Constraints>
-
               <Layout>
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
-                      <Group type="102" attributes="0">
-                          <Component id="btnConfirmReceipt" min="-2" max="-2" attributes="0"/>
-                          <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
-                      </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="btnConfirmReceipt" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
                   </Group>
                 </DimensionLayout>
                 <DimensionLayout dim="1">
                   <Group type="103" groupAlignment="0" attributes="0">
-                      <Group type="102" attributes="0">
-                          <Component id="btnConfirmReceipt" min="30" pref="30" max="30" attributes="0"/>
-                          <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
-                      </Group>
+                    <Group type="102" attributes="0">
+                      <Component id="btnConfirmReceipt" min="30" pref="30" max="30" attributes="0"/>
+                      <EmptySpace min="0" pref="0" max="32767" attributes="0"/>
+                    </Group>
                   </Group>
                 </DimensionLayout>
               </Layout>
@@ -1075,7 +1144,6 @@
                   <CardConstraints cardName="coordinator"/>
                 </Constraint>
               </Constraints>
-
               <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
             </Container>
           </SubComponents>
