@@ -17,6 +17,7 @@ import java.time.format.DateTimeFormatter;
 import javax.swing.JTextField;
 import java.time.YearMonth;
 import java.util.Locale;
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Eda Imer.
 // Donor Manager dashboard for submitting approval applications,
@@ -150,6 +151,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         btnCreateListing = new javax.swing.JButton();
         btnEditListing = new javax.swing.JButton();
         btnWithdrawListing = new javax.swing.JButton();
+        btnTrackItem = new javax.swing.JButton();
         lblMonthlyReports = new javax.swing.JLabel();
         cmbReportMonth = new javax.swing.JComboBox<>();
         btnGenerateReport = new javax.swing.JButton();
@@ -237,6 +239,14 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
 
+        btnTrackItem.setText("Track item");
+        btnTrackItem.setToolTipText("Follow this food from donor to food bank on a live map");
+        btnTrackItem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTrackItemActionPerformed(evt);
+            }
+        });
+
         lblMonthlyReports.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
         lblMonthlyReports.setText("Monthly Reports");
 
@@ -302,7 +312,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                                 .addComponent(btnEditListing)
                                 .addGap(27, 27, 27)
-                                .addComponent(btnWithdrawListing))
+                                .addComponent(btnWithdrawListing)
+                                .addGap(27, 27, 27)
+                                .addComponent(btnTrackItem))
                             .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 538, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(lblMonthlyReports)
                             .addComponent(lblFoodListings)
@@ -386,7 +398,8 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnCreateListing)
                     .addComponent(btnEditListing)
-                    .addComponent(btnWithdrawListing))
+                    .addComponent(btnWithdrawListing)
+                    .addComponent(btnTrackItem))
                 .addGap(28, 28, 28)
                 .addComponent(lblMonthlyReports)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -721,6 +734,14 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnManageProfileActionPerformed
 
 
+    private void btnTrackItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTrackItemActionPerformed
+        FoodListing selected = getSelectedListing();
+        if (selected == null) {
+            return;
+        }
+        ItemTrackerDialog.open(this, system, selected);
+    }//GEN-LAST:event_btnTrackItemActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCreateListing;
     private javax.swing.JButton btnEditListing;
@@ -729,6 +750,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JButton btnReset;
     private javax.swing.JButton btnSearch;
     private javax.swing.JButton btnSubmitApplication;
+    private javax.swing.JButton btnTrackItem;
     private javax.swing.JButton btnWithdrawListing;
     private javax.swing.JComboBox<String> cmbReportMonth;
     private javax.swing.JComboBox<String> cmbSearchBy;
