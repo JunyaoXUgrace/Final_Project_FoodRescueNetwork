@@ -133,7 +133,7 @@
             </Property>
             <Property name="enabled" type="boolean" value="true"/>
             <Property name="opaque" type="boolean" value="true"/>
-            <Property name="toolTipText" type="java.lang.String" value="Open the pickup address in Google Maps"/>
+            <Property name="toolTipText" type="java.lang.String" value="Show the pickup address on a map"/>
           </Properties>
           <Events>
             <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnViewMapActionPerformed"/>

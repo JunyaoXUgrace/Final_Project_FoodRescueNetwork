@@ -251,7 +251,7 @@ public final class FoodListingDetailsJPanel extends javax.swing.JPanel {
         btnViewMap.setFont(btnViewMap.getFont().deriveFont((btnViewMap.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
         btnViewMap.setForeground(new java.awt.Color(102, 115, 107));
         btnViewMap.setText("View on map");
-        btnViewMap.setToolTipText("Open the pickup address in Google Maps");
+        btnViewMap.setToolTipText("Show the pickup address on a map");
         btnViewMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
         btnViewMap.setEnabled(true);
         btnViewMap.setOpaque(true);

@@ -539,7 +539,7 @@
                     <Property name="contentAreaFilled" type="boolean" value="true"/>
                     <Property name="opaque" type="boolean" value="true"/>
                     <Property name="text" type="java.lang.String" value="View on map"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Open the donor address for the selected inspection in Google Maps"/>
+                    <Property name="toolTipText" type="java.lang.String" value="Show the donor address for the selected inspection on a map"/>
                   </Properties>
                   <Events>
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnViewDonorMapActionPerformed"/>
@@ -788,7 +788,7 @@
                     <Property name="contentAreaFilled" type="boolean" value="true"/>
                     <Property name="opaque" type="boolean" value="true"/>
                     <Property name="text" type="java.lang.String" value="View on map"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Open the pickup address for the selected listing in Google Maps"/>
+                    <Property name="toolTipText" type="java.lang.String" value="Show the pickup address for the selected listing on a map"/>
                   </Properties>
                   <Events>
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnViewListingMapActionPerformed"/>

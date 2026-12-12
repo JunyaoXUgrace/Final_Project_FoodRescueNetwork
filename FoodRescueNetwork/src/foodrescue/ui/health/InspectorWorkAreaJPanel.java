@@ -372,7 +372,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         btnViewDonorMap.setContentAreaFilled(true);
         btnViewDonorMap.setOpaque(true);
         btnViewDonorMap.setText("View on map");
-        btnViewDonorMap.setToolTipText("Open the donor address for the selected inspection in Google Maps");
+        btnViewDonorMap.setToolTipText("Show the donor address for the selected inspection on a map");
         btnViewDonorMap.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnViewDonorMapActionPerformed(evt);
@@ -465,7 +465,7 @@ public final class InspectorWorkAreaJPanel extends javax.swing.JPanel {
         btnViewListingMap.setContentAreaFilled(true);
         btnViewListingMap.setOpaque(true);
         btnViewListingMap.setText("View on map");
-        btnViewListingMap.setToolTipText("Open the pickup address for the selected listing in Google Maps");
+        btnViewListingMap.setToolTipText("Show the pickup address for the selected listing on a map");
         btnViewListingMap.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnViewListingMapActionPerformed(evt);

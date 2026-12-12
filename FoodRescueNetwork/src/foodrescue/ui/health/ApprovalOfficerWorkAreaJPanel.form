@@ -417,7 +417,7 @@
                     <Property name="contentAreaFilled" type="boolean" value="true"/>
                     <Property name="opaque" type="boolean" value="true"/>
                     <Property name="text" type="java.lang.String" value="View on map"/>
-                    <Property name="toolTipText" type="java.lang.String" value="Open the selected donor address in Google Maps"/>
+                    <Property name="toolTipText" type="java.lang.String" value="Show the selected donor address on a map"/>
                   </Properties>
                   <Events>
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnViewMapActionPerformed"/>

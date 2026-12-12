@@ -237,7 +237,7 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
         btnViewMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
         btnViewMap.setOpaque(true);
         btnViewMap.setText("View on map");
-        btnViewMap.setToolTipText("Open the pickup address in Google Maps");
+        btnViewMap.setToolTipText("Show the pickup address on a map");
         btnViewMap.setEnabled(true);
         btnViewMap.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {

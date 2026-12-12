@@ -136,7 +136,7 @@ public final class DriverWorkAreaJPanel extends JPanel {
         btnPickedUp.addActionListener(e -> markPickedUp());
         btnDelivered.addActionListener(e -> markDelivered());
         btnReportFailure.addActionListener(e -> reportFailure());
-        btnViewMap.setToolTipText("Open the pickup address for the selected trip in Google Maps");
+        btnViewMap.setToolTipText("Show the pickup address for the selected trip on a map");
         btnViewMap.addActionListener(e -> viewOnMap());
         btnTrackItem.setToolTipText("Follow this food from donor to food bank on a live map");
         btnTrackItem.addActionListener(e -> trackItem());

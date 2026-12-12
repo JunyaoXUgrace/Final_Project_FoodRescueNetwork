@@ -250,7 +250,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         btnViewMap.setContentAreaFilled(true);
         btnViewMap.setOpaque(true);
         btnViewMap.setText("View on map");
-        btnViewMap.setToolTipText("Open the selected donor address in Google Maps");
+        btnViewMap.setToolTipText("Show the selected donor address on a map");
         btnViewMap.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnViewMapActionPerformed(evt);
