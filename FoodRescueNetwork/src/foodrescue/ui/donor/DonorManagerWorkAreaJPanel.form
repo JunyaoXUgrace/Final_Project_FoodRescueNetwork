@@ -26,22 +26,7 @@
               <Group type="103" groupAlignment="0" attributes="0">
                   <Group type="102" attributes="0">
                       <Group type="103" groupAlignment="0" attributes="0">
-<<<<<<< HEAD
-                          <Group type="102" attributes="0">
-                              <Component id="btnCreateListing" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace type="unrelated" max="-2" attributes="0"/>
-                              <Component id="btnEditListing" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace min="-2" pref="27" max="-2" attributes="0"/>
-                              <Component id="btnWithdrawListing" min="-2" max="-2" attributes="0"/>
-                              <EmptySpace min="-2" pref="27" max="-2" attributes="0"/>
-                              <Component id="btnTrackItem" min="-2" max="-2" attributes="0"/>
-                          </Group>
-                          <Component id="jScrollPane1" min="-2" pref="538" max="-2" attributes="0"/>
-                          <Component id="lblMonthlyReports" alignment="0" min="-2" max="-2" attributes="0"/>
-                          <Component id="lblFoodListings" alignment="0" min="-2" max="-2" attributes="0"/>
-=======
                           <Component id="lblTitle" alignment="0" min="-2" pref="285" max="-2" attributes="0"/>
->>>>>>> origin/main
                           <Group type="102" alignment="0" attributes="0">
                               <Component id="lblMonthlyReports" min="-2" max="-2" attributes="0"/>
                               <EmptySpace type="separate" max="-2" attributes="0"/>
@@ -52,6 +37,8 @@
                                       <Component id="btnEditListing" min="-2" max="-2" attributes="0"/>
                                       <EmptySpace type="separate" max="-2" attributes="0"/>
                                       <Component id="btnWithdrawListing" min="-2" max="-2" attributes="0"/>
+                              <EmptySpace min="-2" pref="27" max="-2" attributes="0"/>
+                              <Component id="btnTrackItem" min="-2" max="-2" attributes="0"/>
                                   </Group>
                                   <Group type="102" attributes="0">
                                       <Component id="cmbReportMonth" min="-2" max="-2" attributes="0"/>

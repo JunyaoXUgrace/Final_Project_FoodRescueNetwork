@@ -17,9 +17,6 @@ import java.time.format.DateTimeFormatter;
 import javax.swing.JTextField;
 import java.time.YearMonth;
 import java.util.Locale;
-<<<<<<< HEAD
-import foodrescue.ui.ItemTrackerDialog;
-=======
 import foodrescue.ui.Theme;
 import java.awt.BorderLayout;
 import java.awt.GridBagLayout;
@@ -29,7 +26,7 @@ import java.awt.Insets;
 import java.awt.Dimension;
 import javax.swing.JPanel;
 import javax.swing.BorderFactory;
->>>>>>> origin/main
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Eda Imer.
 // Donor Manager dashboard for submitting approval applications,
@@ -117,6 +114,7 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
         actions.add(btnCreateListing);
         actions.add(btnEditListing);
         actions.add(btnWithdrawListing);
+        actions.add(btnTrackItem);
 
         JPanel listings = new JPanel(new java.awt.BorderLayout(0, 8));
         listings.setOpaque(false);
@@ -429,7 +427,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                                         .addGap(18, 18, 18)
                                         .addComponent(btnEditListing)
                                         .addGap(18, 18, 18)
-                                        .addComponent(btnWithdrawListing))
+                                        .addComponent(btnWithdrawListing)
+                                        .addGap(27, 27, 27)
+                                        .addComponent(btnTrackItem))
                                     .addGroup(layout.createSequentialGroup()
                                         .addComponent(cmbReportMonth, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
@@ -457,16 +457,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                             .addGroup(layout.createSequentialGroup()
                                 .addComponent(lblNetwork)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-<<<<<<< HEAD
-                                .addComponent(btnEditListing)
-                                .addGap(27, 27, 27)
-                                .addComponent(btnWithdrawListing)
-                                .addGap(27, 27, 27)
-                                .addComponent(btnTrackItem))
-                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 538, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(lblMonthlyReports)
-                            .addComponent(lblFoodListings)
-=======
                                 .addComponent(lblNetworkValue, javax.swing.GroupLayout.PREFERRED_SIZE, 159, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 124, Short.MAX_VALUE)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -475,7 +465,6 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                         .addGap(107, 107, 107))
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
->>>>>>> origin/main
                             .addGroup(layout.createSequentialGroup()
                                 .addGap(4, 4, 4)
                                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -533,16 +522,9 @@ public final class DonorManagerWorkAreaJPanel extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnCreateListing)
                     .addComponent(btnEditListing)
-<<<<<<< HEAD
                     .addComponent(btnWithdrawListing)
                     .addComponent(btnTrackItem))
-                .addGap(28, 28, 28)
-                .addComponent(lblMonthlyReports)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-=======
-                    .addComponent(btnWithdrawListing))
                 .addGap(36, 36, 36)
->>>>>>> origin/main
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblMonthlyReports)
                     .addComponent(cmbReportMonth, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
