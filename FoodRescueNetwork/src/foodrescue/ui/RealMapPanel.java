@@ -43,6 +43,11 @@ public class RealMapPanel extends JPanel {
     private static final Map<String, BufferedImage> CACHE = new ConcurrentHashMap<>();
     private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
     private static final AtomicInteger FAILURES = new AtomicInteger();
+    private static final Map<String, Long> RETRY_AT = new ConcurrentHashMap<>();
+    private static final Map<String, Integer> TILE_FAILURES = new ConcurrentHashMap<>();
+    private static final long FIRST_RETRY_MS = 2000;
+    private static final long MAX_RETRY_MS = 30000;
+    private static final long ZOOM_STEP_MS = 150;
     private static final ExecutorService POOL = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(r, "map-tiles");
         t.setDaemon(true);
@@ -55,6 +60,11 @@ public class RealMapPanel extends JPanel {
     private double centerY;
     private int zoom = 14;
     private Point dragStart;
+    private double wheelTotal;
+    private long lastWheelZoom;
+    private double homeLat = 42.3601;
+    private double homeLon = -71.0589;
+    private int homeZoom = 13;
     private double dragCenterX;
     private double dragCenterY;
 
@@ -87,7 +97,15 @@ public class RealMapPanel extends JPanel {
 
             @Override
             public void mouseWheelMoved(MouseWheelEvent e) {
-                zoomAt(e.getWheelRotation() < 0 ? 1 : -1, e.getPoint());
+                wheelTotal += e.getPreciseWheelRotation();
+                long now = System.currentTimeMillis();
+                if (Math.abs(wheelTotal) >= 1.0 && now - lastWheelZoom >= ZOOM_STEP_MS) {
+                    zoomAt(wheelTotal < 0 ? 1 : -1, e.getPoint());
+                    wheelTotal = 0;
+                    lastWheelZoom = now;
+                } else if (Math.abs(wheelTotal) >= 1.0) {
+                    wheelTotal = Math.signum(wheelTotal);
+                }
             }
 
             @Override
@@ -106,7 +124,21 @@ public class RealMapPanel extends JPanel {
         zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
         centerX = lonToX(lon, zoom);
         centerY = latToY(lat, zoom);
+        rememberHome();
         repaint();
+    }
+
+    public void resetView() {
+        zoom = homeZoom;
+        centerX = lonToX(homeLon, zoom);
+        centerY = latToY(homeLat, zoom);
+        repaint();
+    }
+
+    private void rememberHome() {
+        homeZoom = zoom;
+        homeLon = xToLon(centerX, zoom);
+        homeLat = yToLat(centerY, zoom);
     }
 
     public void fitTo(List<double[]> points, int padding) {
@@ -141,6 +173,7 @@ public class RealMapPanel extends JPanel {
         zoom = best;
         centerX = (lonToX(minLon, zoom) + lonToX(maxLon, zoom)) / 2;
         centerY = (latToY(minLat, zoom) + latToY(maxLat, zoom)) / 2;
+        rememberHome();
         repaint();
     }
 
@@ -244,18 +277,24 @@ public class RealMapPanel extends JPanel {
         if (image != null) {
             return image;
         }
+        Long retryAt = RETRY_AT.get(key);
+        if (retryAt != null && System.currentTimeMillis() < retryAt) {
+            return null;
+        }
         if (LOADING.add(key)) {
             POOL.submit(() -> {
                 try {
                     BufferedImage loaded = loader.load(z, x, y);
                     if (loaded != null) {
                         CACHE.put(key, loaded);
+                        RETRY_AT.remove(key);
+                        TILE_FAILURES.remove(key);
                         FAILURES.set(0);
                     } else {
-                        FAILURES.incrementAndGet();
+                        tileFailed(key);
                     }
                 } catch (Exception e) {
-                    FAILURES.incrementAndGet();
+                    tileFailed(key);
                 } finally {
                     LOADING.remove(key);
                     SwingUtilities.invokeLater(this::repaint);
@@ -263,6 +302,13 @@ public class RealMapPanel extends JPanel {
             });
         }
         return null;
+    }
+
+    private static void tileFailed(String key) {
+        FAILURES.incrementAndGet();
+        int failures = TILE_FAILURES.merge(key, 1, Integer::sum);
+        long wait = Math.min(MAX_RETRY_MS, FIRST_RETRY_MS << Math.min(failures - 1, 4));
+        RETRY_AT.put(key, System.currentTimeMillis() + wait);
     }
 
     private static BufferedImage fetchOsmTile(int z, int x, int y) throws Exception {
@@ -280,6 +326,15 @@ public class RealMapPanel extends JPanel {
 
     static double lonToX(double lon, int z) {
         return (lon + 180.0) / 360.0 * TILE * (1 << z);
+    }
+
+    static double xToLon(double x, int z) {
+        return x / (TILE * (double) (1 << z)) * 360.0 - 180.0;
+    }
+
+    static double yToLat(double y, int z) {
+        double n = Math.PI - 2.0 * Math.PI * y / (TILE * (double) (1 << z));
+        return Math.toDegrees(Math.atan(Math.sinh(n)));
     }
 
     static double latToY(double lat, int z) {
