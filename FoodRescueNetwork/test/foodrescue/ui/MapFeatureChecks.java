@@ -69,6 +69,10 @@ public final class MapFeatureChecks {
             System.out.println("PASS  Item tracker: every item state, headline, step and history order");
             demoHistoriesInOrder();
             System.out.println("PASS  Item tracker: history order for every demo listing");
+            mapBehaviour();
+            System.out.println("PASS  Map zoom on trackpads, Reset view and tile retry delay");
+            buttonsFitOnScreen();
+            System.out.println("PASS  Map and Track item buttons fit at the app's smallest window size");
             screenButtons();
             System.out.println("PASS  View on map and Track item open the right record on every screen (" + clicks + " clicks)");
             System.exit(0);
@@ -235,6 +239,100 @@ public final class MapFeatureChecks {
         if (history != null) {
             check(history.equals(titles(s)), where + "history " + history + " but got " + titles(s));
         }
+    }
+
+    // ---------- map behaviour ----------
+
+    private static void mapBehaviour() throws Exception {
+        RealMapPanel map = onEdt(RealMapPanel::new);
+        SwingUtilities.invokeAndWait(() -> {
+            map.setSize(600, 400);
+            map.setCenter(42.35, -71.05, 14);
+        });
+        int start = map.getZoom();
+        for (int i = 0; i < 5; i++) {
+            wheel(map, -0.1);
+        }
+        check(map.getZoom() == start, "Small trackpad scrolls should not zoom yet, zoom went " + start + " -> " + map.getZoom());
+        for (int i = 0; i < 20; i++) {
+            wheel(map, 0.0);
+        }
+        check(map.getZoom() == start, "Zero-size scroll events must not zoom out, zoom went " + start + " -> " + map.getZoom());
+        for (int i = 0; i < 6; i++) {
+            wheel(map, -0.1);
+        }
+        check(map.getZoom() == start + 1, "A full scroll step zooms in one level, expected " + (start + 1) + " got " + map.getZoom());
+        wheel(map, -1.0);
+        wheel(map, -1.0);
+        check(map.getZoom() == start + 1, "Two very fast scroll steps zoom at most once, got " + map.getZoom());
+        Thread.sleep(200);
+        wheel(map, -1.0);
+        check(map.getZoom() == start + 2, "After a short pause the next scroll step zooms again, got " + map.getZoom());
+
+        SwingUtilities.invokeAndWait(map::resetView);
+        java.awt.geom.Point2D home = onEdt(() -> map.toScreen(42.35, -71.05));
+        check(map.getZoom() == start && Math.abs(home.getX() - 300) < 1 && Math.abs(home.getY() - 200) < 1,
+                "Reset view returns to the starting position, got zoom " + map.getZoom() + " at " + home);
+
+        RealMapPanel.TileLoader original = RealMapPanel.loader;
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        RealMapPanel.loader = (z, x, y) -> {
+            calls.incrementAndGet();
+            throw new java.io.IOException("offline");
+        };
+        try {
+            RealMapPanel offline = onEdt(RealMapPanel::new);
+            SwingUtilities.invokeAndWait(() -> {
+                offline.setSize(512, 512);
+                offline.setCenter(10.0, 10.0, 9);
+            });
+            BufferedImage canvas = new BufferedImage(512, 512, BufferedImage.TYPE_INT_RGB);
+            SwingUtilities.invokeAndWait(() -> offline.paint(canvas.getGraphics()));
+            Thread.sleep(300);
+            int firstRound = calls.get();
+            for (int i = 0; i < 20; i++) {
+                SwingUtilities.invokeAndWait(() -> offline.paint(canvas.getGraphics()));
+                Thread.sleep(25);
+            }
+            check(firstRound > 0, "Offline map tried to load tiles");
+            check(calls.get() == firstRound, "Failed tiles must wait before retrying: " + firstRound + " requests, then "
+                    + calls.get() + " after repainting for half a second");
+        } finally {
+            RealMapPanel.loader = original;
+        }
+        finish("map behaviour");
+    }
+
+    private static void wheel(RealMapPanel map, double amount) throws Exception {
+        SwingUtilities.invokeAndWait(() -> map.dispatchEvent(new java.awt.event.MouseWheelEvent(map,
+                java.awt.event.MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(), 0, 300, 200, 300, 200, 0, false,
+                java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, (int) amount, amount)));
+    }
+
+    private static void buttonsFitOnScreen() throws Exception {
+        EcoSystem system = SharedDemoData.create();
+        JPanel dispatch = onEdt(() -> new DispatcherWorkAreaJPanel(system, account(system, "dispatcher")));
+        JPanel driving = onEdt(() -> new DriverWorkAreaJPanel(system, account(system, "driver")));
+        for (JPanel panel : List.of(dispatch, driving)) {
+            for (String name : List.of("btnViewMap", "btnTrackItem")) {
+                JButton button = button(panel, name);
+                boolean[] fits = new boolean[1];
+                String[] where = new String[1];
+                SwingUtilities.invokeAndWait(() -> {
+                    JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(panel);
+                    frame.setSize(620, 540);
+                    frame.validate();
+                    java.awt.Rectangle inPanel = SwingUtilities.convertRectangle(button.getParent(), button.getBounds(), panel);
+                    fits[0] = button.isShowing() && button.getWidth() > 0
+                            && inPanel.x >= 0 && inPanel.x + inPanel.width <= panel.getWidth()
+                            && button.getX() + button.getWidth() <= button.getParent().getWidth()
+                            && button.getY() >= 0 && button.getY() + button.getHeight() <= button.getParent().getHeight();
+                    where[0] = button.getBounds() + " in a row " + button.getParent().getWidth() + "x" + button.getParent().getHeight();
+                });
+                check(fits[0], panel.getClass().getSimpleName() + " " + name + " is cut off: " + where[0]);
+            }
+        }
+        finish("button layout");
     }
 
     // ---------- every button on every screen ----------
@@ -588,6 +686,7 @@ public final class MapFeatureChecks {
                     JFrame frame = new JFrame();
                     frame.setContentPane(panel);
                     frame.pack();
+                    frame.setVisible(true);
                 }
             } catch (Exception e) {
                 error[0] = e;
