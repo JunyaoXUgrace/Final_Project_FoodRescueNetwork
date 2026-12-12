@@ -15,9 +15,12 @@ import java.util.function.Consumer;
 import javax.swing.JOptionPane;
 import javax.swing.JButton;
 import java.awt.Color;
+import foodrescue.ui.MapLinks;
+import foodrescue.ui.ItemTrackerDialog;
 
 public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
 
+    private EcoSystem system;
     private FoodBankService bank;
     private UserAccount account;
     private PickupRequest pickup;
@@ -29,11 +32,14 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
         initComponents();
         styleAvailability(true, btnConfirmReceipt);
         styleAvailability(false, btnBack);
+        styleAvailability(false, btnViewMap);
+        styleAvailability(false, btnTrackItem);
     }
 
     public PickupRequestDetailsJPanel(EcoSystem system, UserAccount account, PickupRequest pickup,
             Runnable onBack, Consumer<String> onReceipt) {
         this();
+        this.system = system;
         this.bank = new FoodBankService(system);
         this.account = Objects.requireNonNull(account);
         this.pickup = Objects.requireNonNull(pickup);
@@ -162,6 +168,8 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
 
         pnlHeader = new javax.swing.JPanel();
         btnBack = new javax.swing.JButton();
+        btnViewMap = new javax.swing.JButton();
+        btnTrackItem = new javax.swing.JButton();
         lblTitle = new javax.swing.JLabel();
         lblRole = new javax.swing.JLabel();
         scrRecord = new javax.swing.JScrollPane();
@@ -223,6 +231,34 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
             }
         });
 
+        btnViewMap.setBackground(new java.awt.Color(224, 231, 223));
+        btnViewMap.setFont(btnViewMap.getFont().deriveFont((btnViewMap.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        btnViewMap.setForeground(new java.awt.Color(102, 115, 107));
+        btnViewMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnViewMap.setOpaque(true);
+        btnViewMap.setText("View on map");
+        btnViewMap.setToolTipText("Show the pickup address on a map");
+        btnViewMap.setEnabled(true);
+        btnViewMap.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewMapActionPerformed(evt);
+            }
+        });
+
+        btnTrackItem.setBackground(new java.awt.Color(224, 231, 223));
+        btnTrackItem.setFont(btnTrackItem.getFont().deriveFont((btnTrackItem.getFont().getStyle() & ~java.awt.Font.ITALIC) | java.awt.Font.BOLD, 13));
+        btnTrackItem.setForeground(new java.awt.Color(102, 115, 107));
+        btnTrackItem.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(3, 7, 3, 7)));
+        btnTrackItem.setOpaque(true);
+        btnTrackItem.setText("Track item");
+        btnTrackItem.setToolTipText("Follow this food from donor to food bank on a live map");
+        btnTrackItem.setEnabled(true);
+        btnTrackItem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTrackItemActionPerformed(evt);
+            }
+        });
+
         lblTitle.setForeground(new java.awt.Color(31, 64, 50));
         lblTitle.setFont(new java.awt.Font("Dialog", 1, 18)); // NOI18N
         lblTitle.setText("Pickup Request Details");
@@ -239,6 +275,10 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
                 .addGap(12, 12, 12)
                 .addComponent(lblTitle)
                 .addGap(0, 0, Short.MAX_VALUE)
+                .addComponent(btnViewMap)
+                .addGap(8, 8, 8)
+                .addComponent(btnTrackItem)
+                .addGap(12, 12, 12)
                 .addComponent(lblRole))
         );
         pnlHeaderLayout.setVerticalGroup(
@@ -247,6 +287,8 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
                 .addGroup(pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
                     .addComponent(btnBack, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblTitle)
+                    .addComponent(btnViewMap, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnTrackItem, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblRole))
                 .addGap(13, 13, 13))
         );
@@ -606,9 +648,25 @@ public final class PickupRequestDetailsJPanel extends javax.swing.JPanel {
         
     }//GEN-LAST:event_btnConfirmReceiptActionPerformed
 
+    private void btnViewMapActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewMapActionPerformed
+        if (pickup == null) {
+            return;
+        }
+        MapLinks.open(this, pickup.getPickupAddress());
+    }//GEN-LAST:event_btnViewMapActionPerformed
+
+    private void btnTrackItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTrackItemActionPerformed
+        if (pickup == null) {
+            return;
+        }
+        ItemTrackerDialog.open(this, system, pickup.getListing());
+    }//GEN-LAST:event_btnTrackItemActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
     private javax.swing.JButton btnConfirmReceipt;
+    private javax.swing.JButton btnTrackItem;
+    private javax.swing.JButton btnViewMap;
     private javax.swing.JLabel lblCreated;
     private javax.swing.JLabel lblDelivered;
     private javax.swing.JLabel lblDispatch;

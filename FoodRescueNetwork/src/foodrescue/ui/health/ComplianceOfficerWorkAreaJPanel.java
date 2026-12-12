@@ -11,6 +11,8 @@ import foodrescue.model.work.WorkRequest;
 import foodrescue.service.SafetyService;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
@@ -142,6 +144,7 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         txtResolution = new javax.swing.JTextArea();
         resolveActionsPanel = new javax.swing.JPanel();
         btnReject = new javax.swing.JButton();
+        btnTrackItem = new javax.swing.JButton();
         btnRelease = new javax.swing.JButton();
         categoryPanel = new javax.swing.JPanel();
         categoryInfoPanel = new javax.swing.JPanel();
@@ -155,7 +158,7 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         btnUpdate = new javax.swing.JButton();
         btnAdd = new javax.swing.JButton();
 
-        setBackground(new java.awt.Color(253, 232, 238));
+        setBackground(new java.awt.Color(238, 242, 234));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
         setLayout(new java.awt.BorderLayout(0, 12));
 
@@ -165,10 +168,13 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         titlePanel.setOpaque(false);
         titlePanel.setLayout(new java.awt.GridLayout(2, 1, 0, 2));
 
-        lblTitle.setFont(lblTitle.getFont().deriveFont(lblTitle.getFont().getStyle() | java.awt.Font.BOLD, lblTitle.getFont().getSize()+6));
+        lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
+        lblTitle.setForeground(new java.awt.Color(40, 84, 71));
         lblTitle.setText("Food safety compliance");
         titlePanel.add(lblTitle);
 
+        lblSubtitle.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblSubtitle.setForeground(new java.awt.Color(104, 122, 112));
         lblSubtitle.setText("Resolve safety alerts from Inspectors and maintain the prohibited-food list.");
         titlePanel.add(lblSubtitle);
 
@@ -177,6 +183,12 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         refreshPanel.setOpaque(false);
         refreshPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
+        btnRefresh.setBackground(new java.awt.Color(40, 84, 71));
+        btnRefresh.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRefresh.setForeground(new java.awt.Color(255, 255, 255));
+        btnRefresh.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnRefresh.setContentAreaFilled(true);
+        btnRefresh.setOpaque(true);
         btnRefresh.setText("Refresh");
         btnRefresh.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -193,9 +205,18 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         tablesPanel.setLayout(new java.awt.GridLayout(2, 1, 0, 12));
 
         alertsPanel.setOpaque(false);
-        alertsPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Safety alerts"));
+        alertsPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Safety alerts", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         alertsPanel.setLayout(new java.awt.BorderLayout());
 
+        tblAlerts.setBackground(new java.awt.Color(255, 255, 255));
+        tblAlerts.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblAlerts.setForeground(new java.awt.Color(11, 33, 24));
+        tblAlerts.setGridColor(new java.awt.Color(199, 213, 201));
+        tblAlerts.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblAlerts.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblAlerts.setShowHorizontalLines(true);
+        tblAlerts.setShowVerticalLines(true);
+        tblAlerts.setRowHeight(28);
         tblAlerts.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
 
@@ -213,7 +234,6 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
         tblAlerts.setFillsViewportHeight(true);
-        tblAlerts.setRowHeight(26);
         tblAlerts.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblAlertsMouseClicked(evt);
@@ -224,16 +244,29 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
                 tblAlertsKeyReleased(evt);
             }
         });
+        { javax.swing.JLabel headerLabel = new javax.swing.JLabel("", javax.swing.SwingConstants.CENTER); headerLabel.setOpaque(true); headerLabel.setBackground(new java.awt.Color(40, 84, 71)); headerLabel.setForeground(java.awt.Color.WHITE); headerLabel.setFont(new java.awt.Font("Helvetica Neue", java.awt.Font.BOLD, 13)); headerLabel.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 1, new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(6, 4, 6, 4))); tblAlerts.getTableHeader().setDefaultRenderer((headerTable, headerValue, headerSelected, headerFocus, headerRow, headerColumn) -> { headerLabel.setText(headerValue == null ? "" : headerValue.toString()); return headerLabel; }); }
+        tblAlertsScrollPane.setBackground(new java.awt.Color(255, 255, 255));
+        tblAlertsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         tblAlertsScrollPane.setViewportView(tblAlerts);
+        tblAlertsScrollPane.getViewport().setBackground(tblAlertsScrollPane.getBackground());
 
         alertsPanel.add(tblAlertsScrollPane, java.awt.BorderLayout.CENTER);
 
         tablesPanel.add(alertsPanel);
 
         categoriesPanel.setOpaque(false);
-        categoriesPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Prohibited food categories"));
+        categoriesPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Prohibited food categories", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         categoriesPanel.setLayout(new java.awt.BorderLayout());
 
+        tblCategories.setBackground(new java.awt.Color(255, 255, 255));
+        tblCategories.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblCategories.setForeground(new java.awt.Color(11, 33, 24));
+        tblCategories.setGridColor(new java.awt.Color(199, 213, 201));
+        tblCategories.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblCategories.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblCategories.setShowHorizontalLines(true);
+        tblCategories.setShowVerticalLines(true);
+        tblCategories.setRowHeight(28);
         tblCategories.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
 
@@ -251,7 +284,6 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
         tblCategories.setFillsViewportHeight(true);
-        tblCategories.setRowHeight(26);
         tblCategories.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblCategoriesMouseClicked(evt);
@@ -262,7 +294,11 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
                 tblCategoriesKeyReleased(evt);
             }
         });
+        { javax.swing.JLabel headerLabel = new javax.swing.JLabel("", javax.swing.SwingConstants.CENTER); headerLabel.setOpaque(true); headerLabel.setBackground(new java.awt.Color(40, 84, 71)); headerLabel.setForeground(java.awt.Color.WHITE); headerLabel.setFont(new java.awt.Font("Helvetica Neue", java.awt.Font.BOLD, 13)); headerLabel.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 1, new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(6, 4, 6, 4))); tblCategories.getTableHeader().setDefaultRenderer((headerTable, headerValue, headerSelected, headerFocus, headerRow, headerColumn) -> { headerLabel.setText(headerValue == null ? "" : headerValue.toString()); return headerLabel; }); }
+        tblCategoriesScrollPane.setBackground(new java.awt.Color(255, 255, 255));
+        tblCategoriesScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         tblCategoriesScrollPane.setViewportView(tblCategories);
+        tblCategoriesScrollPane.getViewport().setBackground(tblCategoriesScrollPane.getBackground());
 
         categoriesPanel.add(tblCategoriesScrollPane, java.awt.BorderLayout.CENTER);
 
@@ -274,21 +310,29 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         bottomPanel.setLayout(new java.awt.GridLayout(1, 2, 12, 0));
 
         resolvePanel.setOpaque(false);
-        resolvePanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Resolve safety alert"));
+        resolvePanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Resolve safety alert", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         resolvePanel.setLayout(new java.awt.BorderLayout(0, 6));
 
         resolveInfoPanel.setOpaque(false);
         resolveInfoPanel.setLayout(new java.awt.GridLayout(2, 2, 12, 6));
 
+        lblAlert.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblAlert.setForeground(new java.awt.Color(31, 64, 50));
         lblAlert.setText("Alert");
         resolveInfoPanel.add(lblAlert);
 
+        lblAlertValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblAlertValue.setForeground(new java.awt.Color(11, 33, 24));
         lblAlertValue.setText("-");
         resolveInfoPanel.add(lblAlertValue);
 
+        lblAlertListing.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblAlertListing.setForeground(new java.awt.Color(31, 64, 50));
         lblAlertListing.setText("Listing");
         resolveInfoPanel.add(lblAlertListing);
 
+        lblAlertListingValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblAlertListingValue.setForeground(new java.awt.Color(11, 33, 24));
         lblAlertListingValue.setText("-");
         resolveInfoPanel.add(lblAlertListingValue);
 
@@ -297,14 +341,21 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         resolutionPanel.setOpaque(false);
         resolutionPanel.setLayout(new java.awt.BorderLayout(0, 4));
 
+        lblResolution.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblResolution.setForeground(new java.awt.Color(31, 64, 50));
         lblResolution.setText("Resolution note (required)");
         resolutionPanel.add(lblResolution, java.awt.BorderLayout.NORTH);
 
+        txtResolution.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtResolution.setForeground(new java.awt.Color(11, 33, 24));
         txtResolution.setColumns(20);
         txtResolution.setLineWrap(true);
         txtResolution.setRows(3);
         txtResolution.setWrapStyleWord(true);
+        txtResolutionScrollPane.setBackground(new java.awt.Color(255, 255, 255));
+        txtResolutionScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         txtResolutionScrollPane.setViewportView(txtResolution);
+        txtResolutionScrollPane.getViewport().setBackground(txtResolutionScrollPane.getBackground());
 
         resolutionPanel.add(txtResolutionScrollPane, java.awt.BorderLayout.CENTER);
 
@@ -313,6 +364,27 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         resolveActionsPanel.setOpaque(false);
         resolveActionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
+        btnTrackItem.setBackground(new java.awt.Color(40, 84, 71));
+        btnTrackItem.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnTrackItem.setForeground(new java.awt.Color(255, 255, 255));
+        btnTrackItem.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnTrackItem.setContentAreaFilled(true);
+        btnTrackItem.setOpaque(true);
+        btnTrackItem.setText("Track item");
+        btnTrackItem.setToolTipText("Follow the food in this alert from donor to food bank on a live map");
+        btnTrackItem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTrackItemActionPerformed(evt);
+            }
+        });
+        resolveActionsPanel.add(btnTrackItem);
+
+        btnReject.setBackground(new java.awt.Color(111, 148, 127));
+        btnReject.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnReject.setForeground(new java.awt.Color(11, 33, 24));
+        btnReject.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnReject.setContentAreaFilled(true);
+        btnReject.setOpaque(true);
         btnReject.setText("Reject food");
         btnReject.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -321,6 +393,12 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         resolveActionsPanel.add(btnReject);
 
+        btnRelease.setBackground(new java.awt.Color(40, 84, 71));
+        btnRelease.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRelease.setForeground(new java.awt.Color(255, 255, 255));
+        btnRelease.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnRelease.setContentAreaFilled(true);
+        btnRelease.setOpaque(true);
         btnRelease.setText("Release food");
         btnRelease.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -334,32 +412,48 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         bottomPanel.add(resolvePanel);
 
         categoryPanel.setOpaque(false);
-        categoryPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Manage prohibited category"));
+        categoryPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Manage prohibited category", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         categoryPanel.setLayout(new java.awt.BorderLayout(0, 6));
 
         categoryInfoPanel.setOpaque(false);
         categoryInfoPanel.setLayout(new java.awt.GridLayout(2, 2, 12, 6));
 
+        lblSelectedCategory.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblSelectedCategory.setForeground(new java.awt.Color(31, 64, 50));
         lblSelectedCategory.setText("Selected category");
         categoryInfoPanel.add(lblSelectedCategory);
 
+        lblSelectedCategoryValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblSelectedCategoryValue.setForeground(new java.awt.Color(11, 33, 24));
         lblSelectedCategoryValue.setText("-");
         categoryInfoPanel.add(lblSelectedCategoryValue);
 
+        lblCategoryName.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblCategoryName.setForeground(new java.awt.Color(31, 64, 50));
         lblCategoryName.setText("Category name");
         categoryInfoPanel.add(lblCategoryName);
 
+        txtCategory.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtCategory.setForeground(new java.awt.Color(11, 33, 24));
         txtCategory.setColumns(16);
         categoryInfoPanel.add(txtCategory);
 
         categoryPanel.add(categoryInfoPanel, java.awt.BorderLayout.NORTH);
 
+        lblCategoryHint.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblCategoryHint.setForeground(new java.awt.Color(104, 122, 112));
         lblCategoryHint.setText("Prohibited food cannot be claimed, picked up or distributed.");
         categoryPanel.add(lblCategoryHint, java.awt.BorderLayout.CENTER);
 
         categoryActionsPanel.setOpaque(false);
         categoryActionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
+        btnRemove.setBackground(new java.awt.Color(111, 148, 127));
+        btnRemove.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRemove.setForeground(new java.awt.Color(11, 33, 24));
+        btnRemove.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnRemove.setContentAreaFilled(true);
+        btnRemove.setOpaque(true);
         btnRemove.setText("Remove");
         btnRemove.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -368,6 +462,12 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         categoryActionsPanel.add(btnRemove);
 
+        btnUpdate.setBackground(new java.awt.Color(111, 148, 127));
+        btnUpdate.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnUpdate.setForeground(new java.awt.Color(11, 33, 24));
+        btnUpdate.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnUpdate.setContentAreaFilled(true);
+        btnUpdate.setOpaque(true);
         btnUpdate.setText("Update");
         btnUpdate.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -376,6 +476,12 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         categoryActionsPanel.add(btnUpdate);
 
+        btnAdd.setBackground(new java.awt.Color(40, 84, 71));
+        btnAdd.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnAdd.setForeground(new java.awt.Color(255, 255, 255));
+        btnAdd.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnAdd.setContentAreaFilled(true);
+        btnAdd.setOpaque(true);
         btnAdd.setText("Add");
         btnAdd.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -519,6 +625,16 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_btnAddActionPerformed
 
 
+    private void btnTrackItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTrackItemActionPerformed
+        int selectedRow = tblAlerts.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an alert from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        SafetyAlert selected = (SafetyAlert) tblAlerts.getModel().getValueAt(selectedRow, 0);
+        ItemTrackerDialog.open(this, system, selected.getListing());
+    }//GEN-LAST:event_btnTrackItemActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel alertsPanel;
     private javax.swing.JPanel bottomPanel;
@@ -527,6 +643,7 @@ public final class ComplianceOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JButton btnReject;
     private javax.swing.JButton btnRelease;
     private javax.swing.JButton btnRemove;
+    private javax.swing.JButton btnTrackItem;
     private javax.swing.JButton btnUpdate;
     private javax.swing.JPanel categoriesPanel;
     private javax.swing.JPanel categoryActionsPanel;

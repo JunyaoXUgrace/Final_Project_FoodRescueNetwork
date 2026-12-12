@@ -8,6 +8,7 @@ import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
 // Primary Owner: Sonal Gabburi. Add this role’s feature panels here.
 // Route new business actions through SafetyService using the signed-in system and account.
 public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
@@ -81,6 +82,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblStatusValue = new javax.swing.JLabel();
         inspectionPanel = new javax.swing.JPanel();
         btnRequestInspection = new javax.swing.JButton();
+        btnViewMap = new javax.swing.JButton();
         decisionPanel = new javax.swing.JPanel();
         lblReason = new javax.swing.JLabel();
         reasonScrollPane = new javax.swing.JScrollPane();
@@ -89,7 +91,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         btnReject = new javax.swing.JButton();
         btnApprove = new javax.swing.JButton();
 
-        setBackground(new java.awt.Color(253, 232, 238));
+        setBackground(new java.awt.Color(238, 242, 234));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
         setLayout(new java.awt.BorderLayout(0, 12));
 
@@ -99,10 +101,13 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         titlePanel.setOpaque(false);
         titlePanel.setLayout(new java.awt.GridLayout(2, 1, 0, 2));
 
-        lblTitle.setFont(lblTitle.getFont().deriveFont(lblTitle.getFont().getStyle() | java.awt.Font.BOLD, lblTitle.getFont().getSize()+6));
+        lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
+        lblTitle.setForeground(new java.awt.Color(40, 84, 71));
         lblTitle.setText("Donor approvals");
         titlePanel.add(lblTitle);
 
+        lblSubtitle.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblSubtitle.setForeground(new java.awt.Color(104, 122, 112));
         lblSubtitle.setText("Review donor applications, record a decision, or request an inspection.");
         titlePanel.add(lblSubtitle);
 
@@ -111,6 +116,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         refreshPanel.setOpaque(false);
         refreshPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
+        btnRefresh.setBackground(new java.awt.Color(40, 84, 71));
+        btnRefresh.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRefresh.setForeground(new java.awt.Color(255, 255, 255));
+        btnRefresh.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnRefresh.setContentAreaFilled(true);
+        btnRefresh.setOpaque(true);
         btnRefresh.setText("Refresh");
         btnRefresh.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -123,10 +134,19 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
 
         add(headerPanel, java.awt.BorderLayout.NORTH);
 
-        listPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Donor applications"));
         listPanel.setOpaque(false);
+        listPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Donor applications", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         listPanel.setLayout(new java.awt.BorderLayout());
 
+        tblApprovals.setBackground(new java.awt.Color(255, 255, 255));
+        tblApprovals.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        tblApprovals.setForeground(new java.awt.Color(11, 33, 24));
+        tblApprovals.setGridColor(new java.awt.Color(199, 213, 201));
+        tblApprovals.setSelectionBackground(new java.awt.Color(221, 231, 221));
+        tblApprovals.setSelectionForeground(new java.awt.Color(11, 33, 24));
+        tblApprovals.setShowHorizontalLines(true);
+        tblApprovals.setShowVerticalLines(true);
+        tblApprovals.setRowHeight(28);
         tblApprovals.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
 
@@ -144,7 +164,6 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             }
         });
         tblApprovals.setFillsViewportHeight(true);
-        tblApprovals.setRowHeight(26);
         tblApprovals.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblApprovalsMouseClicked(evt);
@@ -155,7 +174,11 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
                 tblApprovalsKeyReleased(evt);
             }
         });
+        { javax.swing.JLabel headerLabel = new javax.swing.JLabel("", javax.swing.SwingConstants.CENTER); headerLabel.setOpaque(true); headerLabel.setBackground(new java.awt.Color(40, 84, 71)); headerLabel.setForeground(java.awt.Color.WHITE); headerLabel.setFont(new java.awt.Font("Helvetica Neue", java.awt.Font.BOLD, 13)); headerLabel.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 1, new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(6, 4, 6, 4))); tblApprovals.getTableHeader().setDefaultRenderer((headerTable, headerValue, headerSelected, headerFocus, headerRow, headerColumn) -> { headerLabel.setText(headerValue == null ? "" : headerValue.toString()); return headerLabel; }); }
+        tableScrollPane.setBackground(new java.awt.Color(255, 255, 255));
+        tableScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         tableScrollPane.setViewportView(tblApprovals);
+        tableScrollPane.getViewport().setBackground(tableScrollPane.getBackground());
 
         listPanel.add(tableScrollPane, java.awt.BorderLayout.CENTER);
 
@@ -165,27 +188,39 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         bottomPanel.setLayout(new java.awt.BorderLayout(12, 0));
 
         detailsPanel.setOpaque(false);
-        detailsPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Selected application"));
+        detailsPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Selected application", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         detailsPanel.setLayout(new java.awt.BorderLayout(0, 8));
 
         infoPanel.setOpaque(false);
         infoPanel.setLayout(new java.awt.GridLayout(3, 2, 12, 6));
 
+        lblDonor.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblDonor.setForeground(new java.awt.Color(31, 64, 50));
         lblDonor.setText("Donor");
         infoPanel.add(lblDonor);
 
+        lblDonorValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblDonorValue.setForeground(new java.awt.Color(11, 33, 24));
         lblDonorValue.setText("-");
         infoPanel.add(lblDonorValue);
 
+        lblAddress.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblAddress.setForeground(new java.awt.Color(31, 64, 50));
         lblAddress.setText("Address");
         infoPanel.add(lblAddress);
 
+        lblAddressValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblAddressValue.setForeground(new java.awt.Color(11, 33, 24));
         lblAddressValue.setText("-");
         infoPanel.add(lblAddressValue);
 
+        lblStatus.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblStatus.setForeground(new java.awt.Color(31, 64, 50));
         lblStatus.setText("Status");
         infoPanel.add(lblStatus);
 
+        lblStatusValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblStatusValue.setForeground(new java.awt.Color(11, 33, 24));
         lblStatusValue.setText("-");
         infoPanel.add(lblStatusValue);
 
@@ -194,6 +229,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         inspectionPanel.setOpaque(false);
         inspectionPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING));
 
+        btnRequestInspection.setBackground(new java.awt.Color(111, 148, 127));
+        btnRequestInspection.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnRequestInspection.setForeground(new java.awt.Color(11, 33, 24));
+        btnRequestInspection.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnRequestInspection.setContentAreaFilled(true);
+        btnRequestInspection.setOpaque(true);
         btnRequestInspection.setText("Request inspection");
         btnRequestInspection.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -202,28 +243,56 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         inspectionPanel.add(btnRequestInspection);
 
+        btnViewMap.setBackground(new java.awt.Color(111, 148, 127));
+        btnViewMap.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnViewMap.setForeground(new java.awt.Color(11, 33, 24));
+        btnViewMap.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnViewMap.setContentAreaFilled(true);
+        btnViewMap.setOpaque(true);
+        btnViewMap.setText("View on map");
+        btnViewMap.setToolTipText("Show the selected donor address on a map");
+        btnViewMap.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnViewMapActionPerformed(evt);
+            }
+        });
+        inspectionPanel.add(btnViewMap);
+
         detailsPanel.add(inspectionPanel, java.awt.BorderLayout.SOUTH);
 
         bottomPanel.add(detailsPanel, java.awt.BorderLayout.WEST);
 
         decisionPanel.setOpaque(false);
-        decisionPanel.setBorder(javax.swing.BorderFactory.createTitledBorder("Decision"));
+        decisionPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), "Decision", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Helvetica Neue", 1, 14), new java.awt.Color(40, 84, 71))); // NOI18N
         decisionPanel.setLayout(new java.awt.BorderLayout(0, 6));
 
+        lblReason.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblReason.setForeground(new java.awt.Color(31, 64, 50));
         lblReason.setText("Reason (required to approve or reject)");
         decisionPanel.add(lblReason, java.awt.BorderLayout.NORTH);
 
+        txtReason.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        txtReason.setForeground(new java.awt.Color(11, 33, 24));
         txtReason.setColumns(24);
         txtReason.setLineWrap(true);
         txtReason.setRows(4);
         txtReason.setWrapStyleWord(true);
+        reasonScrollPane.setBackground(new java.awt.Color(255, 255, 255));
+        reasonScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)));
         reasonScrollPane.setViewportView(txtReason);
+        reasonScrollPane.getViewport().setBackground(reasonScrollPane.getBackground());
 
         decisionPanel.add(reasonScrollPane, java.awt.BorderLayout.CENTER);
 
         actionsPanel.setOpaque(false);
         actionsPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.TRAILING));
 
+        btnReject.setBackground(new java.awt.Color(111, 148, 127));
+        btnReject.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnReject.setForeground(new java.awt.Color(11, 33, 24));
+        btnReject.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnReject.setContentAreaFilled(true);
+        btnReject.setOpaque(true);
         btnReject.setText("Reject");
         btnReject.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -232,6 +301,12 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         });
         actionsPanel.add(btnReject);
 
+        btnApprove.setBackground(new java.awt.Color(40, 84, 71));
+        btnApprove.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        btnApprove.setForeground(new java.awt.Color(255, 255, 255));
+        btnApprove.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(199, 213, 201)), javax.swing.BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+        btnApprove.setContentAreaFilled(true);
+        btnApprove.setOpaque(true);
         btnApprove.setText("Approve");
         btnApprove.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -326,6 +401,16 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_tblApprovalsKeyReleased
 
 
+    private void btnViewMapActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewMapActionPerformed
+        int selectedRow = tblApprovals.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select an application from the table.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
+        MapLinks.open(this, selected.getDonor().getAddress());
+    }//GEN-LAST:event_btnViewMapActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel actionsPanel;
     private javax.swing.JPanel bottomPanel;
@@ -333,6 +418,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnReject;
     private javax.swing.JButton btnRequestInspection;
+    private javax.swing.JButton btnViewMap;
     private javax.swing.JPanel decisionPanel;
     private javax.swing.JPanel detailsPanel;
     private javax.swing.JPanel headerPanel;

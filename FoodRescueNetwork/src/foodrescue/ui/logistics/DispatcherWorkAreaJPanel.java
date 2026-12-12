@@ -29,6 +29,8 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
+import foodrescue.ui.MapLinks;
+import foodrescue.ui.ItemTrackerDialog;
 
 // Primary Owner: Neelaveni Ambati. Dispatcher: driver records and driver assignment.
 // Route new business actions through LogisticsService using the signed-in system and account.
@@ -55,6 +57,8 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
     private final JButton btnAssign = new JButton("Assign Driver");
     private final JButton btnManageProfile = new JButton("Manage Profile");
     private final JButton btnRefresh = new JButton("Refresh");
+    private final JButton btnViewMap = new JButton("View on map");
+    private final JButton btnTrackItem = new JButton("Track item");
 
     public DispatcherWorkAreaJPanel() {
         this(null, null);
@@ -182,9 +186,19 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
         cmbAssignDriver.setPrototypeDisplayValue("Driver Name Here (617-555-0100)");
         row.add(cmbAssignDriver);
         row.add(btnAssign);
-        section.add(row, BorderLayout.SOUTH);
+        JPanel mapRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        mapRow.add(btnViewMap);
+        mapRow.add(btnTrackItem);
+        JPanel actions = new JPanel(new GridLayout(2, 1, 0, 4));
+        actions.add(row);
+        actions.add(mapRow);
+        section.add(actions, BorderLayout.SOUTH);
 
         btnAssign.addActionListener(e -> assignDriver());
+        btnViewMap.setToolTipText("Show the pickup address for the selected pickup on a map");
+        btnViewMap.addActionListener(e -> viewOnMap());
+        btnTrackItem.setToolTipText("Follow this food from donor to food bank on a live map");
+        btnTrackItem.addActionListener(e -> trackItem());
         return section;
     }
 
@@ -335,5 +349,23 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
         }
         refreshPickups();
         refreshDrivers();
+    }
+
+    private void viewOnMap() {
+        int row = tblPickups.getSelectedRow();
+        if (row < 0) {
+            Dialogs.error(this, "Select a pickup", "Select a pickup in the table first.");
+            return;
+        }
+        MapLinks.open(this, pickups.get(tblPickups.convertRowIndexToModel(row)).getPickupAddress());
+    }
+
+    private void trackItem() {
+        int row = tblPickups.getSelectedRow();
+        if (row < 0) {
+            Dialogs.error(this, "Select a pickup", "Select a pickup in the table first.");
+            return;
+        }
+        ItemTrackerDialog.open(this, system, pickups.get(tblPickups.convertRowIndexToModel(row)).getListing());
     }
 }
