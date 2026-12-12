@@ -186,12 +186,16 @@ public final class DispatcherWorkAreaJPanel extends JPanel {
         cmbAssignDriver.setPrototypeDisplayValue("Driver Name Here (617-555-0100)");
         row.add(cmbAssignDriver);
         row.add(btnAssign);
-        row.add(btnViewMap);
-        row.add(btnTrackItem);
-        section.add(row, BorderLayout.SOUTH);
+        JPanel mapRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        mapRow.add(btnViewMap);
+        mapRow.add(btnTrackItem);
+        JPanel actions = new JPanel(new GridLayout(2, 1, 0, 4));
+        actions.add(row);
+        actions.add(mapRow);
+        section.add(actions, BorderLayout.SOUTH);
 
         btnAssign.addActionListener(e -> assignDriver());
-        btnViewMap.setToolTipText("Open the pickup address for the selected pickup in Google Maps");
+        btnViewMap.setToolTipText("Show the pickup address for the selected pickup on a map");
         btnViewMap.addActionListener(e -> viewOnMap());
         btnTrackItem.setToolTipText("Follow this food from donor to food bank on a live map");
         btnTrackItem.addActionListener(e -> trackItem());
