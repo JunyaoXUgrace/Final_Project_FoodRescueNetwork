@@ -39,6 +39,11 @@ public final class DonorApprovalRequest extends WorkRequest {
         transition(RequestStatus.PENDING, approved ? RequestStatus.APPROVED : RequestStatus.REJECTED);
         decisionReason = decision;
     }
+    public void revoke(String reason) {
+        String decision = ModelValues.text(reason, "Decision reason");
+        transition(RequestStatus.APPROVED, RequestStatus.REJECTED);
+        decisionReason = decision;
+    }
     @Override
     public String toString() {
         return getId();

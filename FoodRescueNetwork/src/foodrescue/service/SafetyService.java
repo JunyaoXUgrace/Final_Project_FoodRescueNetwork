@@ -71,6 +71,16 @@ public final class SafetyService {
             if (request == null || !officer.getOrganization().getWorkQueue().getInboxFor(officer).contains(request)) {
                 throw new IllegalArgumentException("Choose a donor application from your inbox.");
             }
+            if (!approved && request.getStatus() == RequestStatus.APPROVED) {
+                if (hasPendingInspection(officer, request.getDonor())
+                        || !latestInspectionFailed(officer, request.getDonor())) {
+                    throw new IllegalStateException("This donor is approved. "
+                            + "Approval can only be revoked after a failed inspection.");
+                }
+                request.revoke(reason);
+                request.getDonor().recordDecision(false);
+                return;
+            }
             if (request.getStatus() != RequestStatus.PENDING) {
                 throw new IllegalStateException("This application has already been "
                         + request.getStatus().toString().toLowerCase() + ".");
@@ -95,6 +105,9 @@ public final class SafetyService {
             }
             if (hasPendingInspection(officer, application.getDonor())) {
                 throw new IllegalStateException("An inspection for this donor is already waiting for the Inspector.");
+            }
+            if (application.getStatus() == RequestStatus.REJECTED) {
+                throw new IllegalStateException("This application was rejected. The donor must submit a new application.");
             }
             Organization inspectors = null;
             for (Organization organization : officer.getEnterprise().getOrganizations()) {
@@ -228,6 +241,22 @@ public final class SafetyService {
         }
     }
 
+    public InspectionRequest findLatestInspection(UserAccount officer, DonorProfile donor) {
+        synchronized (system) {
+            ServiceAccess.require(system, officer, RoleType.APPROVAL_OFFICER);
+            InspectionRequest latest = null;
+            for (Organization organization : officer.getEnterprise().getOrganizations()) {
+                for (WorkRequest request : organization.getWorkQueue().getRequests()) {
+                    if (request instanceof InspectionRequest inspection
+                            && inspection.getDonor() == donor
+                            && (latest == null || inspection.getCreatedAt().isAfter(latest.getCreatedAt()))) {
+                        latest = inspection;
+                    }
+                }
+            }
+            return latest;
+        }
+    }
     private boolean latestInspectionFailed(UserAccount officer, DonorProfile donor) {
         InspectionRequest latest = null;
         for (Organization organization : officer.getEnterprise().getOrganizations()) {
