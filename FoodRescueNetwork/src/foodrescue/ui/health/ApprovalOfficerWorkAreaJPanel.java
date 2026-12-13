@@ -3,6 +3,8 @@ package foodrescue.ui.health;
 import foodrescue.model.EcoSystem;
 import foodrescue.model.UserAccount;
 import foodrescue.model.work.DonorApprovalRequest;
+import foodrescue.model.work.InspectionRequest;
+import foodrescue.model.work.RequestStatus;
 import foodrescue.model.work.WorkRequest;
 import foodrescue.service.SafetyService;
 import foodrescue.util.BostonTime;
@@ -41,6 +43,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblDonorValue.setText("-");
         lblAddressValue.setText("-");
         lblStatusValue.setText("-");
+        lblInspectionValue.setText("-");
         txtReason.setText("");
     }
     private void displaySelectedApplication() {
@@ -51,12 +54,23 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
         lblDonorValue.setText(selected.getDonor().getName());
         lblAddressValue.setText(selected.getDonor().getAddress());
-        lblStatusValue.setText(selected.getStatus().toString());
         if (selected.getDecisionReason() == null) {
-            txtReason.setText("");
+            lblStatusValue.setText(selected.getStatus().toString());
         } else {
-            txtReason.setText(selected.getDecisionReason());
+            lblStatusValue.setText(selected.getStatus() + " - " + selected.getDecisionReason());
         }
+        txtReason.setText("");
+        InspectionRequest inspection = new SafetyService(system).findLatestInspection(account, selected.getDonor());
+        if (inspection == null) {
+            lblInspectionValue.setText("No inspection requested");
+        } else if (inspection.getStatus() == RequestStatus.REQUESTED) {
+            lblInspectionValue.setText("Waiting for Inspector (requested " + BostonTime.formatQueueTime(inspection.getCreatedAt()) + ")");
+        } else if (inspection.getResult() == InspectionRequest.Result.FAIL) {
+            lblInspectionValue.setText("FAILED " + BostonTime.formatQueueTime(inspection.getUpdatedAt()) + " - " + inspection.getNotes());
+        } else {
+            lblInspectionValue.setText("PASSED " + BostonTime.formatQueueTime(inspection.getUpdatedAt()) + " - " + inspection.getNotes());
+        }
+        lblInspectionValue.setToolTipText(lblInspectionValue.getText());
     }
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -80,6 +94,8 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblAddressValue = new javax.swing.JLabel();
         lblStatus = new javax.swing.JLabel();
         lblStatusValue = new javax.swing.JLabel();
+        lblInspection = new javax.swing.JLabel();
+        lblInspectionValue = new javax.swing.JLabel();
         inspectionPanel = new javax.swing.JPanel();
         btnRequestInspection = new javax.swing.JButton();
         btnViewMap = new javax.swing.JButton();
@@ -192,7 +208,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         detailsPanel.setLayout(new java.awt.BorderLayout(0, 8));
 
         infoPanel.setOpaque(false);
-        infoPanel.setLayout(new java.awt.GridLayout(3, 2, 12, 6));
+        infoPanel.setLayout(new java.awt.GridLayout(4, 2, 12, 6));
 
         lblDonor.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
         lblDonor.setForeground(new java.awt.Color(31, 64, 50));
@@ -223,6 +239,16 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         lblStatusValue.setForeground(new java.awt.Color(11, 33, 24));
         lblStatusValue.setText("-");
         infoPanel.add(lblStatusValue);
+
+        lblInspection.setFont(new java.awt.Font("Helvetica Neue", 1, 13)); // NOI18N
+        lblInspection.setForeground(new java.awt.Color(31, 64, 50));
+        lblInspection.setText("Latest inspection");
+        infoPanel.add(lblInspection);
+
+        lblInspectionValue.setFont(new java.awt.Font("Helvetica Neue", 0, 13)); // NOI18N
+        lblInspectionValue.setForeground(new java.awt.Color(11, 33, 24));
+        lblInspectionValue.setText("-");
+        infoPanel.add(lblInspectionValue);
 
         detailsPanel.add(infoPanel, java.awt.BorderLayout.CENTER);
 
@@ -342,6 +368,7 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        displaySelectedApplication();
         JOptionPane.showMessageDialog(this, "Inspection requested successfully.");
     }//GEN-LAST:event_btnRequestInspectionActionPerformed
 
@@ -353,6 +380,14 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             return;
         }
         DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
+        if (selected.getStatus() == RequestStatus.APPROVED) {
+            JOptionPane.showMessageDialog(this, "This donor is already approved.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (selected.getStatus() == RequestStatus.REJECTED) {
+            JOptionPane.showMessageDialog(this, "This application was rejected and cannot be approved. The donor must submit a new application.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         if (txtReason.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter a decision reason.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
@@ -376,6 +411,19 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
             return;
         }
         DonorApprovalRequest selected = (DonorApprovalRequest) tblApprovals.getModel().getValueAt(selectedRow, 0);
+        if (selected.getStatus() == RequestStatus.REJECTED) {
+            JOptionPane.showMessageDialog(this, "This application has already been rejected.", "Warning", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        boolean revoking = selected.getStatus() == RequestStatus.APPROVED;
+        if (revoking) {
+            InspectionRequest inspection = new SafetyService(system).findLatestInspection(account, selected.getDonor());
+            if (inspection == null || inspection.getStatus() == RequestStatus.REQUESTED
+                    || inspection.getResult() != InspectionRequest.Result.FAIL) {
+                JOptionPane.showMessageDialog(this, "This donor is already approved. Approval can only be revoked after a failed inspection.", "Warning", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+        }
         if (txtReason.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter a decision reason.", "Warning", JOptionPane.WARNING_MESSAGE);
             return;
@@ -388,7 +436,11 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
         }
         populateTable();
         clearDetails();
-        JOptionPane.showMessageDialog(this, "Donor rejected successfully.");
+        if (revoking) {
+            JOptionPane.showMessageDialog(this, "Approval revoked. The donor can no longer publish food.");
+        } else {
+            JOptionPane.showMessageDialog(this, "Donor rejected successfully.");
+        }
     }//GEN-LAST:event_btnRejectActionPerformed
     private void tblApprovalsMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblApprovalsMouseClicked
         // TODO add your handling code here:
@@ -423,6 +475,8 @@ public final class ApprovalOfficerWorkAreaJPanel extends javax.swing.JPanel {
     private javax.swing.JPanel detailsPanel;
     private javax.swing.JPanel headerPanel;
     private javax.swing.JPanel infoPanel;
+    private javax.swing.JLabel lblInspection;
+    private javax.swing.JLabel lblInspectionValue;
     private javax.swing.JPanel inspectionPanel;
     private javax.swing.JLabel lblAddress;
     private javax.swing.JLabel lblAddressValue;
